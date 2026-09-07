@@ -19,8 +19,8 @@ function keyboardInput(keys: Set<string>): InputState {
   }
 }
 
-function editableTarget(target: EventTarget | null) {
-  return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+function interfaceTarget(target: EventTarget | null) {
+  return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.closest('[role="dialog"]') !== null)
 }
 
 function gamepadInput(pad: Gamepad): InputState {
@@ -40,7 +40,7 @@ export function useGameInput() {
     const clear = () => { keys.clear(); gameStore.clearInput() }
     const pause = () => { clear(); gameStore.pause() }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (editableTarget(event.target)) return
+      if (interfaceTarget(event.target)) return
       if (event.code === 'Escape' && !event.repeat) {
         clear()
         if (gameStore.getSnapshot().phase === 'paused') gameStore.resume()

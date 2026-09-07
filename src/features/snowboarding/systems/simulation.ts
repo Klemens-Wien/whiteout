@@ -1,6 +1,7 @@
 import { getCourse } from './courses'
 import { featuresNear, obstaclesNear, terrainHeight } from './terrain'
 import { bankLanding, emitRideEvent, isLandingAligned, resetAirTricks, stepAirTricks } from './tricks'
+import { halfpipeAirSteering, naturalTakeoff } from './simulationSurface'
 import type { CourseFeature, InputState, MapId, RiderState } from './types'
 
 export type SimulationOptions = { map: MapId; seed: number; assist: boolean }
@@ -78,15 +79,15 @@ function stepSpeed(rider: RiderState, input: InputState, dt: number) {
   rider.boost = clamp(rider.boost + (boosting ? -19 : rider.grounded ? 1.5 : 0.3) * dt, 0, 100)
 }
 
-function stepSteering(rider: RiderState, input: InputState, dt: number) {
+function stepSteering(rider: RiderState, input: InputState, options: SimulationOptions, dt: number) {
   const response = rider.grounded ? 6.5 : 2.6
-  const target = clamp(input.steer, -1, 1) * rider.speed * (input.brake ? 0.85 : 0.58)
+  const target = halfpipeAirSteering(rider, input, options) ?? clamp(input.steer, -1, 1) * rider.speed * (input.brake ? 0.85 : 0.58)
   rider.vx += (target - rider.vx) * (1 - Math.exp(-response * dt))
   rider.heading += (Math.atan2(rider.vx, rider.speed) - rider.heading) * (1 - Math.exp(-9 * dt))
 }
 
 function stepGround(rider: RiderState, input: InputState, options: SimulationOptions, dt: number) {
-  rider.charge = input.jump ? Math.min(1, rider.charge + dt * 1.6) : rider.charge
+  rider.charge = input.jump ? Math.min(1, rider.charge + dt * 1.6) : input.jumpReleased ? rider.charge : 0
   if (!input.jumpReleased) return
   const slope = (terrainHeight(rider.x, rider.z + 0.4, options.map, options.seed) - rider.y) / 0.4
   launch(rider, 8.5 + rider.charge * 6 + Math.max(0, slope) * rider.speed * 0.5)
@@ -108,7 +109,7 @@ function halfpipeLaunch(rider: RiderState, feature: CourseFeature) {
   const id = `${feature.id}:${side}`
   if (Math.abs(offset) < feature.width * 0.43 || rider.vx * side < 4 || rider.lastFeature === id) return
   rider.lastFeature = id
-  rider.vx *= 0.65
+  rider.vx *= 0.25
   launch(rider, 12 + rider.speed * 0.2 + rider.charge * 4)
 }
 
@@ -118,6 +119,14 @@ function tryFeatureLaunch(rider: RiderState, previousZ: number, options: Simulat
     if (feature.kind === 'halfpipe') halfpipeLaunch(rider, feature)
     if (!rider.grounded) return
   }
+}
+
+function tryNaturalLaunch(rider: RiderState, options: SimulationOptions) {
+  if (!rider.grounded) return
+  const takeoff = naturalTakeoff(rider, options)
+  if (!takeoff) return
+  rider.y = takeoff.height
+  launch(rider, takeoff.verticalSpeed)
 }
 
 function findRail(rider: RiderState, options: SimulationOptions) {
@@ -195,8 +204,11 @@ export function stepRider(rider: RiderState, input: InputState, options: Simulat
   advanceTimers(rider, dt)
   if (rider.crashTimer > 0) return stepCrash(rider, options, dt)
   stepSpeed(rider, input, dt)
-  stepSteering(rider, input, dt)
-  if (rider.grounded) stepGround(rider, input, options, dt)
+  stepSteering(rider, input, options, dt)
+  if (rider.grounded) {
+    stepGround(rider, input, options, dt)
+    tryNaturalLaunch(rider, options)
+  }
   const previousZ = rider.z
   rider.x += rider.vx * dt
   rider.z += rider.speed * dt

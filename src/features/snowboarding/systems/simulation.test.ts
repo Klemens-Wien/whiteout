@@ -103,6 +103,20 @@ describe('snowboard simulation', () => {
     expect(rider.lastFeature).toContain(pipe.id)
   })
 
+  it('gently returns into the halfpipe unless the rider boosts for a transfer', () => {
+    const pipe = featuresNear(300, 'alpine', 101).find(feature => feature.kind === 'halfpipe')!
+    const rider = createRider('alpine', 101)
+    Object.assign(rider, { x: pipe.x + pipe.width * 0.44, z: pipe.z + 30, vx: 12, speed: 30 })
+    rider.y = terrainHeight(rider.x, rider.z, 'alpine', 101)
+    runTicks(rider, 1, { steer: 1 })
+    const takeoffX = rider.x
+    const transfer = { ...rider }
+    runTicks(rider, 60, { steer: 1 })
+    runTicks(transfer, 60, { steer: 1, boost: true })
+    expect(rider.x).toBeLessThan(takeoffX - 3)
+    expect(transfer.x).toBeGreaterThan(takeoffX + 6)
+  })
+
   it('catches a rail while descending, earns a slide and jumps off', () => {
     const rail = featuresNear(160, 'alpine', 101).find(feature => feature.kind === 'rail')!
     const rider = createRider('alpine', 101)

@@ -20,7 +20,7 @@ let clock = createFixedStepState()
 let publishTime = 0
 let saveTime = 0
 let revision = 0
-let releasePending = false
+const pendingReleases = new Set<string>()
 let inputSampler: (() => void) | null = null
 let sources: Record<string, InputState> = { touch: emptyInput() }
 
@@ -57,7 +57,7 @@ function combinedInput(): InputState {
   input.steer = Math.max(-1, Math.min(1, input.steer))
   input.spin = Math.max(-1, Math.min(1, input.spin))
   input.flip = Math.max(-1, Math.min(1, input.flip))
-  input.jumpReleased = releasePending
+  input.jumpReleased = pendingReleases.size > 0
   return input
 }
 
@@ -68,7 +68,7 @@ function persistRun() {
 
 function clearInput() {
   sources = { touch: emptyInput() }
-  releasePending = false
+  pendingReleases.clear()
 }
 
 function resetClock() {
@@ -81,7 +81,7 @@ function resetClock() {
 function tickOnce() {
   previous = { ...rider }
   const input = combinedInput()
-  releasePending = false
+  pendingReleases.clear()
   stepRider(rider, input, { map, seed, assist: settings.assist }, STEP)
   gameAudio.update(rider, input)
   publishTime += STEP
@@ -148,7 +148,11 @@ export const gameStore = {
   setSourceInput(source: string, partial: Partial<InputState>) {
     const wasJumping = combinedInput().jump
     sources[source] = { ...(sources[source] ?? emptyInput()), ...partial, jumpReleased: false }
-    if ((wasJumping && !combinedInput().jump) || partial.jumpReleased) releasePending = true
+    if (!combinedInput().jump && (wasJumping || partial.jumpReleased)) pendingReleases.add(source)
+  },
+  cancelSourceInput(source: string) {
+    delete sources[source]
+    pendingReleases.delete(source)
   },
   clearInput,
   registerInputSampler(sampler: () => void) {
