@@ -1,0 +1,436 @@
+{
+  "asset": "rider",
+  "runtime": "src/features/snowboarding/entities/assets/rider.glb",
+  "sha256": "82fb6bcb371f014b2dc71b64f1c2249b8332e365cb8ca221a9ae8b03073f8786",
+  "sourceSha256": "0cb86a99dcccb428ac9f16710e19ea0127d5d4c334894788a261350da24f09b6",
+  "current": {
+    "schemaVersion": 1,
+    "profileId": "whiteout-rider",
+    "assetId": "rider",
+    "fingerprint": "4a324a1ead227cdea3fdf289befc709fe90bf54ee8b5a2a42c2bac8f44c6d564",
+    "release": "4a324a1ead227cdea3fdf289befc709fe90bf54ee8b5a2a42c2bac8f44c6d564",
+    "runtime": [
+      "4a324a1ead227cdea3fdf289befc709fe90bf54ee8b5a2a42c2bac8f44c6d564/candidate/rider.glb"
+    ],
+    "publishedAt": "2026-09-07T07:48:12.094229+00:00",
+    "review": {
+      "schemaVersion": 1,
+      "decision": "approve",
+      "reviewer": "Codex",
+      "notes": "Inspected corrected 768px studio PNG. Mesh rotations are baked before factory bounds normalization, yielding a 1.786m rider with exact board contact at Y zero. Covered head, orange/navy silhouette, bent side stance, cyan goggles, bindings and white/cyan board remain clear. Rigid pivots retain original posture; runtime articulation and material parity need the headed game lab.",
+      "scope": "studio renders; engine acceptance recorded separately",
+      "engineCheck": "Not performed; studio review only. Parent owns runtime lab.",
+      "reviewedAt": "2026-09-07T07:48:11.903593+00:00",
+      "fingerprint": "4a324a1ead227cdea3fdf289befc709fe90bf54ee8b5a2a42c2bac8f44c6d564"
+    }
+  },
+  "manifest": {
+    "schemaVersion": 1,
+    "profileId": "whiteout-rider",
+    "workflow": "polygon_3d",
+    "assetId": "rider",
+    "createdAt": "2026-09-07T07:46:51.168427+00:00",
+    "fingerprint": "4a324a1ead227cdea3fdf289befc709fe90bf54ee8b5a2a42c2bac8f44c6d564",
+    "files": [
+      {
+        "path": "source/blender_driver.py",
+        "sha256": "7312408cbc68e88f4735a3ec303e93e6ca3b9d0b3f104936175b97ac099c9e77",
+        "bytes": 13143,
+        "role": "source"
+      },
+      {
+        "path": "source/common.py",
+        "sha256": "f27e6864caf108160b96946b4df785fe3cb043c74ae5cdaea3ec194f1aef11c2",
+        "bytes": 11476,
+        "role": "source"
+      },
+      {
+        "path": "source/png.py",
+        "sha256": "5826f0e4a145ba67255c665f27338781e58779c979622371e3f3a9bc5192072a",
+        "bytes": 5983,
+        "role": "source"
+      },
+      {
+        "path": "source/profile.json",
+        "sha256": "748ccf8dab28887141b22ca585db34b1b37f6b42ec48ea5ccd7161b757c63723",
+        "bytes": 2498,
+        "role": "source"
+      },
+      {
+        "path": "source/recipe.py",
+        "sha256": "0c7aecf7e43eb5de23fb5dfdbfc7df5547aa09c3561f795d92dce10020f15464",
+        "bytes": 13649,
+        "role": "source"
+      },
+      {
+        "path": "source/rider.blend",
+        "sha256": "0cb86a99dcccb428ac9f16710e19ea0127d5d4c334894788a261350da24f09b6",
+        "bytes": 287705,
+        "role": "source"
+      },
+      {
+        "path": "source/textures/whiteout-palette.png",
+        "sha256": "ddb6db368f6247506930703786436daa70934546fbbf17f47c94911fb22fc9b7",
+        "bytes": 5389,
+        "role": "source"
+      },
+      {
+        "path": "candidate/geometry.json",
+        "sha256": "5eeb2d61ac9830c12202b617dd6e2527c9b7d622d045bcb9149832eeff1a4e03",
+        "bytes": 1154,
+        "role": "candidate"
+      },
+      {
+        "path": "candidate/rider.glb",
+        "sha256": "82fb6bcb371f014b2dc71b64f1c2249b8332e365cb8ca221a9ae8b03073f8786",
+        "bytes": 488380,
+        "role": "candidate"
+      },
+      {
+        "path": "previews/contact-sheet.png",
+        "sha256": "461bd1611d1c8dc2643cc5acefe639f83769ba4bf69068189b526d4ff9017e65",
+        "bytes": 220896,
+        "role": "previews"
+      },
+      {
+        "path": "previews/studio.png",
+        "sha256": "596fc0ffa7aa8511f13a3bb4c1a319bf3bec0b9482360477391d80c24af713bf",
+        "bytes": 338653,
+        "role": "previews"
+      }
+    ],
+    "profile": {
+      "schemaVersion": 1,
+      "id": "whiteout-rider",
+      "name": "WHITEOUT / Alpine rider",
+      "workflow": "polygon_3d",
+      "recipe": "../recipes/whiteout.py",
+      "subject": "rider",
+      "description": "Original arcade winter sports art: angular silhouette, orange shell, navy technical fabric, cyan visor and white board.",
+      "world": "whiteout",
+      "palette": {
+        "mode": "material",
+        "colors": [
+          "#ff681e",
+          "#efeee5",
+          "#173042",
+          "#0a1727",
+          "#29c9cd",
+          "#8fdce5",
+          "#387278",
+          "#dde9e9",
+          "#4b666f",
+          "#7d999e",
+          "#a85227",
+          "#f2a83b",
+          "#153c3c",
+          "#265853",
+          "#4a7770",
+          "#779a99"
+        ],
+        "dither": false
+      },
+      "render": {
+        "engine": "CYCLES",
+        "samples": 32,
+        "resolution": [
+          768,
+          768
+        ],
+        "previewResolution": [
+          768,
+          768
+        ],
+        "transparent": true,
+        "camera": {
+          "projection": "ORTHO",
+          "azimuthDeg": 46,
+          "elevationDeg": 20,
+          "focalLengthMm": 65,
+          "orthoScale": 2.65
+        },
+        "viewTransform": "AgX",
+        "exposure": 0.25,
+        "filterSize": 1.2
+      },
+      "textures": {
+        "size": 128,
+        "filter": "linear",
+        "mipmaps": true,
+        "channels": [
+          "baseColor"
+        ],
+        "paddingTexels": 3
+      },
+      "export": {
+        "formats": [
+          "blend",
+          "glb",
+          "png"
+        ],
+        "units": "meters",
+        "forward": "-Z",
+        "up": "+Y",
+        "origin": "ground-center",
+        "selectedOnly": true,
+        "includeCameras": false,
+        "includeLights": false,
+        "embedTextures": true,
+        "normalConvention": "tangent-positive-Y",
+        "preserveNamedParts": true
+      },
+      "sprites": {
+        "size": [
+          96,
+          96
+        ],
+        "facings": 8,
+        "previewScale": 6,
+        "alphaThreshold": 0.5
+      },
+      "budgets": {
+        "triangles": 16000,
+        "materials": 2,
+        "primitives": 12,
+        "maxBytes": 2200000
+      },
+      "quality": {
+        "requireUVs": true,
+        "requireEmbeddedTextures": true,
+        "requireNamedParts": [
+          "rider_root",
+          "torso",
+          "head",
+          "arm_l",
+          "arm_r",
+          "leg_l",
+          "leg_r",
+          "board"
+        ],
+        "requiresVisualReview": true,
+        "requiresTargetEngineCheck": true,
+        "guidance": "Crouched side stance, visible board contact and boots, large visor, separate named rigid articulation pivots. Runtime animation supplied by game."
+      },
+      "provenance": {
+        "origin": "Original WHITEOUT geometry and palette texture authored with project-owned Blender Python recipe.",
+        "license": "CC0-1.0"
+      }
+    },
+    "geometry": {
+      "blenderVersion": "5.2.1 LTS",
+      "triangles": 13276,
+      "primitives": 8,
+      "materials": 2,
+      "dimensionsMeters": {
+        "x": 0.6415,
+        "y": 1.786,
+        "z": 1.85
+      },
+      "coordinateSystem": {
+        "up": "+Y",
+        "forward": "-Z",
+        "origin": "ground-center"
+      },
+      "reviewStageExcludedFromRuntime": true,
+      "renderEngine": "CYCLES",
+      "textureFiltering": "linear",
+      "semanticParts": [
+        "rider_root",
+        "board",
+        "torso",
+        "head",
+        "arm_l",
+        "arm_r",
+        "leg_l",
+        "leg_r"
+      ],
+      "description": {
+        "title": "WHITEOUT Alpine Rider",
+        "materials": "Original palette atlas, technical fabric and glossy cyan visor",
+        "limitations": [
+          "Rigid named articulation pivots; no skin weights or embedded animation clips.",
+          "Runtime game supplies crouch, carve, aerial tricks and wipeout animation."
+        ]
+      },
+      "implementedTextureChannels": [
+        "baseColor",
+        "normal"
+      ],
+      "constantMaterialChannels": [
+        "metallic",
+        "roughness"
+      ],
+      "unimplementedProfileAdvisories": [
+        "LOD generation",
+        "collision meshes",
+        "sculpt baking",
+        "ambient occlusion baking",
+        "target engine acceptance"
+      ]
+    },
+    "provenance": {
+      "origin": "Original WHITEOUT geometry and palette texture authored with project-owned Blender Python recipe.",
+      "license": "CC0-1.0",
+      "recipeSha256": "0c7aecf7e43eb5de23fb5dfdbfc7df5547aa09c3561f795d92dce10020f15464",
+      "profileSha256": "748ccf8dab28887141b22ca585db34b1b37f6b42ec48ea5ccd7161b757c63723",
+      "tool": "Blender",
+      "toolVersion": "5.2.1 LTS"
+    },
+    "status": "candidate"
+  },
+  "exported": {
+    "nodes": [
+      {
+        "mesh": 0,
+        "name": "surface_winter-atlas.003"
+      },
+      {
+        "children": [
+          0
+        ],
+        "name": "arm_l",
+        "translation": [
+          0.054999999701976776,
+          1.3650000095367432,
+          -0.25699999928474426
+        ]
+      },
+      {
+        "mesh": 1,
+        "name": "surface_winter-atlas.004"
+      },
+      {
+        "children": [
+          2
+        ],
+        "name": "arm_r",
+        "translation": [
+          0.054999999701976776,
+          1.3650000095367432,
+          0.25699999928474426
+        ]
+      },
+      {
+        "mesh": 2,
+        "name": "surface_winter-atlas"
+      },
+      {
+        "children": [
+          4
+        ],
+        "name": "board"
+      },
+      {
+        "mesh": 3,
+        "name": "surface_visor-atlas",
+        "translation": [
+          0.017999999225139618,
+          0.2049999237060547,
+          -0.1899999976158142
+        ]
+      },
+      {
+        "mesh": 4,
+        "name": "surface_winter-atlas.002",
+        "translation": [
+          -0.00299999862909317,
+          0.009999990463256836,
+          0
+        ]
+      },
+      {
+        "children": [
+          6,
+          7
+        ],
+        "name": "head",
+        "translation": [
+          0.054999999701976776,
+          1.440000057220459,
+          0
+        ]
+      },
+      {
+        "mesh": 5,
+        "name": "surface_winter-atlas.005",
+        "translation": [
+          0.10750000178813934,
+          -0.17750000953674316,
+          -0.09239998459815979
+        ]
+      },
+      {
+        "children": [
+          9
+        ],
+        "name": "leg_l",
+        "translation": [
+          -0.015000000596046448,
+          0.8949999809265137,
+          -0.16830000281333923
+        ]
+      },
+      {
+        "mesh": 6,
+        "name": "surface_winter-atlas.006",
+        "translation": [
+          0.10750000178813934,
+          -0.17750000953674316,
+          0.09239998459815979
+        ]
+      },
+      {
+        "children": [
+          11
+        ],
+        "name": "leg_r",
+        "translation": [
+          -0.015000000596046448,
+          0.8949999809265137,
+          0.16830000281333923
+        ]
+      },
+      {
+        "mesh": 7,
+        "name": "surface_winter-atlas.001",
+        "translation": [
+          0,
+          -0.9700000286102295,
+          0
+        ]
+      },
+      {
+        "children": [
+          13
+        ],
+        "name": "torso",
+        "translation": [
+          0,
+          0.9700000286102295,
+          0
+        ]
+      },
+      {
+        "children": [
+          1,
+          3,
+          5,
+          8,
+          10,
+          12,
+          14
+        ],
+        "name": "rider_root",
+        "translation": [
+          -0.05825001001358032,
+          -0.03099999949336052,
+          0.014999985694885254
+        ]
+      }
+    ],
+    "materials": 2,
+    "primitives": 8,
+    "images": 1,
+    "animations": 0
+  }
+}

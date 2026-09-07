@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "id": "whiteout-lodge",
+  "name": "WHITEOUT / Summit lodge",
+  "workflow": "polygon_3d",
+  "recipe": "../recipes/whiteout.py",
+  "subject": "lodge",
+  "description": "Original arcade winter sports art: angular silhouette, orange shell, navy technical fabric, cyan visor and white board.",
+  "world": "whiteout",
+  "palette": {
+    "mode": "material",
+    "colors": [
+      "#ff681e",
+      "#efeee5",
+      "#173042",
+      "#0a1727",
+      "#29c9cd",
+      "#8fdce5",
+      "#387278",
+      "#dde9e9",
+      "#4b666f",
+      "#7d999e",
+      "#a85227",
+      "#f2a83b",
+      "#153c3c",
+      "#265853",
+      "#4a7770",
+      "#779a99"
+    ],
+    "dither": false
+  },
+  "render": {
+    "engine": "CYCLES",
+    "samples": 32,
+    "resolution": [
+      768,
+      768
+    ],
+    "previewResolution": [
+      768,
+      768
+    ],
+    "transparent": true,
+    "camera": {
+      "projection": "ORTHO",
+      "azimuthDeg": 46,
+      "elevationDeg": 20,
+      "focalLengthMm": 65,
+      "orthoScale": 8.3
+    },
+    "viewTransform": "AgX",
+    "exposure": 0.25,
+    "filterSize": 1.2
+  },
+  "textures": {
+    "size": 128,
+    "filter": "linear",
+    "mipmaps": true,
+    "channels": [
+      "baseColor"
+    ],
+    "paddingTexels": 3
+  },
+  "export": {
+    "formats": [
+      "blend",
+      "glb",
+      "png"
+    ],
+    "units": "meters",
+    "forward": "-Z",
+    "up": "+Y",
+    "origin": "ground-center",
+    "selectedOnly": true,
+    "includeCameras": false,
+    "includeLights": false,
+    "embedTextures": true,
+    "normalConvention": "tangent-positive-Y",
+    "preserveNamedParts": true
+  },
+  "sprites": {
+    "size": [
+      96,
+      96
+    ],
+    "facings": 8,
+    "previewScale": 6,
+    "alphaThreshold": 0.5
+  },
+  "budgets": {
+    "triangles": 16000,
+    "materials": 2,
+    "primitives": 12,
+    "maxBytes": 2200000
+  },
+  "quality": {
+    "requireUVs": true,
+    "requireEmbeddedTextures": true,
+    "requireNamedParts": [
+      "lodge_root"
+    ],
+    "requiresVisualReview": true,
+    "requiresTargetEngineCheck": true,
+    "guidance": "Compound stylized winter resort silhouette, ground contact at origin; terrain owns collisions."
+  },
+  "provenance": {
+    "origin": "Original WHITEOUT geometry and palette texture authored with project-owned Blender Python recipe.",
+    "license": "CC0-1.0"
+  }
+}

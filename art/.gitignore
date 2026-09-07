@@ -1,0 +1,4 @@
+work/
+published/
+__pycache__/
+*.pyc
