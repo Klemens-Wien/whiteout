@@ -4,7 +4,7 @@ import { COURSES, getCourse } from '../../../features/snowboarding/systems/cours
 import type { MapId, Records } from '../../../features/snowboarding/systems/types'
 import { ArrowIcon, Brand } from './Brand'
 import { CourseCard } from './CourseCard'
-import { MEDALS, points } from './format'
+import { MEDALS, distance, duration, points } from './format'
 import styles from './Menu.module.css'
 import shared from './Whiteout.module.css'
 
@@ -25,7 +25,7 @@ export function MountainMenu({ records, onStart, onSettings, onGuide }: Props) {
     <section className={styles.destinationSection} aria-label="Choose your mountain">
       <div className={styles.sectionHeading}><h2>CHOOSE YOUR MOUNTAIN</h2><span>04 DESTINATIONS <span aria-hidden="true">/</span> ALL ACCESS</span></div>
       <div className={styles.courseGrid}>{Object.values(COURSES).map((item, index) => <CourseCard key={item.id} course={item} index={index} selected={selected === item.id} record={records[item.id]} onSelect={() => setSelected(item.id)} />)}</div>
-      <div className={styles.departure}><div className={styles.courseSummary}><div className={styles.summaryTitle}>{selected === 'infinite' ? 'NO FINISH LINE. JUST FREEDOM.' : 'YOUR NEXT GREAT RUN.'}</div><p>{course.description}</p>{record && <span className={styles.personalBest}>{MEDALS[record.medal] ?? 'Personal best'} · {points(record.score)} PTS · BEST COMBO {points(record.bestCombo)}</span>}</div>
+      <div className={styles.departure}><div className={styles.courseSummary}><div className={styles.summaryTitle}>{selected === 'infinite' ? 'NO FINISH LINE. JUST FREEDOM.' : 'YOUR NEXT GREAT RUN.'}</div><p>{course.description}</p>{record && <span className={styles.personalBest}>{MEDALS[record.medal] ?? 'Personal best'} · {points(record.score)} PTS · {selected === 'infinite' ? `FARTHEST ${distance(record.distance)}` : record.time > 0 ? `BEST TIME ${duration(record.time)}` : `BEST COMBO ${points(record.bestCombo)}`}</span>}</div>
         {selected === 'infinite' && <div className={styles.seedField}><label htmlFor={seedId}>MOUNTAIN SEED <span>OPTIONAL</span></label><input id={seedId} inputMode="numeric" maxLength={9} placeholder={String(course.seed)} value={seed} onChange={event => setSeed(event.target.value)} aria-invalid={!seedValid} aria-describedby={!seedValid ? `${seedId}-error` : undefined} />{!seedValid && <span id={`${seedId}-error`} className={styles.seedError}>Use up to 9 digits.</span>}</div>}
         <div className={shared.primary}><ControlButton disabled={!seedValid} onClick={() => onStart(selected, selected === 'infinite' && seed ? Number(seed) : undefined)} data-testid="drop-in">DROP IN <ArrowIcon /></ControlButton></div>
       </div>

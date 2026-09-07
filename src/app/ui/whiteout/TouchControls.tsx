@@ -8,12 +8,13 @@ type HoldProps = { label: string; children: ReactNode; press: Partial<InputState
 function HoldControl({ label, children, press, release, pop = false, accent = false }: HoldProps) {
   const pointer = useRef<number | null>(null)
   const releaseState = useRef(release)
-  useEffect(() => () => { gameStore.setInput(releaseState.current) }, [])
+  const source = `touch:${label}`
+  useEffect(() => () => { gameStore.setSourceInput(source, { ...releaseState.current, jumpReleased: false }) }, [source])
   const end = (event: PointerEvent<HTMLButtonElement>, cancelled: boolean) => {
     if (pointer.current !== event.pointerId) return
     pointer.current = null
     event.currentTarget.dataset.held = 'false'
-    gameStore.setInput({ ...release, ...(pop ? { jumpReleased: !cancelled } : {}) })
+    gameStore.setSourceInput(source, { ...release, ...(pop ? { jumpReleased: !cancelled } : {}) })
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
     event.preventDefault()
   }
@@ -22,7 +23,7 @@ function HoldControl({ label, children, press, release, pop = false, accent = fa
     pointer.current = event.pointerId
     event.currentTarget.setPointerCapture(event.pointerId)
     event.currentTarget.dataset.held = 'true'
-    gameStore.setInput(press)
+    gameStore.setSourceInput(source, press)
     event.preventDefault()
   }} onPointerUp={event => end(event, false)} onPointerCancel={event => end(event, true)} onLostPointerCapture={event => end(event, true)}>{children}</button>
 }
