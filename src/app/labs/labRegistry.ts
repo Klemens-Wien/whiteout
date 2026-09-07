@@ -13,7 +13,7 @@ import { DEV_LAB_CATEGORIES } from './devLab'
  * DEV lab subtree, which is what keeps every lab — and every preview image they
  * carry — out of the production bundle and out of the bootstrap preloader.
  */
-const labModules = import.meta.glob<DevLabModule>('../../features/*/ui/*.lab.ts', { eager: true })
+const labModules = import.meta.glob<DevLabModule>(['../../features/*/ui/*.lab.ts', '../ui/*/*.lab.ts'], { eager: true })
 
 /**
  * Captured preview frames, matched to labs by filename (`<lab id>.png`).

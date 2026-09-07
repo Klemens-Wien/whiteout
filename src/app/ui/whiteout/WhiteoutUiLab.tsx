@@ -36,5 +36,6 @@ export function WhiteoutUiLab() {
     {state === 'results' && <ResultsPanel snapshot={snapshot} onRestart={() => start(snapshot.map)} onMenu={() => setState('menu')} />}
     {state === 'settings' && <SettingsPanel settings={snapshot.settings} onChange={change => setSnapshot(current => ({ ...current, settings: { ...current.settings, ...change } }))} onClose={() => setState('menu')} />}
     {state === 'guide' && <RideGuide onClose={() => setState('menu')} />}
+    <label style={{ position: 'absolute', right: 5, bottom: 4, zIndex: 30, background: '#112937', padding: '4px 6px', fontSize: 8, pointerEvents: 'auto' }}>LAB STATE <select aria-label="Lab state" data-testid="lab-state" value={state} onChange={event => setState(event.target.value)} style={{ marginLeft: 6, padding: 2, border: '1px solid #698491', color: '#fff', background: '#223b49', fontSize: 9 }}>{['menu', 'hud', 'pause', 'crash', 'results', 'settings', 'guide'].map(value => <option key={value} value={value}>{value}</option>)}</select></label>
   </div></ScalableContainer></div>
 }
