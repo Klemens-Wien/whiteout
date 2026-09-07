@@ -1,0 +1,106 @@
+.hud { position: absolute; inset: 0; padding: 25px 32px; background: linear-gradient(180deg, rgb(5 22 36 / 58%), transparent 24%, transparent 67%, rgb(8 25 40 / 30%)); text-shadow: 0 2px 12px rgb(5 24 35 / 35%); }
+.topbar { display: flex; justify-content: space-between; align-items: center; }
+.topLeft, .topRight { display: flex; align-items: center; gap: 23px; }
+.courseName { font-size: 11px; font-weight: 700; padding-left: 21px; border-left: 1px solid rgb(231 245 255 / 38%); text-transform: uppercase; letter-spacing: .06em; }
+.courseName span { display: block; margin-top: 5px; font-size: 8px; letter-spacing: .1em; font-weight: 400; color: #d3e3eb; }
+.clock { font-size: 15px; font-variant-numeric: tabular-nums; font-weight: 700; }
+.topRight button { pointer-events: auto; background: rgb(13 36 52 / 58%); border: 1px solid rgb(220 238 248 / 40%); color: white; min-width: 44px; padding: 11px !important; }
+.topRight button svg { display: block; }
+.scoreBlock { position: absolute; top: 106px; left: 37px; }
+.smallLabel { font-size: 10px; letter-spacing: .19em; font-weight: 700; }
+.smallLabel span { background: var(--orange); color: #142632; padding: 4px 7px; margin-left: 12px; font-size: 12px; letter-spacing: 0; }
+.score { font-size: 66px; font-weight: 950; font-style: italic; line-height: 1.2; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.bestScore { font-size: 8px; letter-spacing: .12em; color: #d5e4e9; }
+.trickFeedback { position: absolute; left: 50%; top: 20%; width: min(90%, 600px); text-align: center; transform: translateX(-50%); }
+.trickLabel { font-size: 9px; letter-spacing: .23em; color: #fff6df; margin-bottom: 9px; }
+.trickFeedback > strong { font-size: 32px; font-weight: 950; font-style: italic; letter-spacing: -.03em; text-transform: uppercase; color: #fff; text-shadow: 0 3px 0 #243b48, 0 3px 16px #152835; }
+.trickPoints { font-size: 30px; font-weight: 900; font-style: italic; color: #ffb47a; margin: 5px 0; }
+.trickPoints span { display: inline-block; font-size: 18px; padding: 4px 9px; color: #132937; background: #ff9e61; margin-left: 5px; }
+.landHint { display: block; margin-top: 12px; font-size: 8px; letter-spacing: .1em; }
+.wipeout { position: absolute; top: 31%; left: 50%; text-align: center; transform: translateX(-50%) rotate(-5deg); width: 90%; }
+.wipeout > span { color: #ffc098; font-size: 11px; font-weight: 700; letter-spacing: .22em; }
+.wipeout > strong { display: block; color: #ff804f; font-size: 90px; font-weight: 950; font-style: italic; letter-spacing: -.065em; line-height: 1.1; text-shadow: 0 4px 0 #1b2b33, 0 5px 35px #142431; }
+.wipeout p { font-size: 13px; }
+.firstRunHint { position: absolute; top: 28%; right: 33px; width: 244px; padding: 16px 18px; border-left: 2px solid #ffae77; background: rgb(15 36 51 / 78%); font-size: 11px; line-height: 1.6; }
+.firstRunHint > span { display: block; color: #ffbd98; font-size: 10px; font-weight: 800; letter-spacing: .06em; margin-bottom: 6px; }
+.firstRunHint small { display: block; color: #ccdce5; font-size: 10px; margin-top: 8px; }
+.bottomLeft { position: absolute; left: 38px; bottom: 67px; width: 223px; }
+.boostLabel { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.boostLabel > span { font-size: 12px; font-weight: 900; font-style: italic; letter-spacing: .15em; }
+.boostLabel strong { font-size: 17px; font-style: italic; }
+.boostLabel small { font-size: 9px; margin-left: 2px; }
+.boostTrack { height: 10px; transform: skew(-12deg); background: rgb(21 43 59 / 72%); border: 1px solid rgb(242 247 255 / 46%); padding: 2px; }
+.boostTrack > span { display: block; height: 100%; background: #ff985d; box-shadow: 0 0 10px #ff9d5455; }
+.boostHint { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 8px; letter-spacing: .07em; }
+.boostHint kbd { font-size: 8px; border: 1px solid #d7e5ee88; border-radius: 2px; padding: 2px 4px; }
+.charge { font-size: 8px; margin-top: 16px; letter-spacing: .1em; color: #ffcea8; }
+.charge > div { width: 100%; height: 3px; margin: 6px 0; background: #142e42; }
+.charge > div > span { height: 3px; background: #ffd6ae; display: block; }
+.charge b { font-size: 7px; }
+.bottomRight { position: absolute; right: 37px; bottom: 65px; text-align: right; min-width: 180px; }
+.speed { font-size: 70px; line-height: .95; font-weight: 950; font-style: italic; letter-spacing: -.07em; font-variant-numeric: tabular-nums; }
+.speed > span { display: inline-block; font-size: 9px; letter-spacing: .1em; font-style: normal; margin-left: 12px; }
+.distance { font-size: 13px; font-weight: 700; margin-top: 13px; }
+.distance > span { font-size: 10px; color: #d3e4ed; font-weight: 400; }
+.courseProgress { height: 3px; margin-top: 12px; background: rgb(17 42 59 / 55%); }
+.courseProgress > span { height: 100%; background: #e3eef0; display: block; }
+.nextFeature { font-size: 8px; margin-top: 10px; text-transform: uppercase; letter-spacing: .09em; color: #ffceac; }
+.keyboardHints { position: absolute; bottom: 23px; left: 50%; transform: translateX(-50%); display: flex; gap: 20px; white-space: nowrap; }
+.keyboardHints span { font-size: 8px; letter-spacing: .08em; }
+.keyboardHints kbd { padding: 3px 5px; margin-right: 5px; border: 1px solid #d5e4ee66; border-radius: 2px; background: rgb(22 45 61 / 36%); font-size: 8px; }
+.touchControls { position: absolute; inset: auto 0 0; display: none; padding: 12px 22px 26px; pointer-events: none; touch-action: none; gap: 10px; justify-content: space-between; align-items: flex-end; }
+.touchCarve { display: grid; grid-template-columns: 58px 58px; gap: 8px; }
+.touchCaption { grid-column: span 2; text-align: center; font-size: 8px; letter-spacing: .15em; color: #cce2ee; }
+.holdButton { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 10px !important; border: 1px solid #b1d0e18c; background: rgb(12 38 57 / 62%); color: white; border-radius: 10px !important; min-height: 55px !important; font-size: 9px !important; letter-spacing: .08em !important; font-weight: 800; user-select: none; -webkit-user-select: none; touch-action: none; pointer-events: auto; }
+.holdButton[data-held='true'] { background: #e0f0f5; color: #133046; transform: translateY(1px); }
+.holdButton > span { font-size: 17px; }
+.touchTricks { display: flex; flex-direction: column; gap: 8px; }
+.touchTricks .holdButton { min-width: 54px; min-height: 44px !important; }
+.touchActions { display: flex; align-items: flex-end; gap: 8px; }
+.touchActions .holdButton { min-width: 63px; min-height: 55px !important; }
+.touchAccent { color: #1b2c37; background: #ffa169e6; border-color: #ffcdab; min-width: 87px !important; min-height: 73px !important; }
+.touchAccent span { font-size: 6px; margin-top: 7px; letter-spacing: 0; }
+@media (pointer: coarse) { .touchControls { display: flex; } .keyboardHints { display: none; } .bottomLeft { bottom: 145px; } .bottomRight { bottom: 145px; } }
+@media (max-width: 720px) and (orientation: portrait) {
+  .hud { padding: 18px 18px; }
+  .topLeft { gap: 0; }
+  .topLeft > div:first-child { display: none; }
+  .courseName { border: 0; padding-left: 0; font-size: 11px; }
+  .courseName span { font-size: 7px; }
+  .topRight { gap: 15px; }
+  .clock { font-size: 12px; }
+  .scoreBlock { top: 95px; left: 20px; }
+  .smallLabel { font-size: 8px; }
+  .smallLabel span { font-size: 10px; }
+  .score { font-size: 44px; }
+  .bestScore { font-size: 7px; }
+  .firstRunHint { top: auto; right: auto; bottom: 252px; left: 50%; transform: translateX(-50%); width: 283px; padding: 12px 14px; font-size: 10px; text-align: center; }
+  .firstRunHint small { font-size: 9px; margin-top: 4px; }
+  .firstRunHint > span { font-size: 9px; margin-bottom: 4px; }
+  .trickFeedback { top: 25%; }
+  .trickFeedback > strong { font-size: 24px; }
+  .trickPoints { font-size: 26px; }
+  .trickLabel { font-size: 8px; }
+  .landHint { font-size: 7px; }
+  .wipeout > strong { font-size: 64px; }
+  .wipeout p { font-size: 11px; }
+  .bottomLeft { left: 22px; bottom: 172px; width: 144px; }
+  .boostLabel > span { font-size: 11px; }
+  .boostHint { font-size: 6px; }
+  .boostHint kbd { display: none; }
+  .bottomRight { right: 22px; bottom: 167px; min-width: 125px; }
+  .speed { font-size: 50px; }
+  .speed > span { font-size: 8px; margin-left: 7px; }
+  .distance { font-size: 11px; margin-top: 9px; }
+  .distance > span { font-size: 8px; }
+  .nextFeature { font-size: 7px; }
+  .touchControls { display: flex; padding: 12px 18px max(23px, env(safe-area-inset-bottom)); gap: 8px; }
+  .touchCarve { grid-template-columns: 48px 48px; gap: 6px; }
+  .touchCarve .holdButton { min-height: 57px !important; }
+  .touchTricks { gap: 6px; padding-bottom: 17px; }
+  .touchTricks .holdButton { min-width: 46px; }
+  .touchActions { gap: 6px; flex-direction: column; padding-bottom: 17px; }
+  .touchActions .holdButton { min-width: 88px; min-height: 44px !important; }
+  .touchAccent { min-height: 65px !important; }
+  .keyboardHints { display: none; }
+}

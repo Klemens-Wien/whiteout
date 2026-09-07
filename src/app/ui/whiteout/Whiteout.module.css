@@ -1,0 +1,28 @@
+.screen { position: fixed; inset: 0; overflow: hidden; background: #112535; }
+.overlay { --ink: #101e27; --orange: #ff6a37; --paper: #f5f3e9; position: absolute; inset: 0; color: var(--paper); font-family: 'Arial', 'Helvetica Neue', sans-serif; pointer-events: none; }
+.overlay * { box-sizing: border-box; }
+.overlay button, .overlay input, .overlay select { font-family: inherit; }
+.overlay button { transition: background .16s, color .16s, border-color .16s, transform .16s; }
+.overlay button:focus-visible, .overlay input:focus-visible, .overlay select:focus-visible { outline: 3px solid #ffb589; outline-offset: 5px; }
+.overlay button:hover:not(:disabled) { transform: translateY(-1px); }
+.overlay button:active:not(:disabled) { transform: translateY(1px); }
+.overlay button:disabled { cursor: not-allowed; }
+.overlay kbd { font: 700 11px/1.5 'Arial', sans-serif; }
+.overlay button { min-height: 42px; border-radius: 2px; padding: 11px 16px; font-size: 11px; letter-spacing: .11em; }
+.primary { flex: 0 0 225px; }
+.primary > button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 64px; padding: 19px 26px; background: var(--orange); color: #111f28; border: 1px solid var(--orange); box-shadow: none; font-size: 18px; font-weight: 900; letter-spacing: .07em; }
+.primary > button:hover:not(:disabled) { border-color: #ffc5a1; background: #ff8959; color: #111f28; }
+.brand { display: flex; align-items: center; gap: 20px; line-height: .9; }
+.brand > span { font-family: Impact, 'Arial Narrow', 'DejaVu Sans', sans-serif; font-size: clamp(105px, 10.3vw, 172px); font-weight: 950; font-stretch: condensed; font-style: italic; letter-spacing: -.07em; }
+.registered { display: inline-block; font: 500 16px/1 Arial, sans-serif; vertical-align: top; margin: 4px 0 0 12px; letter-spacing: normal; }
+.summitMark { color: var(--orange); height: 115px; width: 112px; flex-shrink: 0; }
+.smallMark { color: var(--orange); height: 28px; width: 28px; }
+.compactBrand { display: flex; align-items: center; gap: 9px; }
+.compactBrand > span { font-size: 24px; font-weight: 950; font-style: italic; letter-spacing: -.06em; }
+.compactBrand .registered { font-size: 8px; margin: 1px 0 0 5px; }
+.failure { min-height: 100%; display: grid; place-content: center; padding: 40px; background: #102432; color: #f5f3e9; font: 16px/1.6 Arial, sans-serif; }
+.failure h1 { font-size: 46px; font-style: italic; line-height: 1; }
+.failure button { padding: 15px; background: #ff6a37; border: 0; color: #101e27; cursor: pointer; font: bold 16px Arial; }
+.reducedMotion *, .reducedMotion *::before, .reducedMotion *::after { animation: none !important; transition: none !important; }
+@media (max-width: 720px) and (orientation: portrait) { .brand { gap: 9px; } .brand > span { font-size: 59px; } .summitMark { height: 50px; width: 45px; } .registered { font-size: 10px; margin: 0 0 0 5px; } .primary { flex-basis: auto; width: 100%; } .primary > button { min-height: 57px; font-size: 16px; } .overlay button { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .overlay *, .overlay *::before, .overlay *::after { animation: none !important; transition: none !important; } }
