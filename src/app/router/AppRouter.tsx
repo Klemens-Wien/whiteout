@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
 import { GameScreen } from '../../features/world'
+import { WhiteoutScreen } from '../ui/whiteout/WhiteoutScreen'
 
 // The two inspection surfaces — the DEV lab index and the UI-kit gallery — ship
 // together or not at all, behind `__SHOWCASE_SURFACES__` (declared in
@@ -46,7 +47,8 @@ export function AppRouter() {
       <Suspense fallback={null}>
         <Routes>
           {/* Main scene — the 3D starter/demo world. */}
-          <Route path="/" element={<GameScreen />} />
+          <Route path="/" element={<WhiteoutScreen />} />
+          <Route path="/starter" element={<GameScreen />} />
 
           {UiKitGallery ? <Route path="/ui-kit/*" element={<UiKitGallery />} /> : null}
 

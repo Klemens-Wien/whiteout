@@ -7,32 +7,25 @@ import type { MapId } from '../../features/snowboarding/systems/types'
 import { rideView } from '../../features/snowboarding/components/ridePresentation'
 
 function makePeaks() {
-  const positions: number[] = [], colors: number[] = []
-  const white = new Color('#e8edf1'), rock = new Color('#778a9b')
-  for (let p = 0; p < 24; p++) {
-    const angle = p / 24 * Math.PI * 2
-    const radius = 1150 + randomAt(p, 5, 15) * 220
-    const cx = Math.sin(angle) * radius, cz = Math.cos(angle) * radius
-    const height = 240 + randomAt(p, 9, 72) * 430
-    const ring: [number, number, number][] = []
-    for (let i = 0; i < 12; i++) {
-      const a = i / 12 * Math.PI * 2, width = 210 + randomAt(i, p, 27) * 160
-      ring.push([cx + Math.cos(a) * width, -160, cz + Math.sin(a) * width])
-    }
-    for (let i = 0; i < 12; i++) {
-      const a = ring[i], b = ring[(i + 1) % 12]
-      const middle: [number, number, number] = [(a[0] + cx) * .5, height * .32 + randomAt(i, p, 7) * 25, (a[2] + cz) * .5]
-      const next: [number, number, number] = [(b[0] + cx) * .5, height * .32 + randomAt(i + 1, p, 7) * 25, (b[2] + cz) * .5]
-      const top = [cx + 35, height, cz - 15]
-      for (const [vertex, snowy] of [[a, false], [b, false], [middle, true], [b, false], [next, true], [middle, true], [middle, true], [next, true], [top, true]] as const) {
-        positions.push(...vertex)
-        const color = (snowy ? white : rock).clone().multiplyScalar(.72 + randomAt(i, p, 23) * .3)
-        colors.push(color.r, color.g, color.b)
-      }
-    }
+  const positions: number[] = [], colors: number[] = [], indices: number[] = []
+  const white = new Color('#dfeaf0'), rock = new Color('#9fb5c5')
+  const slices = 192, rings = 12
+  for (let r = 0; r <= rings; r++) for (let i = 0; i <= slices; i++) {
+    const angle = i / slices * Math.PI * 2
+    const radius = 720 + r * 82
+    const crest = 250 + Math.abs(Math.sin(angle * 3.0 + 1)) * 260 + Math.abs(Math.sin(angle * 7.0 - 2)) * 180
+    const profile = Math.pow(Math.max(0, Math.sin(r / rings * Math.PI)), 1.4)
+    const fluting = Math.abs(Math.sin(angle * 23 + r * .3)) * 48 * profile
+    const y = -300 + crest * profile - fluting + randomAt(i % slices, r, 82) * 18 * profile
+    positions.push(Math.sin(angle) * radius, y, Math.cos(angle) * radius)
+    const snowy = Math.min(1, Math.max(0, (y + 110) / 150))
+    const shade = .84 + Math.sin(angle * 23 + r * .3) * .09
+    const color = rock.clone().lerp(white, snowy).multiplyScalar(shade)
+    colors.push(color.r, color.g, color.b)
+    if (r < rings && i < slices) { const a = r * (slices + 1) + i, b = a + slices + 1; indices.push(a, b, a + 1, a + 1, b, b + 1) }
   }
   const geometry = new BufferGeometry()
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3)); geometry.setAttribute('color', new Float32BufferAttribute(colors, 3)); geometry.computeVertexNormals()
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3)); geometry.setAttribute('color', new Float32BufferAttribute(colors, 3)); geometry.setIndex(indices); geometry.computeVertexNormals()
   return geometry
 }
 
@@ -55,6 +48,6 @@ export function MountainAtmosphere({ map }: { map: MapId }) {
   useFrame(() => { if (root.current) root.current.position.set(rideView.x, rideView.y, rideView.z) })
   return <group ref={root}>
     <mesh material={material} renderOrder={-10}><sphereGeometry args={[2400, 24, 16]} /></mesh>
-    <mesh geometry={geometry} position-y={-80}><meshStandardMaterial vertexColors roughness={1} fog={false} color={course.fog} /></mesh>
+    <mesh geometry={geometry}><meshStandardMaterial vertexColors fog={false} color={course.fog} roughness={1} /></mesh>
   </group>
 }

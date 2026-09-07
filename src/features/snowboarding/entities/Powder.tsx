@@ -22,14 +22,16 @@ function snowParticles() {
 
 export function Powder() {
   const particles = useMemo(snowParticles, [])
-  const root = useRef<Points>(null), cursor = useRef(0), eventId = useRef(0), counter = useRef(0)
+  const root = useRef<Points>(null), cursor = useRef(0), eventId = useRef(0), counter = useRef(0), emission = useRef(0)
   useEffect(() => () => { particles.geometry.dispose(); particles.material.dispose() }, [particles])
   useFrame((_, delta) => {
     const rider = gameStore.getRider(), snapshot = gameStore.getSnapshot()
     if (!root.current) return
     root.current.visible = snapshot.phase !== 'menu'
     const dt = Math.min(delta, .05), playing = snapshot.phase === 'playing'
-    let spawn = playing && rider.grounded ? Math.ceil(Math.abs(rider.vx) * .18 + 1) : 0
+    emission.current += playing && rider.grounded ? dt * (60 + Math.abs(rider.vx) * 12) : 0
+    let spawn = Math.floor(emission.current)
+    emission.current -= spawn
     if (eventId.current !== rider.lastEvent.id) {
       eventId.current = rider.lastEvent.id
       if (rider.lastEvent.kind === 'crash') spawn = 95
@@ -87,14 +89,20 @@ export function BoardTracks() {
 
 export function RiderShadow() {
   const shadow = useRef<Mesh>(null)
+  const normal = useMemo(() => new Vector3(), [])
+  const planeNormal = useMemo(() => new Vector3(0, 0, 1), [])
   useFrame(() => {
     if (!shadow.current) return
     const rider = gameStore.getRider(), snapshot = gameStore.getSnapshot()
     const height = terrainHeight(rider.x, rider.z, snapshot.map, snapshot.seed)
     shadow.current.visible = snapshot.phase !== 'menu'
     shadow.current.position.set(rideView.x, height - rideView.originY + .04, rideView.z)
+    const dx = terrainHeight(rider.x + .2, rider.z, snapshot.map, snapshot.seed) - terrainHeight(rider.x - .2, rider.z, snapshot.map, snapshot.seed)
+    const dz = terrainHeight(rider.x, rider.z + .2, snapshot.map, snapshot.seed) - terrainHeight(rider.x, rider.z - .2, snapshot.map, snapshot.seed)
+    normal.set(-dx / .4, 1, -dz / .4).normalize()
+    shadow.current.quaternion.setFromUnitVectors(planeNormal, normal)
     const size = 1 + Math.max(0, rider.y - height) * .025
     shadow.current.scale.set(size * .65, size * 1.2, 1)
   })
-  return <mesh ref={shadow} rotation-x={-Math.PI / 2 - .22}><circleGeometry args={[1, 24]} /><meshBasicMaterial color="#486881" transparent opacity={.16} depthWrite={false} /></mesh>
+  return <mesh ref={shadow}><circleGeometry args={[1, 24]} /><meshBasicMaterial color="#486881" transparent opacity={.16} depthWrite={false} /></mesh>
 }

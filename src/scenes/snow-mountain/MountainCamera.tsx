@@ -15,12 +15,12 @@ export function MountainCamera() {
     const shift = new Vector3(rideView.originX, rideView.originY, rideView.originZ).sub(origin.current)
     cameraPosition.current.sub(shift)
     origin.current.set(rideView.originX, rideView.originY, rideView.originZ)
-    const target = menu ? new Vector3(34 + Math.sin(rideView.time * .055) * 10, 30, -42) : new Vector3(rideView.x - rider.vx * .045, rideView.y + 5.5, rideView.z - 11.8)
+    const target = menu ? new Vector3(34 + Math.sin(rideView.time * .055) * 10, 30, -42) : new Vector3(rideView.x - rider.vx * .045, rideView.y + 4.2, rideView.z - 9.8)
     const snap = menu !== lastMenu.current || Math.abs(cameraPosition.current.z - target.z) > 60
     cameraPosition.current.lerp(target, snap ? 1 : 1 - Math.exp(-Math.min(delta, .05) * (menu ? 1.5 : 7)))
     lastMenu.current = menu
     camera.position.copy(cameraPosition.current)
-    look.current.set(menu ? -5 : rideView.x + rider.vx * .15, menu ? -31 : rideView.y - 1.4, menu ? 155 : rideView.z + 16)
+    look.current.set(menu ? -5 : rideView.x + rider.vx * .15, menu ? 0 : rideView.y + 1, menu ? 155 : rideView.z + 17)
     camera.lookAt(look.current)
     if (camera instanceof PerspectiveCamera) {
       const desired = menu ? 56 : 62 + Math.max(0, rider.speed - 30) * .42
