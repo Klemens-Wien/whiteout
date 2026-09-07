@@ -1,0 +1,293 @@
+{
+  "asset": "lodge",
+  "runtime": "src/features/snowboarding/entities/assets/lodge.glb",
+  "sha256": "44a077b73b0595a3c138c5227d89a75b60540f291c8e71105059aa23a891ffb8",
+  "sourceSha256": "465177c6b5315956a47aee93c00206624e7b23d031bf08c5d4ef76a8030fc796",
+  "current": {
+    "schemaVersion": 1,
+    "profileId": "whiteout-lodge",
+    "assetId": "lodge",
+    "fingerprint": "6c4fae9f7d014f1f2b94dab7929723e3e0c06c601d18c9a67eb3581d4e9a5c18",
+    "release": "6c4fae9f7d014f1f2b94dab7929723e3e0c06c601d18c9a67eb3581d4e9a5c18",
+    "runtime": [
+      "6c4fae9f7d014f1f2b94dab7929723e3e0c06c601d18c9a67eb3581d4e9a5c18/candidate/lodge.glb"
+    ],
+    "publishedAt": "2026-09-07T07:49:26.364456+00:00",
+    "review": {
+      "schemaVersion": 1,
+      "decision": "approve",
+      "reviewer": "Codex",
+      "notes": "Inspected 768px studio PNG. Snow-covered steep roof, exposed navy framing, stone foundation, chimney, warm windows and teal entry create a coherent original resort lodge. Exterior geometry only; intended as a background landmark.",
+      "scope": "studio renders; engine acceptance recorded separately",
+      "engineCheck": "Not performed; studio review only. Parent owns runtime lab.",
+      "reviewedAt": "2026-09-07T07:49:25.953574+00:00",
+      "fingerprint": "6c4fae9f7d014f1f2b94dab7929723e3e0c06c601d18c9a67eb3581d4e9a5c18"
+    }
+  },
+  "manifest": {
+    "schemaVersion": 1,
+    "profileId": "whiteout-lodge",
+    "workflow": "polygon_3d",
+    "assetId": "lodge",
+    "createdAt": "2026-09-07T07:47:06.175174+00:00",
+    "fingerprint": "6c4fae9f7d014f1f2b94dab7929723e3e0c06c601d18c9a67eb3581d4e9a5c18",
+    "files": [
+      {
+        "path": "source/blender_driver.py",
+        "sha256": "7312408cbc68e88f4735a3ec303e93e6ca3b9d0b3f104936175b97ac099c9e77",
+        "bytes": 13143,
+        "role": "source"
+      },
+      {
+        "path": "source/common.py",
+        "sha256": "f27e6864caf108160b96946b4df785fe3cb043c74ae5cdaea3ec194f1aef11c2",
+        "bytes": 11476,
+        "role": "source"
+      },
+      {
+        "path": "source/lodge.blend",
+        "sha256": "465177c6b5315956a47aee93c00206624e7b23d031bf08c5d4ef76a8030fc796",
+        "bytes": 166770,
+        "role": "source"
+      },
+      {
+        "path": "source/png.py",
+        "sha256": "5826f0e4a145ba67255c665f27338781e58779c979622371e3f3a9bc5192072a",
+        "bytes": 5983,
+        "role": "source"
+      },
+      {
+        "path": "source/profile.json",
+        "sha256": "9bdf47f1af5e865c6dd469b1ed1a7abab698b88f6f3be05113fac73c31679609",
+        "bytes": 2342,
+        "role": "source"
+      },
+      {
+        "path": "source/recipe.py",
+        "sha256": "0c7aecf7e43eb5de23fb5dfdbfc7df5547aa09c3561f795d92dce10020f15464",
+        "bytes": 13649,
+        "role": "source"
+      },
+      {
+        "path": "source/textures/whiteout-palette.png",
+        "sha256": "ddb6db368f6247506930703786436daa70934546fbbf17f47c94911fb22fc9b7",
+        "bytes": 5389,
+        "role": "source"
+      },
+      {
+        "path": "candidate/geometry.json",
+        "sha256": "bcee3b831f659a4f3abff9a6e80f1be32779911f8b8b2d174f7f029a9da15a00",
+        "bytes": 872,
+        "role": "candidate"
+      },
+      {
+        "path": "candidate/lodge.glb",
+        "sha256": "44a077b73b0595a3c138c5227d89a75b60540f291c8e71105059aa23a891ffb8",
+        "bytes": 217032,
+        "role": "candidate"
+      },
+      {
+        "path": "previews/contact-sheet.png",
+        "sha256": "753cc2ad2b4c7a967cd24ffd83871fdb1de700467b21d7fcbd7999d27fa742d2",
+        "bytes": 337988,
+        "role": "previews"
+      },
+      {
+        "path": "previews/studio.png",
+        "sha256": "035544b62a95c149fad045f309686def530608fac11649f4a18acac67b26df02",
+        "bytes": 462032,
+        "role": "previews"
+      }
+    ],
+    "profile": {
+      "schemaVersion": 1,
+      "id": "whiteout-lodge",
+      "name": "WHITEOUT / Summit lodge",
+      "workflow": "polygon_3d",
+      "recipe": "../recipes/whiteout.py",
+      "subject": "lodge",
+      "description": "Original arcade winter sports art: angular silhouette, orange shell, navy technical fabric, cyan visor and white board.",
+      "world": "whiteout",
+      "palette": {
+        "mode": "material",
+        "colors": [
+          "#ff681e",
+          "#efeee5",
+          "#173042",
+          "#0a1727",
+          "#29c9cd",
+          "#8fdce5",
+          "#387278",
+          "#dde9e9",
+          "#4b666f",
+          "#7d999e",
+          "#a85227",
+          "#f2a83b",
+          "#153c3c",
+          "#265853",
+          "#4a7770",
+          "#779a99"
+        ],
+        "dither": false
+      },
+      "render": {
+        "engine": "CYCLES",
+        "samples": 32,
+        "resolution": [
+          768,
+          768
+        ],
+        "previewResolution": [
+          768,
+          768
+        ],
+        "transparent": true,
+        "camera": {
+          "projection": "ORTHO",
+          "azimuthDeg": 46,
+          "elevationDeg": 20,
+          "focalLengthMm": 65,
+          "orthoScale": 8.3
+        },
+        "viewTransform": "AgX",
+        "exposure": 0.25,
+        "filterSize": 1.2
+      },
+      "textures": {
+        "size": 128,
+        "filter": "linear",
+        "mipmaps": true,
+        "channels": [
+          "baseColor"
+        ],
+        "paddingTexels": 3
+      },
+      "export": {
+        "formats": [
+          "blend",
+          "glb",
+          "png"
+        ],
+        "units": "meters",
+        "forward": "-Z",
+        "up": "+Y",
+        "origin": "ground-center",
+        "selectedOnly": true,
+        "includeCameras": false,
+        "includeLights": false,
+        "embedTextures": true,
+        "normalConvention": "tangent-positive-Y",
+        "preserveNamedParts": true
+      },
+      "sprites": {
+        "size": [
+          96,
+          96
+        ],
+        "facings": 8,
+        "previewScale": 6,
+        "alphaThreshold": 0.5
+      },
+      "budgets": {
+        "triangles": 16000,
+        "materials": 2,
+        "primitives": 12,
+        "maxBytes": 2200000
+      },
+      "quality": {
+        "requireUVs": true,
+        "requireEmbeddedTextures": true,
+        "requireNamedParts": [
+          "lodge_root"
+        ],
+        "requiresVisualReview": true,
+        "requiresTargetEngineCheck": true,
+        "guidance": "Compound stylized winter resort silhouette, ground contact at origin; terrain owns collisions."
+      },
+      "provenance": {
+        "origin": "Original WHITEOUT geometry and palette texture authored with project-owned Blender Python recipe.",
+        "license": "CC0-1.0"
+      }
+    },
+    "geometry": {
+      "blenderVersion": "5.2.1 LTS",
+      "triangles": 3960,
+      "primitives": 1,
+      "materials": 2,
+      "dimensionsMeters": {
+        "x": 5.86,
+        "y": 4.92,
+        "z": 4.928
+      },
+      "coordinateSystem": {
+        "up": "+Y",
+        "forward": "-Z",
+        "origin": "ground-center"
+      },
+      "reviewStageExcludedFromRuntime": true,
+      "renderEngine": "CYCLES",
+      "textureFiltering": "linear",
+      "semanticParts": [
+        "lodge_root"
+      ],
+      "description": {
+        "title": "WHITEOUT Summit Lodge",
+        "limitations": [
+          "Exterior-only building; no interior or collision mesh."
+        ]
+      },
+      "implementedTextureChannels": [
+        "baseColor",
+        "normal"
+      ],
+      "constantMaterialChannels": [
+        "metallic",
+        "roughness"
+      ],
+      "unimplementedProfileAdvisories": [
+        "LOD generation",
+        "collision meshes",
+        "sculpt baking",
+        "ambient occlusion baking",
+        "target engine acceptance"
+      ]
+    },
+    "provenance": {
+      "origin": "Original WHITEOUT geometry and palette texture authored with project-owned Blender Python recipe.",
+      "license": "CC0-1.0",
+      "recipeSha256": "0c7aecf7e43eb5de23fb5dfdbfc7df5547aa09c3561f795d92dce10020f15464",
+      "profileSha256": "9bdf47f1af5e865c6dd469b1ed1a7abab698b88f6f3be05113fac73c31679609",
+      "tool": "Blender",
+      "toolVersion": "5.2.1 LTS"
+    },
+    "status": "candidate"
+  },
+  "exported": {
+    "nodes": [
+      {
+        "mesh": 0,
+        "name": "surface_winter-atlas",
+        "translation": [
+          0,
+          0.3199999928474426,
+          0
+        ]
+      },
+      {
+        "children": [
+          0
+        ],
+        "name": "lodge_root",
+        "translation": [
+          0,
+          0,
+          0.06399989128112793
+        ]
+      }
+    ],
+    "materials": 1,
+    "primitives": 1,
+    "images": 1,
+    "animations": 0
+  }
+}

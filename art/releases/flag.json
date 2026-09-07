@@ -1,0 +1,293 @@
+{
+  "asset": "flag",
+  "runtime": "src/features/snowboarding/entities/assets/flag.glb",
+  "sha256": "1963b9396d461be8c7800d0a7ce8e217d27114979882025950c1a0915d9ea430",
+  "sourceSha256": "194f3c31b7f0df933515de9d7b26ddac8e16d72398904c475719621dbe7acb3e",
+  "current": {
+    "schemaVersion": 1,
+    "profileId": "whiteout-flag",
+    "assetId": "flag",
+    "fingerprint": "0b54daf2c87e9d1ede42b8e43745c59aff1d83958ccc921dfc9e72f839fc4069",
+    "release": "0b54daf2c87e9d1ede42b8e43745c59aff1d83958ccc921dfc9e72f839fc4069",
+    "runtime": [
+      "0b54daf2c87e9d1ede42b8e43745c59aff1d83958ccc921dfc9e72f839fc4069/candidate/flag.glb"
+    ],
+    "publishedAt": "2026-09-07T07:49:26.287786+00:00",
+    "review": {
+      "schemaVersion": 1,
+      "decision": "approve",
+      "reviewer": "Codex",
+      "notes": "Inspected final 768px studio PNG. Bent orange pennant, narrow pole, rounded cap and weighted dark foot read clearly. White and cyan diagonal insignia is now visible on both sides. Static cloth; runtime collision and animation not supplied.",
+      "scope": "studio renders; engine acceptance recorded separately",
+      "engineCheck": "Not performed; studio review only. Parent owns runtime lab.",
+      "reviewedAt": "2026-09-07T07:49:25.809607+00:00",
+      "fingerprint": "0b54daf2c87e9d1ede42b8e43745c59aff1d83958ccc921dfc9e72f839fc4069"
+    }
+  },
+  "manifest": {
+    "schemaVersion": 1,
+    "profileId": "whiteout-flag",
+    "workflow": "polygon_3d",
+    "assetId": "flag",
+    "createdAt": "2026-09-07T07:48:31.821212+00:00",
+    "fingerprint": "0b54daf2c87e9d1ede42b8e43745c59aff1d83958ccc921dfc9e72f839fc4069",
+    "files": [
+      {
+        "path": "source/blender_driver.py",
+        "sha256": "7312408cbc68e88f4735a3ec303e93e6ca3b9d0b3f104936175b97ac099c9e77",
+        "bytes": 13143,
+        "role": "source"
+      },
+      {
+        "path": "source/common.py",
+        "sha256": "f27e6864caf108160b96946b4df785fe3cb043c74ae5cdaea3ec194f1aef11c2",
+        "bytes": 11476,
+        "role": "source"
+      },
+      {
+        "path": "source/flag.blend",
+        "sha256": "194f3c31b7f0df933515de9d7b26ddac8e16d72398904c475719621dbe7acb3e",
+        "bytes": 120983,
+        "role": "source"
+      },
+      {
+        "path": "source/png.py",
+        "sha256": "5826f0e4a145ba67255c665f27338781e58779c979622371e3f3a9bc5192072a",
+        "bytes": 5983,
+        "role": "source"
+      },
+      {
+        "path": "source/profile.json",
+        "sha256": "91008436ecebc0eaf9afae431cfd7d3578da268bfa9fd7ac81f2c242d333e23e",
+        "bytes": 2338,
+        "role": "source"
+      },
+      {
+        "path": "source/recipe.py",
+        "sha256": "2874a7c61fd2635ac10214a5bb027a8db919e42babbca42296b06361de442c19",
+        "bytes": 13686,
+        "role": "source"
+      },
+      {
+        "path": "source/textures/whiteout-palette.png",
+        "sha256": "ddb6db368f6247506930703786436daa70934546fbbf17f47c94911fb22fc9b7",
+        "bytes": 5389,
+        "role": "source"
+      },
+      {
+        "path": "candidate/flag.glb",
+        "sha256": "1963b9396d461be8c7800d0a7ce8e217d27114979882025950c1a0915d9ea430",
+        "bytes": 38604,
+        "role": "candidate"
+      },
+      {
+        "path": "candidate/geometry.json",
+        "sha256": "16d5827761af20a24817c366f2cf5733ab706617190542a7efa56b0634f05931",
+        "bytes": 870,
+        "role": "candidate"
+      },
+      {
+        "path": "previews/contact-sheet.png",
+        "sha256": "9b873b55009de73d19ee21e79d7a2f217412386229dc6cc8894caa6ec3add70c",
+        "bytes": 58985,
+        "role": "previews"
+      },
+      {
+        "path": "previews/studio.png",
+        "sha256": "a0add210ec205cb2ae2123398a9e7384c9151184eeb98c53f62ce655a7ec56f3",
+        "bytes": 231081,
+        "role": "previews"
+      }
+    ],
+    "profile": {
+      "schemaVersion": 1,
+      "id": "whiteout-flag",
+      "name": "WHITEOUT / Resort flag",
+      "workflow": "polygon_3d",
+      "recipe": "../recipes/whiteout.py",
+      "subject": "flag",
+      "description": "Original arcade winter sports art: angular silhouette, orange shell, navy technical fabric, cyan visor and white board.",
+      "world": "whiteout",
+      "palette": {
+        "mode": "material",
+        "colors": [
+          "#ff681e",
+          "#efeee5",
+          "#173042",
+          "#0a1727",
+          "#29c9cd",
+          "#8fdce5",
+          "#387278",
+          "#dde9e9",
+          "#4b666f",
+          "#7d999e",
+          "#a85227",
+          "#f2a83b",
+          "#153c3c",
+          "#265853",
+          "#4a7770",
+          "#779a99"
+        ],
+        "dither": false
+      },
+      "render": {
+        "engine": "CYCLES",
+        "samples": 32,
+        "resolution": [
+          768,
+          768
+        ],
+        "previewResolution": [
+          768,
+          768
+        ],
+        "transparent": true,
+        "camera": {
+          "projection": "ORTHO",
+          "azimuthDeg": 46,
+          "elevationDeg": 20,
+          "focalLengthMm": 65,
+          "orthoScale": 4.4
+        },
+        "viewTransform": "AgX",
+        "exposure": 0.25,
+        "filterSize": 1.2
+      },
+      "textures": {
+        "size": 128,
+        "filter": "linear",
+        "mipmaps": true,
+        "channels": [
+          "baseColor"
+        ],
+        "paddingTexels": 3
+      },
+      "export": {
+        "formats": [
+          "blend",
+          "glb",
+          "png"
+        ],
+        "units": "meters",
+        "forward": "-Z",
+        "up": "+Y",
+        "origin": "ground-center",
+        "selectedOnly": true,
+        "includeCameras": false,
+        "includeLights": false,
+        "embedTextures": true,
+        "normalConvention": "tangent-positive-Y",
+        "preserveNamedParts": true
+      },
+      "sprites": {
+        "size": [
+          96,
+          96
+        ],
+        "facings": 8,
+        "previewScale": 6,
+        "alphaThreshold": 0.5
+      },
+      "budgets": {
+        "triangles": 16000,
+        "materials": 2,
+        "primitives": 12,
+        "maxBytes": 2200000
+      },
+      "quality": {
+        "requireUVs": true,
+        "requireEmbeddedTextures": true,
+        "requireNamedParts": [
+          "flag_root"
+        ],
+        "requiresVisualReview": true,
+        "requiresTargetEngineCheck": true,
+        "guidance": "Compound stylized winter resort silhouette, ground contact at origin; terrain owns collisions."
+      },
+      "provenance": {
+        "origin": "Original WHITEOUT geometry and palette texture authored with project-owned Blender Python recipe.",
+        "license": "CC0-1.0"
+      }
+    },
+    "geometry": {
+      "blenderVersion": "5.2.1 LTS",
+      "triangles": 928,
+      "primitives": 1,
+      "materials": 2,
+      "dimensionsMeters": {
+        "x": 1.2402,
+        "y": 3.485,
+        "z": 0.38
+      },
+      "coordinateSystem": {
+        "up": "+Y",
+        "forward": "-Z",
+        "origin": "ground-center"
+      },
+      "reviewStageExcludedFromRuntime": true,
+      "renderEngine": "CYCLES",
+      "textureFiltering": "linear",
+      "semanticParts": [
+        "flag_root"
+      ],
+      "description": {
+        "title": "WHITEOUT Resort Flag",
+        "limitations": [
+          "Authored bent pennant is static; no cloth simulation."
+        ]
+      },
+      "implementedTextureChannels": [
+        "baseColor",
+        "normal"
+      ],
+      "constantMaterialChannels": [
+        "metallic",
+        "roughness"
+      ],
+      "unimplementedProfileAdvisories": [
+        "LOD generation",
+        "collision meshes",
+        "sculpt baking",
+        "ambient occlusion baking",
+        "target engine acceptance"
+      ]
+    },
+    "provenance": {
+      "origin": "Original WHITEOUT geometry and palette texture authored with project-owned Blender Python recipe.",
+      "license": "CC0-1.0",
+      "recipeSha256": "2874a7c61fd2635ac10214a5bb027a8db919e42babbca42296b06361de442c19",
+      "profileSha256": "91008436ecebc0eaf9afae431cfd7d3578da268bfa9fd7ac81f2c242d333e23e",
+      "tool": "Blender",
+      "toolVersion": "5.2.1 LTS"
+    },
+    "status": "candidate"
+  },
+  "exported": {
+    "nodes": [
+      {
+        "mesh": 0,
+        "name": "surface_winter-atlas",
+        "translation": [
+          0,
+          0.07999999821186066,
+          0
+        ]
+      },
+      {
+        "children": [
+          0
+        ],
+        "name": "flag_root",
+        "translation": [
+          -0.420094758272171,
+          0,
+          0
+        ]
+      }
+    ],
+    "materials": 1,
+    "primitives": 1,
+    "images": 1,
+    "animations": 0
+  }
+}

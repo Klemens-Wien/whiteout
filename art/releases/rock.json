@@ -1,0 +1,288 @@
+{
+  "asset": "rock",
+  "runtime": "src/features/snowboarding/entities/assets/rock.glb",
+  "sha256": "9e73f0d6e8af7a12bc768ecc7e34d87fa159755a11323c9c360985625d8be9d2",
+  "sourceSha256": "7e85acf824f73b98c6831e3bb735372eb45186f731edbfc6077069148db2b458",
+  "current": {
+    "schemaVersion": 1,
+    "profileId": "whiteout-rock",
+    "assetId": "rock",
+    "fingerprint": "0cadf763fd81e04a45dd9f19576ff6a64c112476b8436704bbc033ac2255ede3",
+    "release": "0cadf763fd81e04a45dd9f19576ff6a64c112476b8436704bbc033ac2255ede3",
+    "runtime": [
+      "0cadf763fd81e04a45dd9f19576ff6a64c112476b8436704bbc033ac2255ede3/candidate/rock.glb"
+    ],
+    "publishedAt": "2026-09-07T07:49:26.216988+00:00",
+    "review": {
+      "schemaVersion": 1,
+      "decision": "approve",
+      "reviewer": "Codex",
+      "notes": "Inspected final 768px studio PNG. Uneven faceted slate silhouette supports a continuous wind-packed snow cap. Revised cap sits outside rock faces with no earlier inset top-ring intersection. Dark side fracture and blue stone contrast remain readable.",
+      "scope": "studio renders; engine acceptance recorded separately",
+      "engineCheck": "Not performed; studio review only. Parent owns runtime lab.",
+      "reviewedAt": "2026-09-07T07:49:25.646434+00:00",
+      "fingerprint": "0cadf763fd81e04a45dd9f19576ff6a64c112476b8436704bbc033ac2255ede3"
+    }
+  },
+  "manifest": {
+    "schemaVersion": 1,
+    "profileId": "whiteout-rock",
+    "workflow": "polygon_3d",
+    "assetId": "rock",
+    "createdAt": "2026-09-07T07:48:28.734239+00:00",
+    "fingerprint": "0cadf763fd81e04a45dd9f19576ff6a64c112476b8436704bbc033ac2255ede3",
+    "files": [
+      {
+        "path": "source/blender_driver.py",
+        "sha256": "7312408cbc68e88f4735a3ec303e93e6ca3b9d0b3f104936175b97ac099c9e77",
+        "bytes": 13143,
+        "role": "source"
+      },
+      {
+        "path": "source/common.py",
+        "sha256": "f27e6864caf108160b96946b4df785fe3cb043c74ae5cdaea3ec194f1aef11c2",
+        "bytes": 11476,
+        "role": "source"
+      },
+      {
+        "path": "source/png.py",
+        "sha256": "5826f0e4a145ba67255c665f27338781e58779c979622371e3f3a9bc5192072a",
+        "bytes": 5983,
+        "role": "source"
+      },
+      {
+        "path": "source/profile.json",
+        "sha256": "18ded4dec5fa5c06fc0e989066abeb9f2a447bf9703bd7d44708b02c9e74dfcb",
+        "bytes": 2337,
+        "role": "source"
+      },
+      {
+        "path": "source/recipe.py",
+        "sha256": "2874a7c61fd2635ac10214a5bb027a8db919e42babbca42296b06361de442c19",
+        "bytes": 13686,
+        "role": "source"
+      },
+      {
+        "path": "source/rock.blend",
+        "sha256": "7e85acf824f73b98c6831e3bb735372eb45186f731edbfc6077069148db2b458",
+        "bytes": 105138,
+        "role": "source"
+      },
+      {
+        "path": "source/textures/whiteout-palette.png",
+        "sha256": "ddb6db368f6247506930703786436daa70934546fbbf17f47c94911fb22fc9b7",
+        "bytes": 5389,
+        "role": "source"
+      },
+      {
+        "path": "candidate/geometry.json",
+        "sha256": "5d5f94c2c0cbd2a4a074ba6a22b7872f3d86c12a35a36a8f45321b6e95530b12",
+        "bytes": 878,
+        "role": "candidate"
+      },
+      {
+        "path": "candidate/rock.glb",
+        "sha256": "9e73f0d6e8af7a12bc768ecc7e34d87fa159755a11323c9c360985625d8be9d2",
+        "bytes": 13040,
+        "role": "candidate"
+      },
+      {
+        "path": "previews/contact-sheet.png",
+        "sha256": "13e6b1762f9170f15993e9e164c5c09e369d39b14d1dc83d93a4064939a223f8",
+        "bytes": 143640,
+        "role": "previews"
+      },
+      {
+        "path": "previews/studio.png",
+        "sha256": "21d6c95065898f094ffb5499609b734725016f2096911d409d4df6b9e1a532a0",
+        "bytes": 290130,
+        "role": "previews"
+      }
+    ],
+    "profile": {
+      "schemaVersion": 1,
+      "id": "whiteout-rock",
+      "name": "WHITEOUT / Snow slate",
+      "workflow": "polygon_3d",
+      "recipe": "../recipes/whiteout.py",
+      "subject": "rock",
+      "description": "Original arcade winter sports art: angular silhouette, orange shell, navy technical fabric, cyan visor and white board.",
+      "world": "whiteout",
+      "palette": {
+        "mode": "material",
+        "colors": [
+          "#ff681e",
+          "#efeee5",
+          "#173042",
+          "#0a1727",
+          "#29c9cd",
+          "#8fdce5",
+          "#387278",
+          "#dde9e9",
+          "#4b666f",
+          "#7d999e",
+          "#a85227",
+          "#f2a83b",
+          "#153c3c",
+          "#265853",
+          "#4a7770",
+          "#779a99"
+        ],
+        "dither": false
+      },
+      "render": {
+        "engine": "CYCLES",
+        "samples": 32,
+        "resolution": [
+          768,
+          768
+        ],
+        "previewResolution": [
+          768,
+          768
+        ],
+        "transparent": true,
+        "camera": {
+          "projection": "ORTHO",
+          "azimuthDeg": 46,
+          "elevationDeg": 20,
+          "focalLengthMm": 65,
+          "orthoScale": 3.7
+        },
+        "viewTransform": "AgX",
+        "exposure": 0.25,
+        "filterSize": 1.2
+      },
+      "textures": {
+        "size": 128,
+        "filter": "linear",
+        "mipmaps": true,
+        "channels": [
+          "baseColor"
+        ],
+        "paddingTexels": 3
+      },
+      "export": {
+        "formats": [
+          "blend",
+          "glb",
+          "png"
+        ],
+        "units": "meters",
+        "forward": "-Z",
+        "up": "+Y",
+        "origin": "ground-center",
+        "selectedOnly": true,
+        "includeCameras": false,
+        "includeLights": false,
+        "embedTextures": true,
+        "normalConvention": "tangent-positive-Y",
+        "preserveNamedParts": true
+      },
+      "sprites": {
+        "size": [
+          96,
+          96
+        ],
+        "facings": 8,
+        "previewScale": 6,
+        "alphaThreshold": 0.5
+      },
+      "budgets": {
+        "triangles": 16000,
+        "materials": 2,
+        "primitives": 12,
+        "maxBytes": 2200000
+      },
+      "quality": {
+        "requireUVs": true,
+        "requireEmbeddedTextures": true,
+        "requireNamedParts": [
+          "rock_root"
+        ],
+        "requiresVisualReview": true,
+        "requiresTargetEngineCheck": true,
+        "guidance": "Compound stylized winter resort silhouette, ground contact at origin; terrain owns collisions."
+      },
+      "provenance": {
+        "origin": "Original WHITEOUT geometry and palette texture authored with project-owned Blender Python recipe.",
+        "license": "CC0-1.0"
+      }
+    },
+    "geometry": {
+      "blenderVersion": "5.2.1 LTS",
+      "triangles": 92,
+      "primitives": 1,
+      "materials": 2,
+      "dimensionsMeters": {
+        "x": 2.5092,
+        "y": 1.61,
+        "z": 1.7069
+      },
+      "coordinateSystem": {
+        "up": "+Y",
+        "forward": "-Z",
+        "origin": "ground-center"
+      },
+      "reviewStageExcludedFromRuntime": true,
+      "renderEngine": "CYCLES",
+      "textureFiltering": "linear",
+      "semanticParts": [
+        "rock_root"
+      ],
+      "description": {
+        "title": "WHITEOUT Snow Slate",
+        "limitations": [
+          "Static faceted prop; collision is supplied by terrain systems."
+        ]
+      },
+      "implementedTextureChannels": [
+        "baseColor",
+        "normal"
+      ],
+      "constantMaterialChannels": [
+        "metallic",
+        "roughness"
+      ],
+      "unimplementedProfileAdvisories": [
+        "LOD generation",
+        "collision meshes",
+        "sculpt baking",
+        "ambient occlusion baking",
+        "target engine acceptance"
+      ]
+    },
+    "provenance": {
+      "origin": "Original WHITEOUT geometry and palette texture authored with project-owned Blender Python recipe.",
+      "license": "CC0-1.0",
+      "recipeSha256": "2874a7c61fd2635ac10214a5bb027a8db919e42babbca42296b06361de442c19",
+      "profileSha256": "18ded4dec5fa5c06fc0e989066abeb9f2a447bf9703bd7d44708b02c9e74dfcb",
+      "tool": "Blender",
+      "toolVersion": "5.2.1 LTS"
+    },
+    "status": "candidate"
+  },
+  "exported": {
+    "nodes": [
+      {
+        "mesh": 0,
+        "name": "surface_winter-atlas"
+      },
+      {
+        "children": [
+          0
+        ],
+        "name": "rock_root",
+        "translation": [
+          -0.15540897846221924,
+          -0.07999999821186066,
+          -0.005250722169876099
+        ]
+      }
+    ],
+    "materials": 1,
+    "primitives": 1,
+    "images": 1,
+    "animations": 0
+  }
+}

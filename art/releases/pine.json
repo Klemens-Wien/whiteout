@@ -1,0 +1,283 @@
+{
+  "asset": "pine",
+  "runtime": "src/features/snowboarding/entities/assets/pine.glb",
+  "sha256": "0d1e0fa9978a6e510eedc4970e76c46405785078abc4c9cae27b6bddf6065167",
+  "sourceSha256": "bd54ef966648a1a4854791a8c8daf9cfabab8a9bc1fccd60b06457e520a7b0db",
+  "current": {
+    "schemaVersion": 1,
+    "profileId": "whiteout-pine",
+    "assetId": "pine",
+    "fingerprint": "e45893d30d716517eaf960dcedd7fa52170dcb4051178370e7e887501b8ee520",
+    "release": "e45893d30d716517eaf960dcedd7fa52170dcb4051178370e7e887501b8ee520",
+    "runtime": [
+      "e45893d30d716517eaf960dcedd7fa52170dcb4051178370e7e887501b8ee520/candidate/pine.glb"
+    ],
+    "publishedAt": "2026-09-07T07:49:26.137486+00:00",
+    "review": {
+      "schemaVersion": 1,
+      "decision": "approve",
+      "reviewer": "Codex",
+      "notes": "Inspected final 768px studio PNG. Five distinct tapered bough layers have continuous snow shells and dark green lower edges; revised cap coverage eliminates the earlier intersecting snow patches. Angular silhouette and visible brown trunk read clearly. Static low-detail distant prop.",
+      "scope": "studio renders; engine acceptance recorded separately",
+      "engineCheck": "Not performed; studio review only. Parent owns runtime lab.",
+      "reviewedAt": "2026-09-07T07:49:25.480568+00:00",
+      "fingerprint": "e45893d30d716517eaf960dcedd7fa52170dcb4051178370e7e887501b8ee520"
+    }
+  },
+  "manifest": {
+    "schemaVersion": 1,
+    "profileId": "whiteout-pine",
+    "workflow": "polygon_3d",
+    "assetId": "pine",
+    "createdAt": "2026-09-07T07:48:25.037657+00:00",
+    "fingerprint": "e45893d30d716517eaf960dcedd7fa52170dcb4051178370e7e887501b8ee520",
+    "files": [
+      {
+        "path": "source/blender_driver.py",
+        "sha256": "7312408cbc68e88f4735a3ec303e93e6ca3b9d0b3f104936175b97ac099c9e77",
+        "bytes": 13143,
+        "role": "source"
+      },
+      {
+        "path": "source/common.py",
+        "sha256": "f27e6864caf108160b96946b4df785fe3cb043c74ae5cdaea3ec194f1aef11c2",
+        "bytes": 11476,
+        "role": "source"
+      },
+      {
+        "path": "source/pine.blend",
+        "sha256": "bd54ef966648a1a4854791a8c8daf9cfabab8a9bc1fccd60b06457e520a7b0db",
+        "bytes": 117514,
+        "role": "source"
+      },
+      {
+        "path": "source/png.py",
+        "sha256": "5826f0e4a145ba67255c665f27338781e58779c979622371e3f3a9bc5192072a",
+        "bytes": 5983,
+        "role": "source"
+      },
+      {
+        "path": "source/profile.json",
+        "sha256": "47ec87d5edaaf26c5e8cc8e08c00b47484d7dea57756a1315424eb09cfff7485",
+        "bytes": 2336,
+        "role": "source"
+      },
+      {
+        "path": "source/recipe.py",
+        "sha256": "2874a7c61fd2635ac10214a5bb027a8db919e42babbca42296b06361de442c19",
+        "bytes": 13686,
+        "role": "source"
+      },
+      {
+        "path": "source/textures/whiteout-palette.png",
+        "sha256": "ddb6db368f6247506930703786436daa70934546fbbf17f47c94911fb22fc9b7",
+        "bytes": 5389,
+        "role": "source"
+      },
+      {
+        "path": "candidate/geometry.json",
+        "sha256": "622ffa1546e7e2d4a57a39673349d77c95dd3633f0a82c99ef755e82f5e96990",
+        "bytes": 872,
+        "role": "candidate"
+      },
+      {
+        "path": "candidate/pine.glb",
+        "sha256": "0d1e0fa9978a6e510eedc4970e76c46405785078abc4c9cae27b6bddf6065167",
+        "bytes": 55572,
+        "role": "candidate"
+      },
+      {
+        "path": "previews/contact-sheet.png",
+        "sha256": "1b4b17b986661259b88aa74b55c89c0cec0fe649383805731dbc5502c1727fcc",
+        "bytes": 136469,
+        "role": "previews"
+      },
+      {
+        "path": "previews/studio.png",
+        "sha256": "36542472c6e076a6225e6118dddfac28eeb4b806ffaa2d5b9dcb50b51d56375e",
+        "bytes": 296876,
+        "role": "previews"
+      }
+    ],
+    "profile": {
+      "schemaVersion": 1,
+      "id": "whiteout-pine",
+      "name": "WHITEOUT / Snow pine",
+      "workflow": "polygon_3d",
+      "recipe": "../recipes/whiteout.py",
+      "subject": "pine",
+      "description": "Original arcade winter sports art: angular silhouette, orange shell, navy technical fabric, cyan visor and white board.",
+      "world": "whiteout",
+      "palette": {
+        "mode": "material",
+        "colors": [
+          "#ff681e",
+          "#efeee5",
+          "#173042",
+          "#0a1727",
+          "#29c9cd",
+          "#8fdce5",
+          "#387278",
+          "#dde9e9",
+          "#4b666f",
+          "#7d999e",
+          "#a85227",
+          "#f2a83b",
+          "#153c3c",
+          "#265853",
+          "#4a7770",
+          "#779a99"
+        ],
+        "dither": false
+      },
+      "render": {
+        "engine": "CYCLES",
+        "samples": 32,
+        "resolution": [
+          768,
+          768
+        ],
+        "previewResolution": [
+          768,
+          768
+        ],
+        "transparent": true,
+        "camera": {
+          "projection": "ORTHO",
+          "azimuthDeg": 46,
+          "elevationDeg": 20,
+          "focalLengthMm": 65,
+          "orthoScale": 6.4
+        },
+        "viewTransform": "AgX",
+        "exposure": 0.25,
+        "filterSize": 1.2
+      },
+      "textures": {
+        "size": 128,
+        "filter": "linear",
+        "mipmaps": true,
+        "channels": [
+          "baseColor"
+        ],
+        "paddingTexels": 3
+      },
+      "export": {
+        "formats": [
+          "blend",
+          "glb",
+          "png"
+        ],
+        "units": "meters",
+        "forward": "-Z",
+        "up": "+Y",
+        "origin": "ground-center",
+        "selectedOnly": true,
+        "includeCameras": false,
+        "includeLights": false,
+        "embedTextures": true,
+        "normalConvention": "tangent-positive-Y",
+        "preserveNamedParts": true
+      },
+      "sprites": {
+        "size": [
+          96,
+          96
+        ],
+        "facings": 8,
+        "previewScale": 6,
+        "alphaThreshold": 0.5
+      },
+      "budgets": {
+        "triangles": 16000,
+        "materials": 2,
+        "primitives": 12,
+        "maxBytes": 2200000
+      },
+      "quality": {
+        "requireUVs": true,
+        "requireEmbeddedTextures": true,
+        "requireNamedParts": [
+          "pine_root"
+        ],
+        "requiresVisualReview": true,
+        "requiresTargetEngineCheck": true,
+        "guidance": "Compound stylized winter resort silhouette, ground contact at origin; terrain owns collisions."
+      },
+      "provenance": {
+        "origin": "Original WHITEOUT geometry and palette texture authored with project-owned Blender Python recipe.",
+        "license": "CC0-1.0"
+      }
+    },
+    "geometry": {
+      "blenderVersion": "5.2.1 LTS",
+      "triangles": 644,
+      "primitives": 1,
+      "materials": 2,
+      "dimensionsMeters": {
+        "x": 2.6763,
+        "y": 5.3866,
+        "z": 2.3847
+      },
+      "coordinateSystem": {
+        "up": "+Y",
+        "forward": "-Z",
+        "origin": "ground-center"
+      },
+      "reviewStageExcludedFromRuntime": true,
+      "renderEngine": "CYCLES",
+      "textureFiltering": "linear",
+      "semanticParts": [
+        "pine_root"
+      ],
+      "description": {
+        "title": "WHITEOUT Snow Pine",
+        "limitations": [
+          "Static prop; single atlas material, no collision mesh."
+        ]
+      },
+      "implementedTextureChannels": [
+        "baseColor",
+        "normal"
+      ],
+      "constantMaterialChannels": [
+        "metallic",
+        "roughness"
+      ],
+      "unimplementedProfileAdvisories": [
+        "LOD generation",
+        "collision meshes",
+        "sculpt baking",
+        "ambient occlusion baking",
+        "target engine acceptance"
+      ]
+    },
+    "provenance": {
+      "origin": "Original WHITEOUT geometry and palette texture authored with project-owned Blender Python recipe.",
+      "license": "CC0-1.0",
+      "recipeSha256": "2874a7c61fd2635ac10214a5bb027a8db919e42babbca42296b06361de442c19",
+      "profileSha256": "47ec87d5edaaf26c5e8cc8e08c00b47484d7dea57756a1315424eb09cfff7485",
+      "tool": "Blender",
+      "toolVersion": "5.2.1 LTS"
+    },
+    "status": "candidate"
+  },
+  "exported": {
+    "nodes": [
+      {
+        "mesh": 0,
+        "name": "surface_winter-atlas"
+      },
+      {
+        "children": [
+          0
+        ],
+        "name": "pine_root"
+      }
+    ],
+    "materials": 1,
+    "primitives": 1,
+    "images": 1,
+    "animations": 0
+  }
+}
