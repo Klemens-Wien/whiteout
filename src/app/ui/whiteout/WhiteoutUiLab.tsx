@@ -19,6 +19,7 @@ function sampleSnapshot(map: MapId): GameSnapshot {
 }
 
 export function WhiteoutUiLab() {
+  // DOM-only inspection replaces the 3D lab stage because the subject is screen layout.
   useReportInitialRenderReady()
   const targetWidth = useResponsiveTargetWidth({ desktop: 1280, mobilePortrait: 390 })
   const requested = new URLSearchParams(window.location.search).get('state') ?? 'menu'

@@ -7,14 +7,14 @@ type HoldProps = { label: string; children: ReactNode; press: Partial<InputState
 
 function HoldControl({ label, children, press, release, pop = false, accent = false }: HoldProps) {
   const pointer = useRef<number | null>(null)
-  const releaseState = useRef(release)
   const source = `touch:${label}`
-  useEffect(() => () => { gameStore.setSourceInput(source, { ...releaseState.current, jumpReleased: false }) }, [source])
+  useEffect(() => () => { gameStore.cancelSourceInput(source) }, [source])
   const end = (event: PointerEvent<HTMLButtonElement>, cancelled: boolean) => {
     if (pointer.current !== event.pointerId) return
     pointer.current = null
     event.currentTarget.dataset.held = 'false'
-    gameStore.setSourceInput(source, { ...release, ...(pop ? { jumpReleased: !cancelled } : {}) })
+    if (cancelled) gameStore.cancelSourceInput(source)
+    else gameStore.setSourceInput(source, { ...release, ...(pop ? { jumpReleased: true } : {}) })
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
     event.preventDefault()
   }
