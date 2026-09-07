@@ -42,7 +42,7 @@ export function advanceFixedStep(
 
   const stepMs = 1_000 / stepHz
   const availableMs = current.accumulatorMs + Math.max(0, elapsedMs)
-  const requestedSteps = Math.floor((availableMs * stepHz + 1e-9) / 1_000)
+  const requestedSteps = Math.floor((availableMs * stepHz + 1e-6) / 1_000)
   const steps = Math.min(requestedSteps, maxCatchUpSteps)
   const droppedMs = Math.max(0, requestedSteps - maxCatchUpSteps) * stepMs
 
