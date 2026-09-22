@@ -21,7 +21,7 @@ export function SnowTerrain({ map, seed }: { map: MapId; seed: number }) {
   // eslint-disable-next-line no-restricted-syntax -- Reconciliation only when a 120×192m streaming boundary changes.
   const [center, setCenter] = useState({ x: 0, z: 0 })
   const centerRef = useRef(center)
-  const material = useMemo(makeSnowMaterial, [])
+  const material = useMemo(() => makeSnowMaterial(), [])
   useEffect(() => () => material.dispose(), [material])
   const tiles = useMemo(() => {
     const list: { tx: number; tz: number }[] = []

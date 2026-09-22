@@ -65,6 +65,8 @@ export default defineConfig([
     files: [
       'src/features/world/entities/Fountain.tsx',
       'src/features/world/entities/Water.tsx',
+      'src/features/snowboarding/entities/Powder.tsx',
+      'src/scenes/snow-mountain/MountainCamera.tsx',
       'src/scenes/demo-scene/StarterScene.tsx',
       'src/shared/lib/ShadowThrottle.tsx',
     ],

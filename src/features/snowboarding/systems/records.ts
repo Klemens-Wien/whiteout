@@ -1,6 +1,6 @@
 import type { Course, MapId, RecordEntry, Records, RiderState, Settings } from './types'
 
-export const DEFAULT_SETTINGS: Settings = { music: 0.35, sound: 0.7, quality: 'high', reducedMotion: false, assist: true }
+const DEFAULT_SETTINGS: Settings = { music: 0.35, sound: 0.7, quality: 'high', reducedMotion: false, assist: true }
 const maps: MapId[] = ['alpine', 'bluehour', 'blackdiamond', 'infinite']
 const nonnegative = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0
 

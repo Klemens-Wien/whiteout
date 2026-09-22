@@ -1,9 +1,9 @@
 {
-  "name": "web-starter-kit",
+  "name": "whiteout",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Opinionated Vite + React + TypeScript starter kit distilled from a production browser game: custom build-time optimizers, an auto-collected asset preloader, and a two-stage readiness gate.",
+  "description": "WHITEOUT: arcade snowboarding across three resort courses and an endless streaming mountain, with original Blender artwork.",
   "scripts": {
     "dev": "vite",
     "postinstall": "node scripts/link-agent-skills.ts",

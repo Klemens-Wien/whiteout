@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { DirectionalLight, Object3D, PerspectiveCamera, Vector3 } from 'three'
 import { gameStore } from '../../features/snowboarding/components/gameStore'
 import { rideView, updateRideView } from '../../features/snowboarding/components/ridePresentation'
@@ -33,15 +33,15 @@ export function MountainCamera() {
 }
 
 export function FollowingSun({ color }: { color: string }) {
-  const light = useRef<DirectionalLight>(null), target = useRef(new Object3D())
+  const light = useRef<DirectionalLight>(null), target = useMemo(() => new Object3D(), [])
   useFrame(() => {
     if (!light.current) return
     light.current.position.set(rideView.x - 45, rideView.y + 80, rideView.z + 35)
-    target.current.position.set(rideView.x, rideView.y, rideView.z + 30)
-    target.current.updateMatrixWorld()
+    target.position.set(rideView.x, rideView.y, rideView.z + 30)
+    target.updateMatrixWorld()
   })
   return <>
-    <primitive object={target.current} />
-    <directionalLight ref={light} target={target.current} color={color} intensity={2.8} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-70} shadow-camera-right={70} shadow-camera-top={80} shadow-camera-bottom={-80} shadow-camera-near={1} shadow-camera-far={230} shadow-bias={-.0003} shadow-normalBias={.12} />
+    <primitive object={target} />
+    <directionalLight ref={light} target={target} color={color} intensity={2.8} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-70} shadow-camera-right={70} shadow-camera-top={80} shadow-camera-bottom={-80} shadow-camera-near={1} shadow-camera-far={230} shadow-bias={-.0003} shadow-normalBias={.12} />
   </>
 }

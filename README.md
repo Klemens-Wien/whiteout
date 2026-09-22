@@ -1,3 +1,36 @@
+# WHITEOUT 1.0
+
+An original arcade snowboarding game: three resort runs and an endless mountain that streams in every direction as you ride. Built with the [Vibegameengine web starter kit](https://github.com/vibegameengine/web-starter-kit) and the [Blender Art Factory](https://github.com/ErikBurdett/blender-art-factory).
+
+## Play locally
+
+Use Node.js 22 or newer. Run `npm install`, then `npm run dev`, and open the local URL printed by Vite. For a production build, run `npm run build` then `npm run preview`.
+
+Choose Alpine Rush, Blue Hour, Black Diamond, or The Infinite, then **Drop In**. All courses are available immediately. The Infinite accepts a seed so you can revisit the same terrain. Personal bests and settings are stored in this browser.
+
+| Control | Action |
+| --- | --- |
+| A / D or left / right | Carve |
+| Hold Space, then release | Charge and jump |
+| Shift | Boost |
+| W / S | Tuck / brake on snow; frontflip / backflip in air |
+| Q / E | Spin in air |
+| Z / X / C | Indy / Melon / Tailgrab |
+| V | Cork, using boost |
+| Escape / R | Pause / fresh run |
+
+Release rotation controls before landing to let the landing assist line you up. Land tricks to refill boost and chain a multiplier up to 8×. Ollie onto a rail to boardslide. Ride into the halfpipe walls for airtime; boost outward to transfer out. **Wipeouts clear your entire current run score.** Saved personal bests survive. Keyboard, standard gamepad, and on-screen touch controls are supported; the in-game guide lists each layout.
+
+Settings include separate music/effect volumes, performance rendering, reduced motion, and landing assist. Audio is synthesized locally. There are no paid services or runtime network accounts.
+
+## Art and verification
+
+Five original Blender assets are included with editable `.blend` files under `art/sources/`, recipes and profiles, inspected studio renders, reviewed release receipts, and a repeatable hash-checking bridge. See [art validation](art/VALIDATION.md), [game design](docs/WHITEOUT_DESIGN.md), and [gameplay](docs/WHITEOUT_GAMEPLAY.md). The rider uses named rigid articulation pivots, with runtime crouch, carve, grab, aerial and tumble animation.
+
+Run `npm run lint`, `npm test`, `npm run build`, and `npm run knip` for static/unit validation. The scripts under `scripts/verify-whiteout*` use **visible GPU-backed Chromium** for browser acceptance. Development inspection surfaces are registered at `/labs/snowboarder`, `/labs/snow-mountain`, and `/labs/whiteout-ui`. Temporary screenshots stay in `wip/whiteout/`.
+
+The upstream starter documentation follows for its preserved tools and conventions.
+
 # Three.js Game Starter Kit
 
 An **AI-agent-native** foundation for shipping browser games with

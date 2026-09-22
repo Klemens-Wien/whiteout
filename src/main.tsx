@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import { App } from './App'
+import { WhiteoutLoading } from './app/ui/whiteout/WhiteoutLoading'
 import { BootstrapGate } from './features/bootstrap'
 import { trimUserTimingInDev } from './shared/lib/dev/trimUserTiming'
 import { initAudioSettings } from './shared/lib/audio/audioSettings'
@@ -28,7 +29,7 @@ blockedNativeInteractionEvents.forEach((eventName) => {
 initAudioSettings()
 
 createRoot(document.getElementById('root')!).render(
-  <BootstrapGate labels={{ progress: 'Loading', retry: 'Retry' }}>
+  <BootstrapGate labels={{ progress: 'Loading', retry: 'Retry' }} renderOverlay={state => <WhiteoutLoading state={state} />}>
     <App />
   </BootstrapGate>,
 )

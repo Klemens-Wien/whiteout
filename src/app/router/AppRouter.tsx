@@ -1,7 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
-import { GameScreen } from '../../features/world'
 import { WhiteoutScreen } from '../ui/whiteout/WhiteoutScreen'
 
 // The two inspection surfaces — the DEV lab index and the UI-kit gallery — ship
@@ -19,6 +18,7 @@ import { WhiteoutScreen } from '../ui/whiteout/WhiteoutScreen'
 // What the flag does NOT license: production code importing from a lab. That
 // stays banned whether or not these routes ship.
 const DevLabRouter = __SHOWCASE_SURFACES__ ? lazy(async () => import('../labs/DevLabRouter')) : null
+const StarterShowcase = __SHOWCASE_SURFACES__ ? lazy(async () => ({ default: (await import('../../features/world')).GameScreen })) : null
 
 const UiKitGallery = __SHOWCASE_SURFACES__
   ? lazy(async () => {
@@ -48,7 +48,7 @@ export function AppRouter() {
         <Routes>
           {/* Main scene — the 3D starter/demo world. */}
           <Route path="/" element={<WhiteoutScreen />} />
-          <Route path="/starter" element={<GameScreen />} />
+          {StarterShowcase ? <Route path="/starter" element={<StarterShowcase />} /> : null}
 
           {UiKitGallery ? <Route path="/ui-kit/*" element={<UiKitGallery />} /> : null}
 

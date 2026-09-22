@@ -21,7 +21,7 @@ function snowParticles() {
 }
 
 export function Powder() {
-  const particles = useMemo(snowParticles, [])
+  const particles = useMemo(() => snowParticles(), [])
   const root = useRef<Points>(null), cursor = useRef(0), eventId = useRef(0), counter = useRef(0), emission = useRef(0)
   useEffect(() => () => { particles.geometry.dispose(); particles.material.dispose() }, [particles])
   useFrame((_, delta) => {

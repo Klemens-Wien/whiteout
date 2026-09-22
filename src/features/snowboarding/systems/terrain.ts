@@ -51,7 +51,7 @@ export function featuresNear(z: number, map: MapId, seed: number, x = 0): Course
   return [section - 1, section, section + 1].flatMap(index => sectionFeatures(index, band, map, seed))
 }
 
-export function baseHeight(x: number, z: number, map: MapId, seed: number): number {
+function baseHeight(x: number, z: number, map: MapId, seed: number): number {
   const course = getCourse(map)
   const localX = map === 'infinite' ? x - Math.round(x / 240) * 240 : x
   const edge = smooth((Math.abs(localX) - 40) / 105)

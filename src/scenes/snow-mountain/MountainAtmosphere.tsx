@@ -31,7 +31,7 @@ function makePeaks() {
 
 export function MountainAtmosphere({ map }: { map: MapId }) {
   const course = getCourse(map), root = useRef<Group>(null)
-  const geometry = useMemo(makePeaks, [])
+  const geometry = useMemo(() => makePeaks(), [])
   const material = useMemo(() => new ShaderMaterial({
     side: BackSide, depthWrite: false, uniforms: { topColor: { value: new Color(course.sky) }, bottomColor: { value: new Color(course.fog) } },
     vertexShader: 'varying vec3 vDirection; void main(){vDirection=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
