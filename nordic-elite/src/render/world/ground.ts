@@ -5,7 +5,10 @@ import type { WorldTex } from './textures.ts'
 const VARYINGS = 'varying vec3 vSurf; varying vec3 vWp; varying vec3 vWn;'
 const PARS = /* glsl */ `
 ${VARYINGS} uniform sampler2D tSnow, tRock, tPrints; uniform vec3 uRock; vec2 nAdd; float kRock, kWood;
-float hash3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }`
+float hash3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+vec3 spruceRow(vec2 q, float seed) { float i = floor(q.x), r = hash3(vec3(i, seed, 3.0)), v = q.y + r * 7.0, k = floor(v), r2 = hash3(vec3(i, k, seed)), y = fract(v), w = 0.62 * (1.0 - y) + 0.06, d = (fract(q.x) - 0.5 - (r2 - 0.5) * 0.35) / w; return vec3(smoothstep(1.1, 0.75, abs(d)) * (0.3 + 0.7 * y), r2 * (0.35 + 0.65 * y), clamp(d, -1.0, 1.0)); }
+/** x = lit crown over dark gaps, y = snow on it, z = slope to the side. p in metres: across the slope and up. Two rows stand in each other's gaps. */
+vec3 spruces(vec2 p) { vec2 q = p / vec2(5.0, 8.5); vec3 one = spruceRow(q, 1.0), two = spruceRow(q + vec2(0.5, 0.37), 5.0); return one.x > two.x ? one : two; }`
 /** surf.x = forest density, surf.y = next to people and machines, surf.z = distance to the venue. */
 const SURFACE = /* glsl */ `
   vec3 snowPos = vWp; float dist = length(vWp - cameraPosition), nf = 1.0 - smoothstep(14.0, 70.0, dist), mf = 1.0 - smoothstep(160.0, 700.0, dist), ff = 1.0 - smoothstep(600.0, 2600.0, dist); vec3 wn = normalize(vWn);
@@ -20,15 +23,15 @@ const ROCK = /* glsl */ `
   vec3 rc = uRock * (0.22 + 1.0 * rb) * (0.55 + 0.8 * rk3.b); rc = mix(rc, vec3(0.86, 0.9, 0.95), smoothstep(0.58, 0.76, rb + (1.0 - steep) * 0.55 - 0.30) * 0.85);
   nAdd = mix(nAdd, (rk.xy - 0.5) * 2.0 * mf + (rk2.xy - 0.5) * 2.0 + (rk3.xy - 0.5) * 1.3, kRock);
   diffuseColor.rgb = mix(diffuseColor.rgb, rc, kRock);`
-/** Forest beyond the planted trees: a pattern of crowns that dissolves into an even tone with distance. */
+/** Forest beyond the planted trees: rows of small spruces. The trees grow with distance so that they never shrink into an even tone. */
 const WOODS = /* glsl */ `
-  vec2 tc_ = vWp.xz / 7.5 + (vec2(texture2D(tSnow, vWp.xz * 0.0097).b, texture2D(tSnow, vWp.zx * 0.0083 + 0.4).b) - 0.5) * 5.0; tc_.x += hash3(vec3(floor(tc_.y), 1.0, 5.0)); vec2 ti = floor(tc_), tf = fract(tc_) - 0.5;
-  float fwT = max(fwidth(tc_.x), fwidth(tc_.y)), tr = hash3(vec3(ti, 3.0)), tr2 = hash3(vec3(ti, 9.0)); vec2 off_ = (vec2(tr, tr2) - 0.5) * 0.5;
-  float crown = smoothstep(0.62, 0.05, length(tf - off_)) * (0.45 + 0.55 * tr2), tk = 1.0 - smoothstep(0.35, 1.4, fwT), wt = mix(0.36 + 0.5 * (texture2D(tSnow, vWp.xz * 0.0043).b - 0.5), crown, tk);
-  float patch_ = texture2D(tSnow, vWp.xz * 0.0041).b * 0.6 + texture2D(tRock, vWp.zx * 0.0117 + 0.2).b * 0.4;
-  kWood = smoothstep(560.0, 940.0, dist) * (1.0 - kRock * 0.7) * smoothstep(0.30, 0.52, vSurf.x * 0.72 + (patch_ - 0.5) * 0.7 + 0.05) * step(0.02, vSurf.x);
+  vec2 su_ = abs(wn.x) > abs(wn.z) ? vWp.zy : vWp.xy; float across_ = max(fwidth(su_.x), 0.01), up_m = max(fwidth(su_.y), 0.01), lod_ = max(0.0, log2(max(across_ * 0.5, up_m * 0.45))), l0_ = floor(lod_), lt_ = smoothstep(0.15, 0.85, lod_ - l0_);
+  vec3 t0_ = spruces(su_ / exp2(l0_)), t1_ = spruces(su_ / exp2(l0_ + 1.0)), tre = mix(t0_, t1_, lt_);
+  float patch_ = texture2D(tSnow, vWp.xz * 0.0041).b * 0.6 + texture2D(tRock, vWp.zx * 0.0117 + 0.2).b * 0.4, edge_ = vSurf.x * 0.72 + (patch_ - 0.5) * 1.05 + 0.08 + (tre.y - 0.5) * 0.22, stand_ = 0.55 + 0.9 * smoothstep(0.3, 0.7, texture2D(tSnow, vWp.zx * 0.0023 + 0.1).b), high_ = smoothstep(150.0, 700.0, vWp.y);
+  kWood = smoothstep(560.0, 940.0, dist) * (1.0 - kRock * 0.55) * smoothstep(0.34, 0.44, edge_) * step(0.02, vSurf.x);
   diffuseColor.rgb *= 1.0 - vSurf.x * 0.24 * (1.0 - kWood);
-  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.016, 0.030, 0.027), vec3(0.135, 0.18, 0.19), wt), kWood * 0.95); nAdd += (tf - off_) * tk * kWood * 1.6;
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.010, 0.019, 0.019), mix(vec3(0.045, 0.075, 0.066), vec3(0.24, 0.285, 0.30), clamp(tre.y * (0.7 + 0.6 * high_) + high_ * 0.22, 0.0, 1.0)) * stand_, tre.x), kWood * 0.96);
+  nAdd += (abs(wn.x) > abs(wn.z) ? vec2(0.0, -tre.z) : vec2(tre.z, 0.0)) * kWood * 1.5;
   float snowMask = (1.0 - kRock) * (1.0 - kWood);`
 
 /** Wind-packed snow with boot prints near the crowd, rock on steep faces, distant forest as texture. */

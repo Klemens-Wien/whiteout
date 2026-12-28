@@ -72,7 +72,9 @@ export class HillModel extends THREE.Group {
     const masts: [number, number][] = [[-p.topU * 0.55, 13], [hill.xK * 0.12, 17], [hill.xK * 0.72, 17], [hill.xU + 4, 20]]
     for (const [u, o] of masts) for (const s of [-1, 1]) {
       if (s === -side && u > hill.xK * 0.6 && u < hill.xK) { /* judge side keeps its mast */ }
-      const lat = s * ((u > 0 ? landHalf(p, u) : 3) + o), g = ground(lat, u), surf = u > 0 ? hill.landY(u) : hill.inrun(-u).y, top = Math.max(g, surf) + 19
+      let lat = s * ((u > 0 ? landHalf(p, u) : 3) + o); for (let k = 0; k < 5 && this.crosses(cx.geo.hills, lat, u); k++) lat += s * 7
+      if (this.crosses(cx.geo.hills, lat, u)) continue
+      const g = ground(lat, u), surf = u > 0 ? hill.landY(u) : hill.inrun(-u).y, top = Math.max(g, surf) + 19
       this.lamps.push(floodMast(B, [lat, g, u], top + 3, [0, surf, u + 8]))
     }
 
@@ -101,6 +103,11 @@ export class HillModel extends THREE.Group {
     this.buildGate(cx); this.setGate(hill.gateDist(spec.baseGate))
   }
 
+  /** Is this spot, given in the frame of this hill, on the track of a neighbouring hill? */
+  private crosses(all: PlacedHill[], lat: number, u: number): boolean {
+    const { placed: p } = this, co = p.cos ?? 1, si = p.sin ?? 0, x = p.x0 + lat * co + u * si, z = p.z0 - lat * si + u * co
+    return all.some((o) => { if (o === p) return false; const dx = x - o.x0, dz = z - o.z0, a = dx * (o.cos ?? 1) - dz * (o.sin ?? 0), b = dx * (o.sin ?? 0) + dz * (o.cos ?? 1); return b > -o.topU - 5 && b < o.hill.xEnd + 8 && Math.abs(a) < (b > 0 ? landHalf(o, Math.min(b, o.hill.xEnd)) : 4) + 5 })
+  }
   private inrun(B: Builder, p: PlacedHill, cx: HillContext, ground: (x: number, z: number) => number) {
     const { hill, spec } = p, style = spec.tower, top = hill.inrunLen + 9
     const st: { x: number; y: number; z: number; a: number; q: number }[] = []
