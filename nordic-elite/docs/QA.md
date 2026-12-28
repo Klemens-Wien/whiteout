@@ -4,7 +4,7 @@ Stand: 28. Dezember 2026.
 
 ## Automatische Tests
 
-`npm test`: 129 Tests, alle bestanden.
+`npm test`: 130 Tests, alle bestanden.
 
 | Bereich | Umfang |
 |---|---|
@@ -18,6 +18,7 @@ Stand: 28. Dezember 2026.
 | Seiten | 21 Tests: jede Menüseite öffnet sich, jeder Eintrag des Hauptmenüs führt hin und zurück, jeder Knopf wird einmal gedrückt, alle neun Formate laufen von der Einweisung über die Tabellen bis zur Siegerehrung, Kartenquellen stehen an jedem Ort |
 | Online-Dienst | 11 Tests: Anmeldung, gefälschte Werte, beschädigte Daten, Rangliste, Turnier, Live-Rennen, Anfragegrenze |
 | Bildausschnitt am Telefon | 3 Tests: Proportionen bleiben in Hoch- und Querformat erhalten |
+| Boden | 1 Test: Höhe für Figuren und Pflanzen stimmt mit dem gezeichneten Netz überein |
 | Gepackte Modelle | 4 Tests: Athletin, Athlet, Publikum und Baum kommen nach dem Packen gleich zurück |
 
 Die Seitentests bauen nur den Aufbau der Oberfläche nach (happy-dom), ohne Browser, Bild und 3D-Szene. Sie finden Abstürze und tote Verweise, keine Darstellungsfehler. Knöpfe, die eine 3D-Szene starten, sind davon ausgenommen.

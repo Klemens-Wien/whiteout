@@ -35,9 +35,9 @@ Gezählt mit `tools/count-load.mjs` am fertigen Build, Startphase eines Rennens 
 | Stufe | Ort | Dreiecke | Zeichenaufrufe | Texturen | Bildspeicher |
 |---|---|---|---|---|---|
 | Niedrig | Ramsau | 0,89 Mio. | 141 | 125 MB | 9 MB (640 × 360) |
-| Mittel | Ramsau | 1,71 Mio. | 221 | 157 MB | 23 MB (844 × 390) |
-| Hoch | Seefeld | 2,55 Mio. | 319 | 272 MB | 117 MB (560 × 315) |
-| Ultra | Ruka | 3,89 Mio. | 424 | 411 MB | 181 MB (320 × 180) |
+| Mittel | Ramsau | 1,75 Mio. | 221 | 157 MB | 23 MB (844 × 390) |
+| Hoch | Seefeld | 2,68 Mio. | 319 | 287 MB | 133 MB (560 × 315) |
+| Ultra | Ruka | 4,16 Mio. | 422 | 449 MB | 191 MB (320 × 180) |
 
 Diese Zählung lief ohne sichtbares Fenster; Dreiecke und Aufrufe hängen nicht vom Treiber ab. Der Bildspeicher wächst mit der Auflösung. **Bildraten sind auf keinem Gerät gemessen.**
 
@@ -62,14 +62,18 @@ Der Build speichert Positionen in 16 Bit und packt die Modelle (`tools/packModel
 - Eigene Shader brauchen `tonemapping_fragment` und `colorspace_fragment`, sonst passen Farbe und Helligkeit nicht zur Szene.
 - Nachleuchten der Haut an der Schattengrenze muss sich nach der Stärke der Lampe richten. Mit festen Grenzwerten wurden Gesichter im Flutlicht rot.
 - Muster für ferne Wälder dürfen keine festen Höhenreihen haben, sonst erscheinen Höhenlinien. Jede Spalte ist jetzt versetzt.
+- Die berechnete Geländehöhe weicht zwischen den Netzpunkten bis zu 0,3 m vom gezeichneten Schnee ab. Zuschauer, Pflanzen und Steine schwebten deshalb. Was im Schnee steht, fragt `ground` aus `world/terrain.ts` (`tests/ground.test.ts`).
+- Beim Vereinfachen von Figuren jedes Körperteil einzeln und in der Grundhaltung behandeln. In einer Pose, in der sich Hände und Jacke berühren, übernimmt der nächste Punkt die Bewegung des falschen Teils, und die Figur reißt beim Jubeln auf (`build_people.py`).
 - Ein Hang ohne eigene Prüfung auf Nachbarn bekam einen Flutlichtmast der Nachbarschanze in den Aufsprung.
 
 ## Vergleich mit den Referenzbildern
 
+Die Vorlagen sind gerechnete Einzelbilder mit fotografischer Schärfe. Das Spiel erreicht Aufbau, Licht und Stimmung, nicht deren Detailgrad.
+
 | Referenz | Erreicht | Abstand |
 |---|---|---|
-| Startseite mit Athlet und Abendhimmel | Aufbau, Licht, Himmel, Tribüne, Tiefenunschärfe | Gesicht und Stoff sind in der Vorlage deutlich feiner |
-| Sprung in der Dämmerung | Kamera, Schanze, Flutlicht, Publikum, Tal, Anzeige | Lichterketten der Stadt und nasser Glanz im Anlauf fehlen |
+| Startseite mit Athlet und Abendhimmel | Aufbau, Licht, Himmel, Tribüne, Tiefenunschärfe | Gesicht und Stoff sind in der Vorlage deutlich feiner, die Schanze im Hintergrund fehlt |
+| Sprung in der Dämmerung | dunkles Tal, kühles Flutlicht auf der Schanze, Publikum, Anzeige | Vorlage zeigt den Springer groß von der Seite, dazu Lichter der Stadt und Nebel im Tal |
 | Langlauf aus der Nähe | Feld, Loipe mit Rillen, Banden, Tribüne, Schneestaub | Gesichter in Bewegung, Falten im Gegenlicht |
 | Umgebungstafel | Schneearten, Wald, Holz, Dunst | Schnee auf Ästen ist gröber, Felsen einfacher |
 | Athletentafel | Anzug, Leibchen, Ausrüstung, Haut, Haare | Nahaufnahmen von Haut und Haaren bleiben als Computerfigur erkennbar |
