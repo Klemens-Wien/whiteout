@@ -1,49 +1,21 @@
 import * as THREE from 'three'
+import { COURSE, GROOMED_BASE, GROOMED_NORMAL, GROOMED_PARS, HILL } from './groomedShader.ts'
+import { patchSnow } from './snow.ts'
 import type { WorldTex } from './textures.ts'
 
 /** Prepared snow. guv = (metres across, metres along). HILL adds distance lines, COURSE adds the direction of the groomer. */
 export interface GroomedUniforms { uK: { value: number }; uHS: { value: number }; uBeat: { value: number }; uHalf: { value: number }; uFresh: { value: number } }
 export function groomedMaterial(tex: WorldTex, kind: 'hill' | 'course'): THREE.MeshStandardMaterial & { u: GroomedUniforms } {
-  const m = new THREE.MeshStandardMaterial({ color: kind === 'hill' ? '#e6edf4' : '#dde6ef', roughness: 0.74, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }) as THREE.MeshStandardMaterial & { u: GroomedUniforms }
+  const m = new THREE.MeshStandardMaterial({ color: kind === 'hill' ? '#eaf0f5' : '#e6ecf2', roughness: 0.74, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }) as THREE.MeshStandardMaterial & { u: GroomedUniforms }
   m.u = { uK: { value: -50 }, uHS: { value: -50 }, uBeat: { value: -50 }, uHalf: { value: 4 }, uFresh: { value: 0 } }
   m.customProgramCacheKey = () => 'groomed-' + kind          // same callback source for both kinds, so Three.js would share one program
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, m.u, { tSnow: { value: tex.snow } })
-    s.defines = { ...s.defines, ...(kind === 'hill' ? { HILL: 1 } : { COURSE: 1 }) }
+    Object.assign(s.uniforms, m.u, { tSnow: { value: tex.snow }, tPrints: { value: tex.prints } })
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 guv; varying vec4 vG; varying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG = guv; vWp = (modelMatrix * vec4(position, 1.0)).xyz;')
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec4 vG; varying vec3 vWp; uniform sampler2D tSnow; uniform float uK, uHS, uBeat, uHalf, uFresh; vec2 nAdd;
-      float h1(float n) { return fract(sin(n * 91.345) * 47453.5453); }
-      // ski edges of everybody who skated here before: x = groove, y = thrown-up rim, z = side of the groove wall
-      vec3 skateMarks(vec2 p, float half_) {
-        float aw = max(fwidth(p.x), 0.004) + fwidth(p.y) * 0.24, fade = 1.0 - smoothstep(0.05, 0.22, aw); vec3 r = vec3(0.0); if (fade < 0.01) return r;
-        for (int i = 0; i < 6; i++) { float k = float(i), sg = i < 3 ? 1.0 : -1.0, L = 5.2 + k * 0.43, q = p.y / L + k * 0.37, c = floor(q), f = fract(q), e = h1(c * 1.7 + k * 13.1); if (e > 0.82) continue;
-          float x0 = (h1(c + k * 7.7) - 0.5) * (half_ * 2.0 - 3.4), slope = 0.19 + 0.12 * h1(c * 3.1 + k), xl = x0 + sg * (0.12 + slope * f * L * 0.8), d = p.x - xl, on = smoothstep(0.0, 0.05, f) * smoothstep(0.82, 0.7, f) * step(abs(xl), half_ - 0.3), w = 0.032;
-          float g = smoothstep(w + aw, max(w - aw, 0.0), abs(d)) * min(1.0, w * 2.6 / aw); r.x = max(r.x, g * on); r.y = max(r.y, smoothstep(0.05 + aw, 0.0, abs(d - sg * 0.085)) * on * min(1.0, 0.09 / aw)); r.z += g * on * sign(d); }
-        return r * fade; }
-      float line(float x, float at, float w) { float aa = max(fwidth(x), 0.004); return smoothstep(w * 0.5 + aa, w * 0.5 - aa * 0.2, abs(x - at)); }`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        float dist = length(vWp - cameraPosition), nf = 1.0 - smoothstep(10.0, 60.0, dist); vec3 a = texture2D(tSnow, vWp.xz * 0.41).rgb, b = texture2D(tSnow, vWp.xz * 0.037).rgb;
-        float fw = fwidth(vG.x) + fwidth(vG.y) * 0.3, cf = 1.0 - smoothstep(0.014, 0.05, fw), kEdge = vG.z;
-        nAdd = (a.xy - 0.5) * 0.32 * nf + (b.xy - 0.5) * 0.24; float ridge = 0.0;
-        #ifdef COURSE
-          float pass = vG.x / 3.6 + 20.0, seam = smoothstep(0.03, 0.0, abs(fract(pass) - 0.5) - 0.485) ; ridge = sin(vG.x * 112.0) * cf * (1.0 - uFresh * 0.7) * (1.0 - kEdge);
-          if (vG.w > 0.01) { float cd = abs(abs(vG.x + uHalf + 0.98) - 0.115), aw = max(fwidth(vG.x), 0.004), gr = smoothstep(0.042 + aw, 0.034 - aw, cd) * vG.w; float side = sign(abs(vG.x + uHalf + 0.98) - 0.115) * sign(vG.x + uHalf + 0.98); ridge *= 1.0 - smoothstep(0.42, 0.34, abs(vG.x + uHalf + 0.98)) * vG.w; nAdd.x -= side * smoothstep(0.02, 0.04, cd) * gr * 0.9 * (1.0 - smoothstep(0.02, 0.06, aw)); diffuseColor.rgb *= 1.0 - gr * 0.20; }
-          nAdd += ((b.xy - 0.5) * 1.5 + (a.xy - 0.5) * 1.3 * nf) * kEdge; diffuseColor.rgb *= mix(1.0, 0.94 + 0.16 * a.b, kEdge * nf);
-          float skate = smoothstep(0.55, 0.72, texture2D(tSnow, vec2(vG.y * 0.06, vG.x * 0.16)).b) * smoothstep(uHalf, uHalf * 0.3, abs(vG.x)); ridge *= 1.0 - skate * 0.85; nAdd += (a.yx - 0.5) * skate * 0.5 * nf;
-          nAdd.x += ridge * 0.24; diffuseColor.rgb *= 1.0 - seam * 0.045 - skate * 0.03 + ridge * 0.06 - 0.02 * step(0.5, fract(pass * 0.5)) + (b.b - 0.5) * 0.07;
-          { vec3 sm = skateMarks(vG.xy, uHalf) * (1.0 - kEdge) * (1.0 - uFresh * 0.6); diffuseColor.rgb *= 1.0 - sm.x * 0.20 + sm.y * 0.05; nAdd.x += sm.z * 0.5 - sm.y * 0.12; }
-        #else
-          ridge = sin(vG.y * 170.0) * (1.0 - smoothstep(0.006, 0.02, fwidth(vG.y))); nAdd.y += ridge * 0.12; float step_ = sin(vG.y * 7.0 + (b.b - 0.5) * 5.0); nAdd.y += step_ * 0.03; diffuseColor.rgb *= 1.0 - 0.02 * step_ - 0.03 * smoothstep(0.4, 0.7, b.b);
-          float on = 1.0 - kEdge; float tick = max(line(mod(vG.y + 5.0, 10.0), 5.0, 0.16) * step(uHalf - 2.4, abs(vG.x)), line(mod(vG.y + 2.5, 5.0), 2.5, 0.1) * step(uHalf - 1.1, abs(vG.x))) * step(uK * 0.55, vG.y) * step(vG.y, uHS + 12.0);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.14, 0.33), tick * on * 0.9);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.035, 0.05), line(vG.y, uK, 0.5) * on * 0.93); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.16, 0.5), max(line(vG.y, uHS, 0.5), line(vG.y, uHS + 1.0, 0.16)) * on * 0.93);
-        #endif`)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        { vec3 wN = normalize((vec4(normal, 0.0) * viewMatrix).xyz); wN = normalize(wN + vec3(nAdd.x, 0.0, -nAdd.y)); normal = normalize((viewMatrix * vec4(wN, 0.0)).xyz); }`)
-      .replace('#include <emissivemap_fragment>', `#ifdef HILL
-        totalEmissiveRadiance += vec3(0.05, 0.85, 0.28) * line(vG.y, uBeat, 0.45) * (1.0 - kEdge) * 0.75;
-      #endif`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + GROOMED_PARS).replace('#include <color_fragment>', '#include <color_fragment>' + GROOMED_BASE + (kind === 'hill' ? HILL : COURSE))
+      .replace('#include <normal_fragment_maps>', GROOMED_NORMAL)
+    if (kind === 'hill') s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(0.05, 0.85, 0.28) * line(vG.y, uBeat, 0.45) * on * 0.75;')
+    patchSnow(s)
   }
   return m
 }

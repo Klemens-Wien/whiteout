@@ -51,10 +51,10 @@ export function loadSite(id: string): Promise<SiteMaps> {
   }
   return p
 }
-export interface WorldTex { snow: THREE.Texture; rock: THREE.Texture; trees: THREE.Texture; treesN: THREE.Texture; branch: THREE.Texture }
+export interface WorldTex { snow: THREE.Texture; prints: THREE.Texture; rock: THREE.Texture; trees: THREE.Texture; treesN: THREE.Texture; branch: THREE.Texture }
 export async function loadWorldTex(): Promise<WorldTex> {
-  const [snow, rock, trees, treesN, branch] = await Promise.all([
-    loadTex('snow_detail.webp', { repeat: true, aniso: 8 }), loadTex('rock_detail.webp', { repeat: true, aniso: 8 }), loadTex('trees.webp', { srgb: true }), loadTex('trees_normal.webp'), loadTex('spruce_branch.webp', { srgb: true }),
+  const [snow, prints, rock, trees, treesN, branch] = await Promise.all([
+    loadTex('snow_detail.webp', { repeat: true, aniso: 8 }), loadTex('snow_prints.webp', { repeat: true, aniso: 8 }), loadTex('rock_detail.webp', { repeat: true, aniso: 8 }), loadTex('trees.webp', { srgb: true }), loadTex('trees_normal.webp'), loadTex('spruce_branch.webp', { srgb: true }),
   ])
-  return { snow, rock, trees, treesN, branch }
+  return { snow, prints, rock, trees, treesN, branch }
 }
