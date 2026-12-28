@@ -14,9 +14,14 @@ export interface Atmosphere {
   /** Fraction of the clear-day sunlight, drives glints and warm rims on snow. */
   sunlight: number
   sky: SkyLook
+  /** How dark the land lies outside the floodlit venue, 0..1. */
+  dim?: number
+  /** Floodlight that takes over the shadows from the sun: height and turn against the sun in degrees. */
+  key?: { height: number; turn: number; color: THREE.Color; intensity: number }
+  keyDir?: THREE.Vector3
 }
 type Weather = Conditions['weather']
-type Mood = Omit<Atmosphere, 'sunDir'>
+type Mood = Omit<Atmosphere, 'sunDir' | 'keyDir'>
 const mixC = (a: string, b: string, t: number) => new THREE.Color(a).lerp(new THREE.Color(b), clamp01(t))
 const C = (hex: string, gain = 1) => new THREE.Color(hex).multiplyScalar(gain)
 
@@ -29,10 +34,11 @@ function clearDay(low: number): Mood {
     sky: { cover: lerp(0.3, 0.36, low), density: 1.9, base: 1.7, thick: 1.0, scale: 1.15, cirrus: 0.75, disc: 40, sun: mixC('#fff4e6', '#ffc995', low), top: C('#8fb0d8', 0.8), bottom: mixC('#7f93b0', '#6f7c98', low), belt: mixC('#000000', '#3a2430', low) },
   }
 }
+/** After sunset: cold snow under white floodlight, the last orange light only grazes edges and clouds. */
 function dusk(): Mood {
   return {
-    sunColor: C('#ffab6e'), sunIntensity: 5.4, zenith: C('#2b4470'), horizon: C('#8590a6'), glow: C('#ff8f45', 0.9), ground: C('#66718a'), haze: 0.00012, fog: 0.0004, fogBase: 0, fogFall: 0.012, mist: 1,
-    env: 0.92, exposure: 1.12, night: 0, snowfall: 0, flood: true, lamps: 2.4, sunlight: 0.6,
+    sunColor: C('#ff9a62'), sunIntensity: 0.95, zenith: C('#2b4470'), horizon: C('#8590a6'), glow: C('#ff8f45', 0.9), ground: C('#66718a'), haze: 0.00012, fog: 0.0004, fogBase: 0, fogFall: 0.012, mist: 1,
+    env: 0.95, exposure: 0.98, night: 0, snowfall: 0, flood: true, lamps: 3, sunlight: 0.5, dim: 0.55, key: { height: 44, turn: 140, color: C('#fff0e0'), intensity: 3 },
     sky: { cover: 0.43, density: 3.6, base: 1.6, thick: 1.0, scale: 1.1, cirrus: 1.1, disc: 30, sun: C('#ff9a5c', 0.95), top: C('#50658f', 0.75), bottom: C('#3a4666', 0.62), belt: C('#6a3f58', 0.55) },
   }
 }
@@ -66,12 +72,13 @@ function sunHeight(weather: Weather, look: VenueLook, hour: number, real?: numbe
   if (weather === 'dusk') return clamp(real ?? 5, 3.6, 5.2)
   return Math.max(6.5, real ?? look.sunEl + (hour - 13) * -1.2)
 }
+const direction = (az: number, el: number) => new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).normalize()
 /** One atmosphere for everything. sun = true position for real places, azimuth relative to +z towards +x, degrees. */
 export function makeAtmosphere(look: VenueLook, c: Conditions, sun?: { az: number; el: number }): Atmosphere {
   const az = (sun?.az ?? look.sunAz) * DEG, height = sunHeight(c.weather, look, c.hour, sun?.el), el = height * DEG
   const mood = c.weather === 'sun' ? clearDay(1 - smoothstep(8, 24, height)) : c.weather === 'dusk' ? dusk() : COVERED[c.weather]()
-  return { ...mood, sunDir: new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).normalize() }
+  return { ...mood, sunDir: direction(az, el), keyDir: mood.key && direction(az + mood.key.turn * DEG, mood.key.height * DEG) }
 }
 export function applyAtmosphere(a: Atmosphere) {
-  ATM.set([a.horizon.r, a.horizon.g, a.horizon.b, a.haze, a.glow.r, a.glow.g, a.glow.b, a.fog, a.sunDir.x, a.sunDir.y, a.sunDir.z, a.fogBase, a.fogFall, a.mist, a.night, 0, a.zenith.r, a.zenith.g, a.zenith.b, a.sunlight])
+  ATM.set([a.horizon.r, a.horizon.g, a.horizon.b, a.haze, a.glow.r, a.glow.g, a.glow.b, a.fog, a.sunDir.x, a.sunDir.y, a.sunDir.z, a.fogBase, a.fogFall, a.mist, a.dim ?? a.night, 0, a.zenith.r, a.zenith.g, a.zenith.b, a.sunlight])
 }

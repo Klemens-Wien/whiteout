@@ -11,7 +11,7 @@ const SURFACE = /* glsl */ `
   vec3 snowPos = vWp; float dist = length(vWp - cameraPosition), nf = 1.0 - smoothstep(14.0, 70.0, dist), mf = 1.0 - smoothstep(160.0, 700.0, dist), ff = 1.0 - smoothstep(600.0, 2600.0, dist); vec3 wn = normalize(vWn);
   vec3 a = texture2D(tSnow, vWp.xz * 0.37).rgb, a2 = texture2D(tSnow, vWp.zx * 1.31 + 0.2).rgb, b = texture2D(tSnow, vWp.xz * 0.043 + 0.3).rgb, big = texture2D(tSnow, vWp.zx * 0.0061 + 0.7).rgb;
   float wild = 1.0 - vSurf.y * 0.8;
-  nAdd = ((a.xy - 0.5) * 2.6 + (a2.xy - 0.5) * 1.3) * nf + (b.xy - 0.5) * 3.6 * mf * wild + (big.xy - 0.5) * 2.6 * ff;
+  nAdd = ((a.xy - 0.5) * 2.6 + (a2.xy - 0.5) * 1.3) * nf + (b.xy - 0.5) * 1.5 * mf * wild + (big.xy - 0.5) * 1.7 * ff;
   vec3 pr = texture2D(tPrints, vWp.xz * 0.25).rgb; float walked = smoothstep(0.25, 0.8, vSurf.y + (b.b - 0.5) * 0.9) * nf; nAdd += (pr.xy - 0.5) * 1.5 * walked;
   diffuseColor.rgb *= 1.0 - (0.62 - pr.b) * 0.5 * walked - (0.5 - a.b) * 0.10 * nf - (0.5 - big.b) * 0.12;`
 const ROCK = /* glsl */ `

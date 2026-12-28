@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { VenueGeo } from './geo.ts'
-import { buildGlow } from './Builder.ts'
+import { buildGlow } from './structure.ts'
 
 const WALLS = ['#e9e4da', '#d8cfc0', '#8a6b4a', '#6f4f36', '#b9483a', '#e2ddd2', '#a98f6e', '#c9c4ba', '#7b2f2a', '#ded3b8'], h1 = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s) }
 /** Every mapped building of the place as one mesh: walls with windows, snowed-in gable or flat roofs. */

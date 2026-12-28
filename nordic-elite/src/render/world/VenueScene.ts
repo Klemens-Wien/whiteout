@@ -6,7 +6,7 @@ import { installGrade } from '../grade.ts'
 import { installAtmosphere } from './air.ts'
 import { applyAtmosphere, makeAtmosphere, type Atmosphere } from './atmosphere.ts'
 import { bakeSky } from './sky/bake.ts'
-import { buildGlow, structureMaterial } from './Builder.ts'
+import { buildGlow, structureMaterial } from './structure.ts'
 import { bakeCrowd, buildCrowd, buildFlags, crowdState, windState } from './crowd.ts'
 import { CourseModel } from './CourseModel.ts'
 import { makeForest, type Forest } from './forest.ts'
@@ -83,7 +83,7 @@ export class VenueScene {
     this.conditions = c; const { geo } = this, day = geo.venue.real?.day, sun = day === undefined || geo.bearing === null ? undefined : sunAt(geo.lat, day, c.hour), a = this.atm = makeAtmosphere(geo.venue.look, c, sun && { az: geo.bearing! - sun.az, el: sun.el }); a.fogBase = -10
     applyAtmosphere(a); this.sky?.dispose(); this.sky = bakeSky(this.r, a, this.q.sky, c.hour + Math.round(c.tempC * 7) + 50)
     this.scene.background = this.sky.background; this.scene.environment = this.sky.env; this.scene.environmentIntensity = a.env
-    this.sun.color.copy(a.sunColor); this.sun.intensity = a.sunIntensity; this.fill.color.set('#9fc0ff'); this.fill.intensity = a.night ? 0.55 : 0
+    const { key } = a; this.sun.color.copy(key?.color ?? a.sunColor); this.sun.intensity = key?.intensity ?? a.sunIntensity; if (key) this.fill.color.copy(a.sunColor); else this.fill.color.set('#9fc0ff'); this.fill.intensity = key ? a.sunIntensity : a.night ? 0.55 : 0
     buildGlow.value = a.lamps; this.halos.visible = a.flood; (this.halos.material as THREE.PointsMaterial).opacity = a.night ? 0.5 : 0.25
     bounce.value.copy(a.ground).multiplyScalar(a.night ? 0.16 : 0.2)
     const dust = a.ground.clone().lerp(new THREE.Color('#ffffff'), 0.5).multiplyScalar(a.night ? 0.8 : 1), sunlight = a.sunColor.clone().multiplyScalar(a.sunlight)
@@ -95,8 +95,8 @@ export class VenueScene {
   update(t: number, dt: number, cam: THREE.PerspectiveCamera, focus: THREE.Vector3, radius: number, heightPx: number) {
     crowdState.time.value = t; this.forest.update(cam.position)
     const s = this.sun, c = s.shadow.camera, step = (radius * 2) / Math.max(1, s.shadow.mapSize.x) * 8, fx = Math.round(focus.x / step) * step, fy = Math.round(focus.y / step) * step, fz = Math.round(focus.z / step) * step
-    s.target.position.set(fx, fy, fz); s.position.copy(this.atm.sunDir).multiplyScalar(180).add(s.target.position); if (c.right !== radius) { c.left = c.bottom = -radius; c.right = c.top = radius; c.updateProjectionMatrix() }
-    this.fill.target.position.copy(s.target.position); this.fill.position.set(-this.atm.sunDir.x * 100, 60, -this.atm.sunDir.z * 100).add(s.target.position)
+    s.target.position.set(fx, fy, fz); s.position.copy(this.atm.keyDir ?? this.atm.sunDir).multiplyScalar(180).add(s.target.position); if (c.right !== radius) { c.left = c.bottom = -radius; c.right = c.top = radius; c.updateProjectionMatrix() }
+    this.fill.target.position.copy(s.target.position); const back = this.atm.key ? 1 : -1; this.fill.position.set(this.atm.sunDir.x * 100 * back, back > 0 ? this.atm.sunDir.y * 100 : 60, this.atm.sunDir.z * 100 * back).add(s.target.position)
     this.snow.u.uT.value = t; this.snow.u.uCam.value.copy(cam.position); this.snow.u.uPx.value = heightPx; this.spray.update(dt, t, heightPx); this.breath.update(dt, t, heightPx)
   }
   dispose() { for (const d of this.disposables) d.dispose(); this.hills.forEach((h) => h.dispose()); this.course?.dispose(); this.sky?.dispose(); this.sun.shadow.map?.dispose() }

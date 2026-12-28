@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { lerp, smoothstep } from '../../sim/math.ts'
 import { Builder, type V3 } from './Builder.ts'
+import { cabin, floodMast, railing } from './stands.ts'
 import { landHalf, type PlacedHill, type VenueGeo } from './geo.ts'
 import { groomedMaterial, ribbon } from './groomed.ts'
 import { bannerBand, numberBoards, numberTexture, VideoWall } from './signs.ts'
@@ -71,20 +72,22 @@ export class HillModel extends THREE.Group {
     for (const [u, o] of masts) for (const s of [-1, 1]) {
       if (s === -side && u > hill.xK * 0.6 && u < hill.xK) { /* judge side keeps its mast */ }
       const lat = s * ((u > 0 ? landHalf(p, u) : 3) + o), g = ground(lat, u), surf = u > 0 ? hill.landY(u) : hill.inrun(-u).y, top = Math.max(g, surf) + 19
-      B.beam([lat, g - 1, u], [lat, top, u], 0.62, 0.62, '#7d858e', { round: 8, taper: 0.5, metal: 0.65, rough: 0.45 })
-      const yaw = -s * Math.PI / 2; B.box([lat, top + 0.6, u], [0.3, 2.4, 3.6], '#50565e', { metal: 0.5 })
-      for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) B.box([lat - s * 0.28, top - 0.2 + i * 0.8, u - 1.35 + k * 0.9], [0.24, 0.56, 0.68], '#fff6e4', { glow: 1, rot: [0, 0, s * 0.42], rough: 0.3 })
-      this.lamps.push([lat - s * 0.5, top + 0.6, u]); void yaw
+      this.lamps.push(floodMast(B, [lat, g, u], top + 3, [0, surf, u + 8]))
     }
 
     // --- stands around the out-run -----------------------------------------------------------------------------------
     const seat = (x: number, z: number, y: number, yaw: number) => this.seats.push({ p: [x, y, z], yaw, s: 1 })
-    const zA = hill.xU + 6, zB = hill.xEnd - 10, rowsN = cx.main ? 11 : 5
-    for (const s of [-1, 1]) for (let i = 0; i < rowsN; i++) {
-      const w = landHalf(p, zA + 30) + 4.2 + i * 0.92, y = hill.yEnd + 0.75 + i * 0.44, len = zB - zA
-      B.box([s * w, y - 0.7, (zA + zB) / 2], [0.92, 1.5, len], i % 2 ? '#aab1b9' : '#b7bdc4', { rough: 0.9 })
-      for (let q = 0; q < len / 0.62; q++) seat(s * w, zA + 0.4 + q * 0.62, y + 0.05, -s * Math.PI / 2)
-      if (i === rowsN - 1) { B.box([s * (w + 0.7), y + 0.5, (zA + zB) / 2], [0.1, 1.1, len], '#5c646d', { metal: 0.5 }); for (let q = 0; q <= 5; q++) B.beam([s * (w + 0.7), hill.yEnd - 1, zA + (len * q) / 5], [s * (w + 0.7), y, zA + (len * q) / 5], 0.25, 0.25, '#5c646d', { metal: 0.5 }) }
+    const zA = hill.xU - 8, zB = hill.xEnd - 6, len = zB - zA, zm = (zA + zB) / 2, rowsN = cx.main ? 17 : 6, T = 0.86, w0 = landHalf(p, zA + 40) + 5, y0 = hill.yEnd + 0.9
+    for (const s of [-1, 1]) {
+      B.box([s * (w0 - 0.75), y0 - 0.55, zm], [0.3, 1.9, len], '#b4b8bc', { rough: 0.9 }); railing(B, Array.from({ length: 9 }, (_, i): V3 => [s * (w0 - 0.75), y0 + 0.4, zA + (len * i) / 8]), 0.75)
+      for (let i = 0; i < rowsN; i++) {
+        const w = w0 + i * T, y = y0 + i * 0.42; B.box([s * w, y - 0.8, zm], [T, 1.6, len], i % 2 ? '#a3a7ab' : '#adb1b5', { rough: 0.92 })
+        for (let q = 0; q < len / 0.56; q++) { const z = zA + 0.4 + q * 0.56; if ((z - zA) % 14.6 > 1.3) seat(s * w, z, y + 0.02, -s * Math.PI / 2) }
+      }
+      const wT = w0 + rowsN * T, yT = y0 + rowsN * 0.42; for (let k = 0; k <= len / 14.6; k++) B.beam([s * w0, y0 + 0.02, zA + 0.65 + k * 14.6], [s * wT, yT, zA + 0.65 + k * 14.6], 1.2, 0.08, '#c3c7cb', { rough: 0.9 })
+      B.box([s * (wT - 0.2), yT - 0.2, zm], [0.16, 1.4, len], '#3b4754', { metal: 0.3, rough: 0.6 }); railing(B, Array.from({ length: 11 }, (_, i): V3 => [s * (wT - 0.2), yT + 0.5, zA + (len * i) / 10]), 0.6)
+      for (let q = 0; q <= 8; q++) { const z = zA + (len * q) / 8, g = ground(s * wT, z); if (yT - g > 1) { B.beam([s * (wT - 0.4), g - 1, z], [s * (wT - 0.4), yT, z], 0.3, 0.3, '#5c646d', { metal: 0.5 }); B.beam([s * (wT - 0.4), g, z], [s * w0, y0, z], 0.2, 0.2, '#5c646d', { metal: 0.5 }) } }
+      if (cx.main) for (let q = 0; q < 5; q++) { const z = zA + 6 + (len - 12) * (q / 4); B.beam([s * (wT + 0.4), yT - 1, z], [s * (wT + 0.4), yT + 7, z], 0.09, 0.09, '#dfe4e8', { metal: 0.5 }); this.flags.push({ p: [s * (wT + 0.4), yT + 7, z], h: 3 }) }
     }
     // --- video wall ----------------------------------------------------------------------------------------------------
     if (cx.main) {
@@ -150,7 +153,7 @@ export class HillModel extends THREE.Group {
       this.house(B, tp.y, tp.z, 7, 5.2, 5, '#5d6670', glass, acc)
     } else if (style === 'natural') {
       this.house(B, tp.y, tp.z, 8, 4.6, 6, '#8a6d49', glass, acc, true)
-      for (const s of [-1, 1]) { const r = at(0.55); B.box([s * 5.4, r.y + 1.1, r.z], [3.4, 3, 4.4], '#7b5f3e', { rough: 0.95 }); B.box([s * 5.4, r.y + 2.8, r.z], [4.3, 0.3, 5.4], '#3e4347') }
+      for (const s of [-1, 1]) { const r = at(0.55); const g = ground(s * 6, r.z); cabin(B, [s * 6, Math.max(g + 0.9, r.y - 1.4), r.z], [3.6, 2.6, 4.4], { ground: g }) }
     } else if (style === 'wood') {
       for (let q = 12; q < top; q += 8) { const r = hill.inrun(q), g = ground(0, r.x); if (r.y - g < 1.5) continue; const w = 2.1 + (r.y - g) * 0.08; for (const s of [-1, 1]) { B.beam([s * w, g - 1, r.x], [s * 1.9, r.y - 0.3, r.x], 0.34, 0.34, '#7d6140', { rough: 1 }); B.beam([s * w, g, r.x], [-s * 1.9, r.y - 0.5, r.x], 0.18, 0.18, '#7d6140', { rough: 1 }) } const n = hill.inrun(Math.min(top, q + 8)); for (const s of [-1, 1]) B.beam([s * 2.05, g + 0.4, r.x], [s * 1.95, n.y - 0.5, n.x], 0.18, 0.18, '#7d6140', { rough: 1 }) }
       this.house(B, tp.y, tp.z, 6.6, 4.4, 5, '#8a6a43', glass, acc, true)

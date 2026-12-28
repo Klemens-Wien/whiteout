@@ -4,14 +4,22 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1)
 export type V3 = [number, number, number]
 
+const hsl = { h: 0, s: 0, l: 0 }
+/** What a surface is made of follows from its paint: 0 paint, 1 boards, 2 concrete, 3 glass. */
+function patternOf(c: THREE.Color, rough: number, metal: number): number {
+  if (rough < 0.2 && metal > 0.4) return 3
+  c.getHSL(hsl, THREE.SRGBColorSpace)
+  if (hsl.h > 0.045 && hsl.h < 0.14 && hsl.s > 0.14 && hsl.s < 0.62 && hsl.l < 0.62) return 1
+  return metal < 0.1 && hsl.s < 0.16 && rough >= 0.8 ? 2 : 0
+}
 /** Collects boxes, beams, tubes and strips with vertex colours into one draw call per material. */
 export class Builder {
   parts: THREE.BufferGeometry[] = []
   origin = new THREE.Matrix4()
   private push(g: THREE.BufferGeometry, color: THREE.ColorRepresentation, rough: number, metal: number, glow: number) {
-    const n = g.getAttribute('position').count, c = new THREE.Color(color), col = new Float32Array(n * 3), s = new Float32Array(n * 3)
-    for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; s[i * 3] = rough; s[i * 3 + 1] = metal; s[i * 3 + 2] = glow }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('surf', new THREE.BufferAttribute(s, 3)); g.deleteAttribute('uv')
+    const n = g.getAttribute('position').count, c = new THREE.Color(color), col = new Float32Array(n * 3), s = new Float32Array(n * 4), pattern = patternOf(c, rough, metal)
+    for (let i = 0; i < n; i++) { col.set([c.r, c.g, c.b], i * 3); s.set([rough, metal, glow, pattern], i * 4) }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('surf', new THREE.BufferAttribute(s, 4)); g.deleteAttribute('uv')
     g.applyMatrix4(this.origin); this.parts.push(g.index ? g.toNonIndexed() : g)
     return this
   }
@@ -53,21 +61,4 @@ export class Builder {
     const m = new THREE.Mesh(g, material); m.castShadow = shadow; m.receiveShadow = true; m.matrixAutoUpdate = false
     return m
   }
-}
-export const buildGlow = { value: 0 }
-/** Painted and raw structure material: roughness, metalness and light come from the vertices, weathering from noise. */
-export function structureMaterial(noise: THREE.Texture): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide })
-  m.onBeforeCompile = (s) => {
-    s.uniforms.tN = { value: noise }; s.uniforms.uGlow = buildGlow
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 surf; varying vec3 vSurf; varying vec3 vWp; varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf; vWp = (modelMatrix * vec4(position, 1.0)).xyz; vWn = normalize(mat3(modelMatrix) * objectNormal);')
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSurf; varying vec3 vWp; varying vec3 vWn; uniform sampler2D tN; uniform float uGlow;')
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        vec3 wn = normalize(vWn); vec2 wuv = abs(wn.y) > 0.6 ? vWp.xz : vec2(abs(wn.x) > abs(wn.z) ? vWp.z : vWp.x, vWp.y);
-        float gr = texture2D(tN, wuv * 0.11).b, st = texture2D(tN, vec2(wuv.x * 0.35, wuv.y * 0.02)).b; diffuseColor.rgb *= mix(1.0, 0.72 + 0.5 * gr, 0.6 * vSurf.x) * mix(1.0, 0.84 + 0.28 * st, vSurf.x * (1.0 - vSurf.y));
-        float sn = smoothstep(0.72, 0.9, wn.y + (gr - 0.5) * 0.35) * (1.0 - step(0.5, vSurf.z)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.9, 0.95), sn);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(vSurf.x, 0.95, sn);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurf.y * (1.0 - sn);')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vSurf.z * (0.35 + uGlow);')
-  }
-  return m
 }

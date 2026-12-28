@@ -1,0 +1,33 @@
+import * as THREE from 'three'
+
+/** Strength of lamps and lit windows, follows the weather. */
+export const buildGlow = { value: 0 }
+const PARS = /* glsl */ `
+varying vec4 vSurf; varying vec3 vWp; varying vec3 vWn; uniform sampler2D tN; uniform float uGlow; float kSnow, kLit, kDirt; vec2 kSlope;
+float cellHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+float seam(float x, float w) { float aa = fwidth(x) + 0.0001; return smoothstep(w + aa, w * 0.4, abs(fract(x + 0.5) - 0.5)) * min(1.0, 1.6 * w / aa); }`
+/** Boards 14 cm wide with grain and gaps, concrete cast in panels with tie holes and runs, glass with frames and lit rooms. */
+const SURFACE = /* glsl */ `#include <color_fragment>
+  vec3 wn = normalize(vWn); bool top = abs(wn.y) > 0.6; vec2 wuv = top ? vWp.xz : vec2(abs(wn.x) > abs(wn.z) ? vWp.z : vWp.x, vWp.y);
+  float gr = texture2D(tN, wuv * 0.11).b, fineN = texture2D(tN, wuv * 0.83).b, run = texture2D(tN, vec2(wuv.x * 0.35, wuv.y * 0.02)).b, kind = vSurf.w; kSlope = vec2(0.0); kLit = 0.0;
+  diffuseColor.rgb *= mix(1.0, 0.72 + 0.5 * gr, 0.5 * vSurf.x) * mix(1.0, 0.84 + 0.28 * run, vSurf.x * (1.0 - vSurf.y));
+  if (kind > 0.5 && kind < 1.5) { vec2 q = top ? wuv.yx : wuv; float b = q.y / 0.14, id = floor(b), tone = cellHash(vec2(id, floor(q.x / 3.7 + cellHash(vec2(id, 3.0)))));
+    vec3 grain = texture2D(tN, vec2(q.x * 0.09 + tone * 7.0, q.y * 2.3)).rgb; diffuseColor.rgb *= (0.70 + 0.42 * tone) * (0.72 + 0.56 * grain.b); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.33))) * vec3(1.02, 1.0, 0.97), 0.55);
+    float gap = seam(b, 0.045); diffuseColor.rgb *= 1.0 - 0.72 * gap; kSlope.y = (grain.y - 0.5) * 0.7; }
+  else if (kind > 1.5 && kind < 2.5) { vec2 q = wuv / vec2(2.4, 1.2); float j = max(seam(q.x, 0.006), seam(q.y, 0.012)); vec2 h = (fract(q) - 0.5) * vec2(2.4, 1.2); float hole = 1.0 - smoothstep(0.02, 0.035, length(vec2(abs(h.x) - 0.6, h.y)));
+    diffuseColor.rgb *= (0.90 + 0.16 * cellHash(floor(q))) * (0.86 + 0.26 * fineN) * (1.0 - 0.35 * j) * (1.0 - 0.5 * hole * step(fwidth(wuv.x), 0.05)); }
+  else if (kind > 2.5) { vec2 q = wuv / vec2(1.25, 3.4); float fr = max(seam(q.x, 0.03), seam(q.y, 0.012)), room = cellHash(floor(q)); kLit = (1.0 - fr) * step(0.45, room) * (0.35 + 0.65 * smoothstep(0.1, 0.9, fract(q.y))); diffuseColor.rgb = mix(diffuseColor.rgb * 0.7, vec3(0.42, 0.44, 0.47), fr); }
+  kSnow = smoothstep(0.72, 0.88, wn.y + (gr - 0.5) * 0.3 + (fineN - 0.5) * 0.12) * (1.0 - step(0.5, vSurf.z)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.91, 0.95), kSnow);`
+/** Painted and raw structure material: roughness, metalness, light and kind come from the vertices, wear from noise. */
+export function structureMaterial(noise: THREE.Texture): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide })
+  m.onBeforeCompile = (s) => {
+    s.uniforms.tN = { value: noise }; s.uniforms.uGlow = buildGlow
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 surf; varying vec4 vSurf; varying vec3 vWp; varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = surf; vWp = (modelMatrix * vec4(position, 1.0)).xyz; vWn = normalize(mat3(modelMatrix) * objectNormal);')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + PARS).replace('#include <color_fragment>', SURFACE)
+      .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + (viewMatrix * vec4(0.0, kSlope.y, 0.0, 0.0)).xyz * (1.0 - kSnow));')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(vSurf.x, 0.92, kSnow);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurf.y * (1.0 - kSnow) * (vSurf.w > 2.5 ? 0.4 : 1.0);')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += (vSurf.w > 2.5 ? vec3(1.0, 0.76, 0.46) * kLit * (0.02 + uGlow * 0.32) : vColor.rgb * vSurf.z * (0.35 + uGlow * 1.6));')
+  }
+  return m
+}
