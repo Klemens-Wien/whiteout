@@ -19,7 +19,7 @@ const SURFACE = /* glsl */ `
   diffuseColor.rgb *= 1.0 - (0.62 - pr.b) * 0.5 * walked - (0.5 - a.b) * 0.10 * nf - (0.5 - big.b) * 0.12;`
 const ROCK = /* glsl */ `
   vec2 tuv = abs(wn.x) > abs(wn.z) ? vWp.zy : vWp.xy, tuv2 = mat2(0.8, 0.6, -0.6, 0.8) * tuv; vec3 rk = texture2D(tRock, tuv * 0.021).rgb, rk2 = texture2D(tRock, tuv2 * vec2(0.0037, 0.0053)).rgb, rk3 = texture2D(tRock, tuv2 * 0.00107 + 0.4).rgb;
-  float far_ = smoothstep(500.0, 1800.0, dist), rb = mix(rk.b, rk2.b, far_), steep = 1.0 - wn.y; kRock = smoothstep(0.30, 0.42, steep + (rk2.b - 0.5) * 0.34 + (rk3.b - 0.5) * 0.26 + (rk.b - 0.5) * 0.12 * (1.0 - far_));
+  float far_ = smoothstep(500.0, 1800.0, dist), rb = mix(rk.b, rk2.b, far_), steep = 1.0 - wn.y; kRock = smoothstep(0.30, 0.42, steep - vSurf.z * 0.14 + (rk2.b - 0.5) * 0.34 + (rk3.b - 0.5) * 0.26 + (rk.b - 0.5) * 0.12 * (1.0 - far_));
   vec3 rc = uRock * (0.22 + 1.0 * rb) * (0.55 + 0.8 * rk3.b); rc = mix(rc, vec3(0.86, 0.9, 0.95), smoothstep(0.58, 0.76, rb + (1.0 - steep) * 0.55 - 0.30) * 0.85);
   nAdd = mix(nAdd, (rk.xy - 0.5) * 2.0 * mf + (rk2.xy - 0.5) * 2.0 + (rk3.xy - 0.5) * 1.3, kRock);
   diffuseColor.rgb = mix(diffuseColor.rgb, rc, kRock);`

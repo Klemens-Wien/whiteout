@@ -61,6 +61,7 @@ Der Build speichert Positionen in 16 Bit und packt die Modelle (`tools/packModel
 - `abs(position.y)` im Vertex-Shader ist auf einem Zylinder ohne Zwischenringe überall gleich 1. Der Betrag gehört in den Fragment-Shader. Der ferne Schneefall war deshalb unsichtbar.
 - Eigene Shader brauchen `tonemapping_fragment` und `colorspace_fragment`, sonst passen Farbe und Helligkeit nicht zur Szene.
 - Nachleuchten der Haut an der Schattengrenze muss sich nach der Stärke der Lampe richten. Mit festen Grenzwerten wurden Gesichter im Flutlicht rot.
+- Fels zeigt sich ab einer Neigung mit Zufallsanteil. Ein 35° steiler Schanzenhang liegt knapp darunter und bekam dunkle Schlieren im Schnee. Nahe der Anlage ist die Schwelle jetzt höher (`vSurf.z` in `ground.ts`).
 - Muster für ferne Wälder dürfen keine festen Höhenreihen haben, sonst erscheinen Höhenlinien. Die Spalten zu versetzen half nur vom Boden aus; vom Anlaufturm waren die Linien wieder da. Das Muster liegt jetzt in Winkeln um einen festen Punkt 140 m über der Anlage.
 - Die berechnete Geländehöhe weicht zwischen den Netzpunkten bis zu 0,3 m vom gezeichneten Schnee ab. Zuschauer, Pflanzen und Steine schwebten deshalb. Was im Schnee steht, fragt `ground` aus `world/terrain.ts` (`tests/ground.test.ts`).
 - Beim Vereinfachen von Figuren jedes Körperteil einzeln und in der Grundhaltung behandeln. In einer Pose, in der sich Hände und Jacke berühren, übernimmt der nächste Punkt die Bewegung des falschen Teils, und die Figur reißt beim Jubeln auf (`build_people.py`).

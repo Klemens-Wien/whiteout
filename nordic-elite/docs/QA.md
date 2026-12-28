@@ -33,6 +33,8 @@ Für den Grafik-Ausbau hat der Auftraggeber am 28. Dezember 2026 Bilder ohne sic
 - ein ganzer Bewerb vom Hauptmenü über Sprung und Rennen bis zur Siegerehrung auf Niedrig und Mittel, Sprung und Rennen auf Hoch, ein Rennen auf Ultra, ohne Fehlermeldung
 - Hauptmenü, Sprung, Rennen und Siegerehrung in den Maßen eines iPhone 14 Pro, hoch und quer
 - die Entlastung für langsame Geräte: greift bei 50 ms je Bild, Schatten jedes zweite Bild
+- nach dem Umbau von Schanzen und Steuerung noch einmal: ganze Bewerbe in Ruka, Val di Fiemme und Lillehammer, Sprung und Rennen in Seefeld auf Hoch, ohne Fehlermeldung
+- alle neun echten Anlagen von Auslauf, Turm und Hang aus; die neue Bedienung auf sechs Bildschirmgrößen und für Linkshänder
 
 Gefunden und behoben: gestauchtes Bild am Telefon, Podest hinter der Tabelle, Anzeige vor dem eigenen Läufer, überlappende Zeitfelder, Flutlichtmast im Aufsprunghang, unsichtbarer ferner Schneefall.
 
