@@ -35,7 +35,7 @@ Unter Einstellungen, Steuerung: Stufe (Einfach, Standard, Profi), Tasten- und Ga
 
 ```bash
 npm run typecheck
-npm test                                  # 122 Tests: Simulation, Steuerung, Orte, Athleten, Formate, Karriere, Seiten, Server
+npm test                                  # 129 Tests: Simulation, Steuerung, Orte, Athleten, Formate, Karriere, Seiten, Modelle, Server
 npm run build && npm run e2e              # Browsertests gegen Build und echten Server
 npm run e2e -- --project=phone-portrait   # nur eine Bildschirmgröße
 npm run film                              # Bilder und Video aus dem laufenden Spiel (npm run dev muss laufen)
@@ -64,6 +64,7 @@ Für den öffentlichen Betrieb gehört ein Proxy mit HTTPS davor. Er darf die An
 - [Athleten, Anzüge, Startnummern](docs/ATHLETES.md)
 - [Steuerung](docs/CONTROLS.md)
 - [Oberfläche](docs/UI.md)
+- [Grafik](docs/GRAPHICS.md)
 - [Prüfung des Bestands und Ausbauplan](docs/AUDIT.md)
 - [Assets und Lizenzen](docs/ASSETS.md)
 - [Qualitätssicherung](docs/QA.md)

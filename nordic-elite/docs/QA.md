@@ -4,7 +4,7 @@ Stand: 28. Dezember 2026.
 
 ## Automatische Tests
 
-`npm test`: 122 Tests, alle bestanden.
+`npm test`: 129 Tests, alle bestanden.
 
 | Bereich | Umfang |
 |---|---|
@@ -17,22 +17,30 @@ Stand: 28. Dezember 2026.
 | Orte | 8 Tests: alle neun Orte, zwei Gelände, Quellen, K-Punkt und Hillsize im gebauten Profil, Rundenform, Querungen, Kalender, Wetter |
 | Seiten | 21 Tests: jede Menüseite öffnet sich, jeder Eintrag des Hauptmenüs führt hin und zurück, jeder Knopf wird einmal gedrückt, alle neun Formate laufen von der Einweisung über die Tabellen bis zur Siegerehrung, Kartenquellen stehen an jedem Ort |
 | Online-Dienst | 11 Tests: Anmeldung, gefälschte Werte, beschädigte Daten, Rangliste, Turnier, Live-Rennen, Anfragegrenze |
+| Bildausschnitt am Telefon | 3 Tests: Proportionen bleiben in Hoch- und Querformat erhalten |
+| Gepackte Modelle | 4 Tests: Athletin, Athlet, Publikum und Baum kommen nach dem Packen gleich zurück |
 
 Die Seitentests bauen nur den Aufbau der Oberfläche nach (happy-dom), ohne Browser, Bild und 3D-Szene. Sie finden Abstürze und tote Verweise, keine Darstellungsfehler. Knöpfe, die eine 3D-Szene starten, sind davon ausgenommen.
 
 `npm run build` läuft ohne Fehler. `tools/check-shaders.ts` übersetzt die neuen Partikel-Shader ohne Fehler; das sagt nichts über ihr Aussehen.
 
-## Offen: alles, was man sehen, hören oder fühlen muss
+## Bilder ohne Grafikkarte
 
-Die Entwicklungsumgebung hat weder Bildschirm noch Grafikkarte. Bilder ohne sichtbares Browserfenster gelten in diesem Repository nicht als Nachweis (Regel 1 in `AGENTS.md`). Deshalb ist Folgendes **gebaut, übersetzt und in der Logik getestet, aber von niemandem gesehen**:
+Für den Grafik-Ausbau hat der Auftraggeber am 28. Dezember 2026 Bilder ohne sichtbares Fenster erlaubt ([GRAPHICS.md](GRAPHICS.md)). Damit wurde am fertigen Build geprüft:
 
-- Hauptmenü, Spielen-Seite, Orte mit 3D-Vorschau, Karriere-Übersicht
-- Touch-Flächen und Anzeigen der neuen Steuerung, alle acht Lektionen als Ganzes
-- Kameras für die Ortsvorschau, Fahnen bei der Siegerehrung
-- sichtbarer Atem und Gegenlicht im Schneestaub
-- die korrigierten Rennrunden in Trondheim, Val di Fiemme, Ruka, Ramsau und Lake Placid
+- ein ganzer Bewerb vom Hauptmenü über Sprung und Rennen bis zur Siegerehrung auf Niedrig und Mittel, Sprung und Rennen auf Hoch, ein Rennen auf Ultra, ohne Fehlermeldung
+- Hauptmenü, Sprung, Rennen und Siegerehrung in den Maßen eines iPhone 14 Pro, hoch und quer
+- die Entlastung für langsame Geräte: greift bei 50 ms je Bild, Schatten jedes zweite Bild
 
-Ebenfalls offen:
+Gefunden und behoben: gestauchtes Bild am Telefon, Podest hinter der Tabelle, Anzeige vor dem eigenen Läufer, überlappende Zeitfelder, Flutlichtmast im Aufsprunghang, unsichtbarer ferner Schneefall.
+
+Das ist kein Ersatz für eine Abnahme am Gerät.
+
+## Offen
+
+- **Bildrate:** auf keinem Gerät gemessen, auch nicht auf dem iPhone.
+- Spielen-Seite, Karriere-Übersicht, Ortsvorschau und alle acht Lektionen hat seit dem Grafik-Ausbau niemand als Ganzes angesehen.
+- Ruka, Trondheim, Val di Fiemme und Lake Placid: Rennrunden nur stichprobenweise im Bild.
 
 - **Browsertests:** An Menüs und Steuerung angepasst und auf sichtbare Fenster umgestellt, seither nicht gelaufen. Der letzte vollständige Lauf (28 bestanden, 5 ausgelassen) gehört zur ersten Fassung und lief ohne Fenster.
 - **Kein echtes iPhone, kein Safari, kein echtes Gamepad.**
@@ -57,6 +65,6 @@ npm run build && npm run e2e    # Browsertests mit sichtbarem Fenster
 
 Steuerung, neun Orte und Saisonverläufe: Zahlen in [CONTROLS.md](CONTROLS.md), [VENUES.md](VENUES.md) und in den Ausgaben von `tools/control-lab.ts`, `npm run balance real` und `tools/probe-season.ts`.
 
-Umfang des Builds: 18 MB in 101 Dateien, davon 1,9 MB Programm (590 KB komprimiert) und 4,9 MB Gelände. Je Ort wird nur das eigene Gelände geladen, je Rennen nur die Anzüge der Teilnehmer.
+Umfang des Builds: 19 MB in 127 Dateien, davon 2 MB Programm (617 KB komprimiert) und 4,8 MB Gelände. Je Ort wird nur das eigene Gelände geladen, je Rennen nur die Anzüge der Teilnehmer.
 
-Dreiecke und Zeichenaufrufe der neun Orte (530.000 bis 643.000 und 22 bis 59) wurden ohne sichtbares Fenster gezählt. Die Zahlen hängen nicht vom Grafiktreiber ab. Bildraten sind nicht gemessen.
+Dreiecke, Zeichenaufrufe und Grafikspeicher je Stufe: [GRAPHICS.md](GRAPHICS.md). Bildraten sind nicht gemessen.

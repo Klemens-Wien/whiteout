@@ -6,9 +6,15 @@ Keine gekauften oder fremden Modelle, Texturen und Klänge außer den genannten.
 |---|---|---|
 | Körperform der Athleten | Grundnetz von [MakeHuman](http://www.makehumancommunity.org/), umgeformt und neu aufgebaut mit `tools/assets/build_athletes.py` | CC0 |
 | Nationale Anzüge | eigene Entwürfe, `tools/assets/build_national_suits.py` | eigenes Werk |
-| Helme, Brillen, Ski, Gesichter, Nummern | mit `tools/assets/build_suit_textures.py` und im Spiel erzeugt | eigenes Werk |
-| Schnee, Fels, Berge, Bäume | berechnet mit `tools/assets/build_nature.py` | eigenes Werk |
-| Schanzen, Stadien, Publikum, Loipen | im Spiel aus Daten erzeugt | eigenes Werk |
+| Kopfformen, Haut, Haare, Hände | Grunddaten von MakeHuman (Zusatz `LICENSE.ASSETS.md`), Texturen mit `tools/assets/build_head_textures.py`, Haare mit `hair.py` | Grunddaten CC0, Texturen eigenes Werk |
+| Falten in Anzug und Leibchen | berechnet mit `tools/assets/build_cloth.py` und `build_bib.py` | eigenes Werk |
+| Helme, Brillen, Ski, Nummern | mit `tools/assets/build_suit_textures.py` und im Spiel erzeugt | eigenes Werk |
+| Publikum | Körper aus MakeHuman-Daten, Kleidung und Bilder mit `tools/assets/build_people.py` | Grunddaten CC0, Kleidung eigenes Werk |
+| Schnee, Fußspuren, Fels | berechnet mit `tools/assets/build_ground.py` | eigenes Werk |
+| Bäume, Büsche, Felsblöcke | modelliert mit `tools/assets/build_forest.py` | eigenes Werk |
+| Berge | berechnet mit `tools/assets/build_nature.py` | eigenes Werk |
+| Himmel und Wolken | im Spiel berechnet (`src/render/world/sky`) | eigenes Werk |
+| Schanzen, Stadien, Loipen | im Spiel aus Daten erzeugt | eigenes Werk |
 | Höhenraster der neun Orte | Terrain Tiles auf AWS (Mapzen, Tilezen) | nach Ländern verschieden, Nennung vorgeschrieben |
 | Waldflächen | ESA WorldCover 2021 v200 | CC BY 4.0 |
 | Gebäude, Lage der Schanzen, Verlauf der Loipen | Overture Maps 2026-12-16.0, abgeleitet aus OpenStreetMap | ODbL 1.0 |
@@ -17,6 +23,19 @@ Keine gekauften oder fremden Modelle, Texturen und Klänge außer den genannten.
 | Schrift Archivo | über Fontsource | SIL Open Font License 1.1 |
 | three.js, React, React Three Fiber, Zustand, Howler | npm | MIT |
 | postprocessing | npm | Zlib |
+| n8ao (Umgebungsverdeckung) | npm | CC0 1.0, Lizenzdatei geprüft |
+
+## Modelle neu erzeugen
+
+Die Werkzeuge sind Python-Programme und brauchen `numpy`, `scipy`, `Pillow`, einzelne auch `numba` und `bpy`. Für Athleten gilt diese Reihenfolge, weil jeder Schritt die Ausgabe des vorigen liest:
+
+1. `build_athletes.py <MakeHuman-Datenordner> public/assets/models`
+2. `build_suit_textures.py`, nur wenn sich Helme oder Anzüge ändern. Es schreibt auch die Kopftexturen, aber in der alten Anordnung. Schritt 4 muss danach laufen.
+3. `build_cloth.py bake public/assets <Ordner mit der Stoffberechnung>`
+4. `build_head_textures.py public/assets`
+5. `build_bib.py public/assets`
+
+Im Repository liegen die Modelle ungepackt. Erst der Build verkleinert sie ([GRAPHICS.md](GRAPHICS.md)).
 
 Der vorgeschriebene Wortlaut der Kartenquellen steht in `src/data/credits.ts` und erscheint im Spiel unter Orte und in der Hilfe. Einzelheiten: [VENUES.md](VENUES.md).
 

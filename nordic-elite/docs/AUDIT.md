@@ -22,14 +22,13 @@ Ausgangspunkt war die erste fertige Fassung (Commit `e644597`). Verglichen wurde
 
 ## Bekannte Schwächen im Bild
 
-Aus den frühen Aufnahmen, seither nicht neu beurteilt:
+Mit dem Grafik-Ausbau behoben: eckige Schollen, schmucklose Seitenwände, Haltung im Stand, gezackter Kragen. Der heutige Stand steht in [GRAPHICS.md](GRAPHICS.md).
 
-- Schneeschollen am Loipenrand wirken eckig.
+Weiter offen und nicht neu beurteilt:
+
 - In Ruka steht eine Tribüne des Langlaufstadions vor dem Auslauf der Schanze.
 - Das Geländemodell von Ramsau ist kleinräumig unruhig.
 - Andere Läufer können die Kamera füllen.
-- Seitenwände von Zielturm und Tribüne sind schmucklos.
-- Im Stand sind Daumen und Knie der Athleten unnatürlich, bei Männern ist der Kragen leicht gezackt.
 - Entfernte Athleten zeigen nur die Grundfarben ihres Anzugs.
 
 ## Werkzeuge und Bibliotheken
