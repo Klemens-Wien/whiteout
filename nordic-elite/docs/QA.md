@@ -24,7 +24,7 @@ Zusätzlich geprüft: statische Auslieferung im Unterordner ohne Server, Start b
 | Flug, niedrig / hoch | 44 / 71 | 289.000 / 467.000 | 0,04 ms |
 | Rennen mit vollem Feld, niedrig / hoch | 316 / 293 | 458.000 / 647.000 | 0,3 ms |
 
-Bis zum Hauptmenü werden 6,9 MB geladen, der Rest folgt bei Bedarf.
+Bis zum Hauptmenü werden 8,0 MB geladen (Modelle als JSON verpackt, auf dem Server komprimierbar), der Rest folgt bei Bedarf.
 
 ## Nicht geprüft
 

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { loadGltf } from '../gltf.ts'
 import rigInfo from '../../../public/assets/models/athlete_rig.json'
 import type { Gender } from '../../sim/athlete.ts'
 
@@ -23,7 +23,7 @@ async function tex(path: string, srgb = false) {
 }
 /** The GLB uses v up (OBJ convention), hence flipY textures and no uv conversion. */
 async function geometries(path: string) {
-  const g = await new GLTFLoader().loadAsync(ASSET('models/' + path))
+  const g = await loadGltf(ASSET('models/' + path))
   const out: Record<string, THREE.BufferGeometry> = {}
   g.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) out[o.name.replace('m_', '')] = (o as THREE.Mesh).geometry })
   return out

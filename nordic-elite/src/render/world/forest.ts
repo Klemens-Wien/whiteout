@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { loadGltf } from '../gltf.ts'
 import { ASSET } from '../athlete/assets.ts'
 import { makeRng } from '../../sim/rng.ts'
 import { smoothstep } from '../../sim/math.ts'
@@ -10,7 +10,7 @@ import type { WorldTex } from './textures.ts'
 // atlas cells: [real height, picture height] in metres, see tools/assets/build_nature.py
 const CELLS: [number, number][] = [[17, 18.02], [21, 22.26], [13, 13.78], [19, 20.14], [13, 20.8], [11, 17.6]]
 let geoCache: Promise<THREE.BufferGeometry[]> | null = null
-const loadSpruces = () => (geoCache ??= Promise.all([0, 1, 2, 3].map((i) => new GLTFLoader().loadAsync(ASSET(`models/spruce_${i}.glb`)).then((g) => { let o: THREE.BufferGeometry | null = null; g.scene.traverse((m) => { if ((m as THREE.Mesh).isMesh) o = (m as THREE.Mesh).geometry }); return o! }))))
+const loadSpruces = () => (geoCache ??= Promise.all([0, 1, 2, 3].map((i) => loadGltf(ASSET(`models/spruce_${i}.glb`)).then((g) => { let o: THREE.BufferGeometry | null = null; g.scene.traverse((m) => { if ((m as THREE.Mesh).isMesh) o = (m as THREE.Mesh).geometry }); return o! }))))
 
 const BILL_V = /* glsl */ `
   attribute vec4 aP; attribute vec4 aT; varying vec2 vU; varying vec3 vR; varying vec3 vF; varying vec2 vShade;`
