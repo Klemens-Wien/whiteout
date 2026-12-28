@@ -38,7 +38,7 @@ Unter Einstellungen, Steuerung: Stufe (Einfach, Standard, Profi), Tasten- und Ga
 
 ```bash
 npm run typecheck
-npm test                                  # 130 Tests: Simulation, Steuerung, Orte, Athleten, Formate, Karriere, Seiten, Modelle, Server
+npm test                                  # 144 Tests: Simulation, Steuerung, Orte, Athleten, Formate, Karriere, Seiten, Modelle, Server
 npm run build && npm run e2e              # Browsertests gegen Build und echten Server
 npm run e2e -- --project=phone-portrait   # nur eine Bildschirmgröße
 npm run film                              # Bilder und Video aus dem laufenden Spiel (npm run dev muss laufen)

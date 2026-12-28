@@ -2,7 +2,7 @@
 
 Neun echte Orte, jeder mit eigenem Gelände, eigener Schanze und eigener Rennrunde. Dazu sechs erfundene Orte aus der ersten Fassung, im Spiel als erfunden gekennzeichnet. Stand der Recherche: Dezember 2026.
 
-Am 28. Dezember 2026 wurden die Schanzen mit den vollständigen Wikipedia-Seiten und den dortigen Weltcupkalendern [2022/23](https://en.wikipedia.org/wiki/2022%E2%80%9323_FIS_Nordic_Combined_World_Cup), [2024/25](https://en.wikipedia.org/wiki/2024%E2%80%9325_FIS_Nordic_Combined_World_Cup) und [2025/26](https://en.wikipedia.org/wiki/2025%E2%80%9326_FIS_Nordic_Combined_World_Cup) verglichen. Angaben aus dem Skisprungschanzen-Archiv, von Berkutschi und von den Betreibern stammen weiter aus Suchauszügen, weil diese Seiten aus der Entwicklungsumgebung nicht abrufbar sind. Ein Abgleich mit den amtlichen FIS-Zertifikaten steht noch aus.
+Am 28. Dezember 2026 wurden die Schanzen mit den vollständigen Wikipedia-Seiten und den dortigen Weltcupkalendern [2022/23](https://en.wikipedia.org/wiki/2022%E2%80%9323_FIS_Nordic_Combined_World_Cup), [2024/25](https://en.wikipedia.org/wiki/2024%E2%80%9325_FIS_Nordic_Combined_World_Cup) und [2025/26](https://en.wikipedia.org/wiki/2025%E2%80%9326_FIS_Nordic_Combined_World_Cup) verglichen. Die Seiten des Skisprungschanzen-Archivs wurden am selben Tag für die Bauweise der Anlagen direkt gelesen (siehe „Bauweise der Schanzen“). Angaben von Berkutschi und von den Betreibern stammen weiter aus Suchauszügen. Ein Abgleich mit den amtlichen FIS-Zertifikaten steht noch aus.
 
 ## Was echt ist und was nicht
 
@@ -16,7 +16,8 @@ Am 28. Dezember 2026 wurden die Schanzen mit den vollständigen Wikipedia-Seiten
 | Anlauflänge und Luken in der Simulation | **angepasst.** Die Anlaufstrecke ist länger als in Wirklichkeit, damit die Flugphysik des Spiels die echten Weiten ergibt. Angezeigt wird der veröffentlichte Wert. |
 | Rennrunde 2,5 km | auf kartierten Loipen; einzelne Passagen von Hand gezeichnet (unten). Die homologierte Wettkampfstrecke kann anders verlaufen. |
 | Stadionrunde 750 m | eigene Erfindung |
-| Tribünen, Zielturm, Anlagengebäude, Werbung | eigene Gestaltung mit erfundenen Marken |
+| Anlauftürme, Sprungrichtertürme, Lifte, Banden der neun echten Orte | nach Fotos und Beschreibungen nachgebaut, vereinfacht; Maße aus den Bildern geschätzt (siehe „Bauweise der Schanzen“) |
+| Tribünen, Zielturm, Langlaufgebäude, Werbung | eigene Gestaltung mit erfundenen Marken |
 | Sonnenstand | aus Breitengrad, Datum und Uhrzeit berechnet |
 
 Im Spiel steht dieselbe Trennung unter Orte, „Daten und Quellen“, mit den Überschriften „Belegt“ und „Näherung“.
@@ -48,6 +49,31 @@ Widersprüche in den Quellen:
 - **Schonach:** Das Archiv nennt K90/HS100 nach dem Zertifikat 2020/21, Wikipedia noch K95/HS106. Im Spiel gilt der jüngere Wert.
 - **Trondheim, Normalschanze:** Das Archivblatt nennt HS105, der Weltcupkalender 2025/26 HS102. Im Spiel gilt der jüngere Wert.
 - **Lillehammer, Großschanze:** Wikipedia und der Weltcupkalender 2022/23 nennen HS140, der Kalender 2024/25 HS138. Im Spiel gilt 140. Die übrigen Maße stammen aus dem Jahr 2006.
+
+## Bauweise der Schanzen
+
+Jede echte Anlage hat ihren eigenen Entwurf in `src/render/world/hill/designs.ts`. Grundlage sind Fotos und Beschreibungen im [Skisprungschanzen-Archiv](https://www.skisprungschanzen.com/DE/Schanzen/), angesehen am 28. Dezember 2026, dazu die Quellen in der Tabelle oben. Die Fotos wurden nur betrachtet; kein Bild und keine Textur daraus liegt im Spiel.
+
+| Ort | An Fotos abgelesen und nachgebaut | Baujahre laut Archiv |
+|---|---|---|
+| Ruka | dunkelgrüner offener Stahlturm ohne Haus, schräge Windrahmen, achteckige Richterkabine auf offenem Gestell nahe am Tisch, Sessellift, Holzbande | 1996 modernisiert |
+| Trondheim | helle geschlossene Turmseite mit offenen Stahltreppen, Richterturm aus hellem Holz mit schrägem Stufendach, hohe Gittermasten, Sessellift | Neubau 2021 bis 2023 |
+| Lillehammer | flache dunkle Starthäuser direkt am Hang, Anlauf auf dem Gelände, schieferdunkler Richterturm mit runder Trommel und zwei langen Kabinen auf Stelzen, Steinbänke zu beiden Seiten | fertig Dezember 1992, Großschanze 2006 neu profiliert |
+| Ramsau | kein Turm, kleine Starthütte aus Holz am Naturhang, Richterhaus aus altem Holz auf Betonfuß rechts vom Springer | 1995 |
+| Seefeld | graues Stahlfachwerk mit Treppendecks und weißem Betonrahmen, weißer Richterschacht mit dunklem, geneigtem Keil, Schräglift neben dem Aufsprung | November 2010 |
+| Val di Fiemme | Seitenwände falten sich zu einem hohen Kopf mit dunklem Glas, weißer verglaster Würfel als Richterturm auf geripptem Riegel, Schräglift neben dem Aufsprung der kleinen Schanze | Umbau 2023 ausgeschrieben |
+| Oberstdorf | hoher Schacht neben dem großen Anlauf mit senkrechtem Ortsnamen, verglaste Kabinen, kleine Schanze mit Starttor und Windwänden, dunkler Richterturm mit weißen Fensterbändern, Schräglift | Turm 1972, Schräglift 1997, Umbau 2003 |
+| Schonach | Betonanlauf auf schrägen Scheiben, dunkle ausgestellte Startkabine, braune Lamellen, Ortsname an der Tischwand, Richterhaus aus dunklem Holz oben am Hang | Neubau 2010, eröffnet Januar 2011 |
+| Lake Placid | zwei Türme aus je zwei Betonscheiben mit der Spur dazwischen, dunkler gestaffelter Richterbau, Gondelbahn an der Außenseite der großen Schanze | Türme 1977 bis 1979, Umbau bis Herbst 2021 |
+
+Eigene Lesart, nicht belegt:
+
+- Höhen, Breiten und Abstände der Gebäude, Zahl der Stützen, Lage der Flutlichtmasten und Videowände
+- Rückseiten und Innenräume, die auf keinem Foto zu sehen waren
+- Farbtöne: aus Fotos bei unterschiedlichem Licht geschätzt
+- Trainertribüne, Startbereich, Netze und Banden: überall gleiche Bauteile, je Ort andere Farbe und Lage
+
+Die Liftspur beschreibt `hill/lanes.ts`. Aus derselben Angabe baut die Schanze ihren Lift und lässt der Wald seine Schneise.
 
 ## Rennrunden
 

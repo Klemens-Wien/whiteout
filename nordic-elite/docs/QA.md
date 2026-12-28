@@ -4,13 +4,14 @@ Stand: 28. Dezember 2026.
 
 ## Automatische Tests
 
-`npm test`: 130 Tests, alle bestanden.
+`npm test`: 144 Tests, alle bestanden.
 
 | Bereich | Umfang |
 |---|---|
 | Sprung und Wertung | 12 Tests: Wiederholbarkeit, Wind, Gate, Können, Absprungmoment, Telemark, K-Punkt, Noten, Ausgleich |
 | Rennen | 9 Tests: Reihenfolge, Startabstände, Energie, Positionswechsel, kein Spielerbonus |
-| Steuerung | 20 Tests: eigener Rhythmus, kein Vorteil durch Hämmern, Stufen, Absprung und Landung, Tastenbelegung ohne Doppelte, Gamepad-Stick, Touch-Anordnung auf kleinen Bildschirmen, Aufzeichnung, acht Lektionen |
+| Steuerung | 20 Tests: eigener Rhythmus, kein Vorteil durch Hämmern, Stufen, Absprung und Landung, Tastenbelegung ohne Doppelte, Gamepad-Stick, Touch-Anordnung auf kleinen Bildschirmen, Aufzeichnung, neun Lektionen |
+| Stockeinsatz | 14 Tests: Takt, Hämmern, Reserve, Kurventechnik, Einrasten von „Beschleunigen“ und „Sprint“, Aufzeichnung, Übernahme alter Einstellungen, Lektionen |
 | Formate | 19 Tests: alle neun Formate bis zur Endwertung, Abstände, 30/20/10, kein fester Sieger |
 | Karriere, Saison, Speicher | 13 Tests |
 | Athleten | 9 Tests: Quelle und Erfolg bei jeder echten Person, belegte oder als Annahme markierte Geburtsjahre, eindeutige Namen, aktive im Feld, ehemalige nicht |
@@ -40,7 +41,7 @@ Das ist kein Ersatz für eine Abnahme am Gerät.
 ## Offen
 
 - **Bildrate:** auf keinem Gerät gemessen, auch nicht auf dem iPhone.
-- Spielen-Seite, Karriere-Übersicht, Ortsvorschau und alle acht Lektionen hat seit dem Grafik-Ausbau niemand als Ganzes angesehen.
+- Spielen-Seite, Karriere-Übersicht, Ortsvorschau und alle neun Lektionen hat seit dem Grafik-Ausbau niemand als Ganzes angesehen.
 - Ruka, Trondheim, Val di Fiemme und Lake Placid: Rennrunden nur stichprobenweise im Bild.
 
 - **Browsertests:** An Menüs und Steuerung angepasst und auf sichtbare Fenster umgestellt, seither nicht gelaufen. Der letzte vollständige Lauf (28 bestanden, 5 ausgelassen) gehört zur ersten Fassung und lief ohne Fenster.

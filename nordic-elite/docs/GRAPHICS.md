@@ -20,7 +20,7 @@ Regel 1 in `AGENTS.md` verbietet Bilder ohne sichtbares Fenster. Für diese Aufg
 | Tribüne, Turm | leere Rückwand, schwarze Videowand | Fassade mit Fenstern und Treppen, Holzturm, Gittermasten; Videowand mit Ergebnissen, auf Hoch und Ultra mit Livebild | `world/facades.ts`, `videoWall.ts`, `game/boards.ts` |
 | Anzüge | glänzen wie Latex, keine Falten | Falten aus einer Stoffberechnung, eigene Oberfläche für Sprung und Langlauf, Leibchen als Stoff | `athlete/materials.ts` |
 | Gesichter | glatt, Haare als Kappe, alle ähnlich | acht gemischte Kopfformen, Poren, Brauen, Bart, Haarsträhnen, Hände mit Fingern | `athlete/AthleteModel.ts` |
-| Schanze | braune Kästen, Stufen schweben | Kabinen auf Stützen, Holz, Beton und Glas, Masten halten Abstand zur Nachbarschanze | `world/HillModel.ts`, `structure.ts` |
+| Schanze | braune Kästen, Stufen schweben, alle Orte gleich gebaut | je Ort eigene Anlage nach Fotos: Anlaufturm, Richterturm, Stützen, Lift, Banden, Masten ([VENUES.md](VENUES.md)); Eisspur, Tisch mit Tragwerk, Fangnetze, Treppen, Trainertribüne, Ampel, Weitentafeln | `world/hill/`, `HillModel.ts`, `structure.ts` |
 | Schneestaub, Schneefall | Scheiben, kaum sichtbar | Staub mit Körnung, Flocken in drei Entfernungen | `world/particles.ts`, `weather.ts` |
 | Kamera | Schwenks ohne Tiefe | Schärfentiefe, Zieleinlauf in Zeitlupe, Siegerehrung mit Schnitten auf die drei Gesichter | `post.ts`, `game/showShots.ts` |
 
@@ -61,10 +61,10 @@ Der Build speichert Positionen in 16 Bit und packt die Modelle (`tools/packModel
 - `abs(position.y)` im Vertex-Shader ist auf einem Zylinder ohne Zwischenringe überall gleich 1. Der Betrag gehört in den Fragment-Shader. Der ferne Schneefall war deshalb unsichtbar.
 - Eigene Shader brauchen `tonemapping_fragment` und `colorspace_fragment`, sonst passen Farbe und Helligkeit nicht zur Szene.
 - Nachleuchten der Haut an der Schattengrenze muss sich nach der Stärke der Lampe richten. Mit festen Grenzwerten wurden Gesichter im Flutlicht rot.
-- Muster für ferne Wälder dürfen keine festen Höhenreihen haben, sonst erscheinen Höhenlinien. Jede Spalte ist jetzt versetzt.
+- Muster für ferne Wälder dürfen keine festen Höhenreihen haben, sonst erscheinen Höhenlinien. Die Spalten zu versetzen half nur vom Boden aus; vom Anlaufturm waren die Linien wieder da. Das Muster liegt jetzt in Winkeln um einen festen Punkt 140 m über der Anlage.
 - Die berechnete Geländehöhe weicht zwischen den Netzpunkten bis zu 0,3 m vom gezeichneten Schnee ab. Zuschauer, Pflanzen und Steine schwebten deshalb. Was im Schnee steht, fragt `ground` aus `world/terrain.ts` (`tests/ground.test.ts`).
 - Beim Vereinfachen von Figuren jedes Körperteil einzeln und in der Grundhaltung behandeln. In einer Pose, in der sich Hände und Jacke berühren, übernimmt der nächste Punkt die Bewegung des falschen Teils, und die Figur reißt beim Jubeln auf (`build_people.py`).
-- Ein Hang ohne eigene Prüfung auf Nachbarn bekam einen Flutlichtmast der Nachbarschanze in den Aufsprung.
+- Ein Hang ohne eigene Prüfung auf Nachbarn bekam einen Flutlichtmast der Nachbarschanze in den Aufsprung. Neben dem Tisch ist mehr Platz freizuhalten (15 m), sonst steht der Mast in der Trainertribüne (`onNeighbour` in `hill/lanes.ts`).
 
 ## Vergleich mit den Referenzbildern
 

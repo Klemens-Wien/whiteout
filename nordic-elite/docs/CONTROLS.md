@@ -224,5 +224,5 @@ Holding is never needed on Einfach. Colour is never the only cue: ring, text and
 | A recorded race gives the same time when re-run | met, `tests/controls.test.ts` |
 | Controls do not overlap or leave a 667 x 375 screen | layout arithmetic tested at button sizes 0.9 to 1.35 |
 | Stick and button at the same time, sliding between buttons, near misses, lock on and off | met in a browser with simulated touches, portrait, left-handed and landscape |
-| No display covers the athlete or another display | met on the four sizes above |
+| No display covers the athlete or another display | met on the four sizes above, on 852 x 393 (added to the home screen, landscape), on 1024 x 768 (tablet) and left-handed. Moments checked: start, beat, climb and tuck; ready, in-run, take-off, flight and landing |
 | It feels good under two real thumbs | **open**, needs a person with a phone |
