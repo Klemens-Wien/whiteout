@@ -12,12 +12,12 @@ export interface Settings {
   quality: 'auto' | 'low' | 'medium' | 'high' | 'ultra'; saver: boolean; shadows: boolean
   lefty: boolean; btnScale: number; btnAlpha: number; stick: 'float' | 'fixed'; sens: number; gestures: boolean; vibrate: boolean; layout: Record<string, [number, number]>
   camJump: JumpCam; camRace: RaceCam
-  master: number; music: number; sfx: number; crowd: number
+  master: number; music: number; sfx: number; crowd: number; speaker: boolean
   scheme: PushScheme; takeoff: 'release' | 'tap'; rhythm: number; carry: number; autoTuck: boolean; autoBrake: boolean; autoJump: boolean; autoLand: boolean; holdLanding: boolean
   keys: Partial<Bindings<string>>; pad: Partial<Bindings<number>>; padSens: number; padDead: number; lookSens: number; lag: number
   balance: number; corner: number; level: number; length: LengthId; tips: boolean; server: string; field: number
 }
-export const DEFAULTS: Settings = { quality: 'auto', saver: false, shadows: true, lefty: false, btnScale: 1, btnAlpha: 0.8, stick: 'float', sens: 1, gestures: true, vibrate: true, layout: {}, camJump: 'chase', camRace: 'chase', master: 0.9, music: 0.5, sfx: 0.9, crowd: 0.7, ...LEVELS.standard, keys: {}, pad: {}, padSens: 1, padDead: 0.12, lookSens: 1, lag: 0, level: 0, length: 'short', tips: true, server: '', field: 30 }
+export const DEFAULTS: Settings = { quality: 'auto', saver: false, shadows: true, lefty: false, btnScale: 1, btnAlpha: 0.8, stick: 'float', sens: 1, gestures: true, vibrate: true, layout: {}, camJump: 'chase', camRace: 'chase', master: 0.9, music: 0.5, sfx: 0.9, crowd: 0.7, speaker: true, ...LEVELS.standard, keys: {}, pad: {}, padSens: 1, padDead: 0.12, lookSens: 1, lag: 0, level: 0, length: 'short', tips: true, server: '', field: 30 }
 export interface LocalScore { board: string; value: number; name: string; date: string; tape: string; distance?: number }
 export interface Stats { jumps: number; metres: number; falls: number; telemarks: number; longest: number; longestHill: string; bestTotal: number; races: number; km: number; events: number; wins: number; podiums: number; perfect: number; overtakes: number; topSpeed: number }
 export const ZERO: Stats = { jumps: 0, metres: 0, falls: 0, telemarks: 0, longest: 0, longestHill: '', bestTotal: 0, races: 0, km: 0, events: 0, wins: 0, podiums: 0, perfect: 0, overtakes: 0, topSpeed: 0 }

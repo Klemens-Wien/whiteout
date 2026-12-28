@@ -5,7 +5,7 @@ import type { Competition, Standing, WaxId } from '../sim/competition.ts'
 import { waxFactor } from '../sim/competition.ts'
 import { fmtGap, fmtNum, fmtTime } from '../sim/trial.ts'
 import { useGame } from '../state/store.ts'
-import { Btn, Facts, Page, Profile, Rows, SNOW, Scroll, Seg, WEATHER, type RowData } from './kit.tsx'
+import { Btn, Facts, Flag, Page, Profile, Rows, SNOW, Scroll, Seg, WEATHER, type RowData } from './kit.tsx'
 
 const WAX: Record<WaxId, [string, string]> = { cold: ['Kaltwachs', 'unter −7°'], universal: ['Universal', '−9° bis −1°'], wet: ['Klister', 'ab −2°'] }
 export const nextLabel = (c: Competition) => (c.done ? 'Zur Siegerehrung' : `Weiter: ${c.current!.label}`)
@@ -17,7 +17,7 @@ export function EventScreen() {
 }
 function Brief({ c }: { c: Competition }) {
   const v = c.spec.venue, k = c.spec.cond, h = c.hill.spec, me = c.spec.entries.find((e) => e.isPlayer), rd = c.stages.find((q) => q.race)!.race!, bump = useGame((q) => q.bump), course = c.courseOf(rd), km = c.distanceOf(rd) / 1000, laps = rd.legs ? rd.legs[c.spec.length].length : rd.laps[c.spec.length]
-  return <Page title={c.spec.name} back={leave} foot={<><Btn ghost on={simulateStage}>Simulieren</Btn><span className="sp" /><Btn pri id="next" on={proceed}>{me ? c.current!.label : 'Zuschauen'}</Btn></>}>
+  return <Page half="l" title={c.spec.name} back={leave} right={<Flag n={v.nation} />} foot={<><Btn ghost on={simulateStage}>Simulieren</Btn><span className="sp" /><Btn pri id="next" on={proceed}>{me ? c.current!.label : 'Zuschauen'}</Btn></>}>
     <div className="cols">
       <section className="stack"><p>{v.name}, {v.place}. {c.def.blurb}</p>
         <Facts list={[['Wetter', WEATHER[k.weather]], ['Luft', `${k.tempC}°`.replace('-', '−')], [k.wind.mean >= 0 ? 'Aufwind' : 'Rückenwind', `${fmtNum(Math.abs(k.wind.mean))} m/s`], ['Schnee', SNOW[k.snow]]]} />
@@ -38,7 +38,7 @@ function rowsOf(c: Competition, list: Standing[], race: boolean): RowData[] {
     const j = c.jumps.filter((q) => q.entry.id === s.entry.id).at(-1), d = j && c.def.team === 1 ? `${fmtNum(j.score.distance)} m` : teamNames(s)
     const v = race ? (s.note ? s.note : raceFirst ? (s.rank === 1 ? fmtTime(s.raceTime) : fmtGap(s.gap)) : s.rank === 1 ? fmtTime(s.finish) : fmtGap(s.gap)) : fmtNum(s.points)
     const v2 = race ? (raceFirst ? undefined : `Sprung ${s.jumpRank}.`) : raceFirst && jumped ? (s.rank === 1 ? '' : `−${fmtNum(s.gap)}`) : s.rank === 1 || raceFirst ? '' : fmtGap(s.gap)
-    return { key: s.entry.id, pl: s.rank, nation: s.entry.nation, name: s.entry.name, sub: d, v, v2, me: s.entry.isPlayer, top: s.rank <= 3, cut: adv === s.rank, on: !race && j && c.def.team === 1 && !s.entry.isPlayer ? () => watch(j) : undefined }
+    return { key: s.entry.id, pl: s.rank, nation: s.entry.nation, name: s.entry.name, sub: d, v, v2, me: s.entry.isPlayer, top: s.rank <= 3, medal: c.done ? s.rank : undefined, cut: adv === s.rank, on: !race && j && c.def.team === 1 && !s.entry.isPlayer ? () => watch(j) : undefined }
   })
 }
 function Board({ c, race }: { c: Competition; race: boolean }) {

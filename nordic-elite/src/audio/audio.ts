@@ -43,6 +43,7 @@ function on(e: GameEvent, v = 0) {
     case 'beat': shot('beep', 0.5); break
     case 'gun': shot('gun', 0.9); voice('hurra', 0.7); break
     case 'pole': shot(three('pole'), 0.3, vary() * 0.9); break
+    case 'hasty': shot('tick', 0.3, 0.55); break
     case 'perfect': shot(three('pole'), 0.55, vary()); shot('tick', 0.12, 1 + Math.min(12, v) * 0.018); break
     case 'stroke': shot(three('stroke'), 0.26 + clamp(v / 40, 0, 0.2), vary()); break
     case 'split': shot('split', 0.35); break

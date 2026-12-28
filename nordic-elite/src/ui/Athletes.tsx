@@ -48,6 +48,7 @@ function AthleteList({ picking, select }: { picking: boolean; select: (a: Athlet
 interface OutfitView { outfit: Outfit; nation: string; bib: number; role: BibRole | 'none' | 'team' }
 
 function useAthleteModel(athlete: Athlete, view: OutfitView) {
+  const idle = useGame((s) => s.loading === null)
   useEffect(() => {
     let current = true
     void suitsReady([view.nation]).then(() => {
@@ -58,7 +59,7 @@ function useAthleteModel(athlete: Athlete, view: OutfitView) {
       director.show.figure(view.outfit === 'podium' ? { ...options, outfit: 'podium', bib: undefined } : options, athlete.id + JSON.stringify(view))
     })
     return () => { current = false }
-  }, [athlete, view])
+  }, [athlete, view, idle])
 }
 
 function AthleteDetail({ athlete, back, chosen }: { athlete: Athlete; back: () => void; chosen: () => void }) {

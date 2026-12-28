@@ -2,19 +2,20 @@ import { useEffect, useState } from 'react'
 import { FORMATS } from '../data/rules.ts'
 import { NATIONS, nationByCode } from '../data/nations.ts'
 import { firstNames } from '../data/roster.ts'
-import { venueById } from '../data/venues.ts'
 import { HELMETS, HELMET_NAMES, kitOf, look, startSession } from '../game/flow.ts'
 import { director } from '../game/director.ts'
 import { HAIR_COLORS, SKIN_TONES } from '../render/athlete/materials.ts'
 import { overall, type Skills } from '../sim/athlete.ts'
-import { AREAS, TIER_NAME, advanceWeek, age, backgroundEvents, bookEvent, cupOf, levelOf, levelSpan, myCupRank, newCareer, nextEvent, playable, shapeOf, simulateEvent, weekLabel, type AreaId, type Career, type NewAthlete } from '../sim/career.ts'
+import { AREAS, TIER_NAME, advanceWeek, backgroundEvents, bookEvent, cupOf, newCareer, nextEvent, playable, shapeOf, simulateEvent, weekLabel, type AreaId, type Career, type NewAthlete } from '../sim/career.ts'
 import { CUP_NAME, eventCompetition, tableOf } from '../sim/season.ts'
 import { fmtNum } from '../sim/trial.ts'
 import { game, useGame } from '../state/store.ts'
 import { Btn, Facts, Flag, Page, Rows, Scroll, Seg, SkillBars } from './kit.tsx'
+import { CareerHome, useCareerModel } from './CareerHome.tsx'
 import { nameIndex } from './Series.tsx'
 import { LENGTHS, startPractice } from './Setup.tsx'
 import { playerControl } from '../input/levels.ts'
+import { TurnArea } from './TurnArea.tsx'
 
 const CLUBS: Record<string, string[]> = { AUT: ['SC Hochkogel', 'WSV Tannenalm'], NOR: ['Fjellheim IL', 'Storskog SK'], GER: ['SV Tannbach', 'SC Rotfels'], FIN: ['Lumiseura', 'Kaamos HS'], SLO: ['SK Planjava', 'ND Jezero'], JPN: ['Kitanosawa Ski Club', 'Team Shirayuki'] }
 const clubsOf = (n: string) => CLUBS[n] ?? [`Ski Club ${nationByCode(n).name}`, `Nordic Team ${n}`]
@@ -51,8 +52,9 @@ export function careerComp(c: Career, id: string) {
 let gains: { k: string; g: Partial<Record<keyof Skills, number>> } | null = null
 export function CareerScreen() {
   const c = useGame((s) => s.save.career), tab = useGame((s) => s.tab) || 'home', go = useGame((s) => s.go), patch = useGame((s) => s.patch), [busy, setBusy] = useState('')
+  useCareerModel(c, tab === 'home')
   if (!c) return <Create />
-  const e = nextEvent(c), today = e && e.week === c.week, rank = myCupRank(c), lv = levelOf(c.xp), [l0, l1] = levelSpan(lv), table = tableOf(c.cups[cupOf(c.tier)] ?? {}), k = `${c.year}-${c.week}`
+  const e = nextEvent(c), today = e && e.week === c.week, table = tableOf(c.cups[cupOf(c.tier)] ?? {}), k = `${c.year}-${c.week}`
   /** Runs the week: the other cups first, then training. */
   const week = async (until?: number) => {
     let n = 0; do {
@@ -62,13 +64,8 @@ export function CareerScreen() {
   }
   const foot = busy ? <span className="grow">{busy}</span> : today ? <><Btn ghost on={() => { const comp = careerComp(c, e.id); comp.simulateAll(); patch(() => ({ career: bookEvent(c, e, comp) })); useGame.getState().say(`${e.name}: Platz ${comp.final.find((s) => s.entry.isPlayer)?.rank}`) }}>Simulieren</Btn><span className="sp" /><Btn pri id="next" on={() => void startSession(careerComp(c, e.id), { kind: 'career', event: e })}>Zum Wettbewerb</Btn></>
     : <><span className="grow small mute">{e ? `Nächster Start in ${e.week - c.week} ${e.week - c.week === 1 ? 'Woche' : 'Wochen'}` : 'Keine Starts mehr in dieser Saison'}</span>{e && e.week - c.week > 1 && <Btn ghost on={() => void week(e.week)}>Bis zum Start</Btn>}<Btn pri id="week" on={() => void week()}>Woche trainieren</Btn></>
-  return <Page title={`${c.athlete.first} ${c.athlete.last}`} right={<span className="row"><span className="mute small">Woche {c.week}</span><Flag n={c.athlete.nation} /></span>} tabs={{ v: tab, items: [['home', 'Übersicht'], ['training', 'Training'], ['cal', 'Kalender'], ['table', 'Wertung'], ['goals', 'Ziele'], ['hist', 'Laufbahn']], set: (t) => go('career', t) }} foot={foot}>
-    {tab === 'home' && <div className="cols"><section className="stack">
-      <Facts list={[['Klasse', TIER_NAME[c.tier]], ['Rang', rank ? `${rank}.` : '–'], ['Alter', age(c)], ['Level', lv]]} /><div className="goal" style={{ '--w': `${((c.xp - l0) / (l1 - l0)) * 100}%` } as never}><span className="mute small">Bis Level {lv + 1}</span><span className="small num">{l1 - c.xp} Punkte</span><i /></div>
-      <div className="stack" style={{ gap: 4 }}><h2>{e ? (today ? 'Heute' : 'Nächster Start') : 'Saisonende'}</h2>{e ? <p>{e.name}<br /><span className="mute small">{FORMATS[e.format].name}, {venueById(e.venue).hills[Math.min(e.hill, venueById(e.venue).hills.length - 1)]!.name}, {weekLabel(c.year, e.week)}</span></p> : <p className="mute">Trainiere bis Woche 26, dann beginnt die nächste Saison.</p>}</div>
-      <div className="stack" style={{ gap: 8 }}><Meter label="Form" v={c.form} good /><Meter label="Müdigkeit" v={c.fatigue} />{c.fatigue > 45 && <p className="small lead">Zu müde. Plane Regeneration ein, sonst sinkt die Form.</p>}</div></section>
-      <section className="stack"><h2>Letzte Ergebnisse</h2>{c.results.length ? <Rows list={c.results.slice(-5).reverse().map((r, i) => ({ key: `${r.event}${i}`, pl: r.rank, name: r.event, v: `${fmtNum(r.distance)} m`, v2: `Sprung ${r.jumpRank}.`, top: r.rank <= 3 }))} /> : <p className="mute">Noch kein Start. Die ersten Wochen gehören dem Training.</p>}
-        <h2>Meldungen</h2><ul className="stack small" style={{ gap: 6 }}>{c.news.slice(0, 5).map((n, i) => <li key={i}><span className="mute">Woche {n.week}: </span>{n.text}</li>)}</ul></section></div>}
+  return <Page half={tab === 'home' ? 'l' : undefined} behind={tab === 'home' ? <TurnArea label="Athlet drehen: ziehen oder Pfeiltasten" /> : undefined} title={`${c.athlete.first} ${c.athlete.last}`} right={<span className="row"><span className="mute small">Woche {c.week}</span><Flag n={c.athlete.nation} /></span>} tabs={{ v: tab, items: [['home', 'Übersicht'], ['training', 'Training'], ['cal', 'Kalender'], ['table', 'Wertung'], ['goals', 'Ziele'], ['hist', 'Laufbahn']], set: (t) => go('career', t) }} foot={foot}>
+    {tab === 'home' && <CareerHome career={c} />}
     {tab === 'training' && <div className="cols"><section className="stack"><p className="mute small">Drei Einheiten pro Woche. Belastung bringt Fortschritt und Müdigkeit, Regeneration macht beides nutzbar.</p>{[0, 1, 2].map((i) => <div className="field" key={i}><label htmlFor={`u${i}`}>{i + 1}. Einheit</label><select id={`u${i}`} value={c.plan[i]} onChange={(ev) => { const p = [...c.plan] as Career['plan']; p[i] = ev.target.value as AreaId; patch(() => ({ career: { ...c, plan: p } })) }}>{Object.entries(AREAS).map(([id, a]) => <option key={id} value={id}>{a.name}</option>)}</select><span className="mute small">{AREAS[c.plan[i]!].text}. Belastung {AREAS[c.plan[i]!].load > 0 ? `+${AREAS[c.plan[i]!].load}` : `−${-AREAS[c.plan[i]!].load}`}</span></div>)}
       <Btn on={() => startPractice(c.athlete, c.athlete.nation === 'AUT' ? 'adlerjoch' : 'oberwaldau', c.tier === 'world' ? 0 : 1, 'real', 0)}>Selbst springen{c.drill?.k === k ? ` (${Math.min(3, c.drill.n)}/3)` : ''}</Btn><p className="mute small">Drei eigene Trainingssprünge machen die Woche um 20 % wirksamer.</p></section>
       <section className="stack"><Meter label="Form" v={c.form} good /><Meter label="Müdigkeit" v={c.fatigue} /><SkillBars s={c.athlete.skills} gains={gains?.k === k ? gains.g : undefined} /><p className="mute small">Gesamt {overall(c.athlete.skills)}</p></section></div>}

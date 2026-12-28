@@ -23,7 +23,7 @@ export const preset = (p: Partial<typeof mem>) => { mem = { ...mem, ...p } }
 export function Quick() {
   const st = useGame((s) => s.save.settings), setting = useGame((s) => s.setting), quick = useGame((s) => s.save.quick), patch = useGame((s) => s.patch), [o, setO] = useState(mem), up = (p: Partial<typeof mem>) => { mem = { ...o, ...p }; setO(mem) }, v = venueById(o.venue), d = FORMATS[o.format]
   const start = () => void startQuick(o)
-  return <Page title="Schnelles Spiel" foot={<><span className="mute small grow">{d.blurb}</span><Btn pri id="start" on={start}>Zum Wettbewerb</Btn></>}>
+  return <Page title="Schneller Bewerb" foot={<><span className="mute small grow">{d.blurb}</span><Btn pri id="start" on={start}>Zum Wettbewerb</Btn></>}>
     <div className="cols"><section className="stack">
       <Seg label="Austragungsort" v={o.venue} set={(venue) => up({ venue, hill: 0 })} items={VENUES.map((q) => [q.id, q.place] as const)} />
       <Seg label="Schanze" v={o.hill} set={(hill) => up({ hill })} items={v.hills.map((h, i) => [i, `${h.name}, K${h.k}`] as const)} />

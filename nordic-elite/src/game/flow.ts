@@ -94,7 +94,7 @@ export function endRace() {
   c.recordRace(race); board('raceboard')
 }
 function ceremony(c: Competition) {
-  director.stop(); const top = c.final.slice(0, 3); director.show?.podium(top.map((s) => look(s.entry.athletes[0]!, 'xc', s.entry.bib, s.entry.role, c.def.team > 1))); emit('ceremony'); game().set({ screen: 'event' })
+  director.stop(); const top = c.final.slice(0, 3); director.show?.podium(top.map((s) => look(s.entry.athletes[0]!, 'xc', s.entry.bib, s.entry.role, c.def.team > 1)), top.map((s) => s.entry.nation)); emit('ceremony'); game().set({ screen: 'event' })
 }
 export const myResult = (c: Competition): Standing | undefined => c.final.find((s) => s.entry.isPlayer)
 export function finishSession() {

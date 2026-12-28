@@ -24,3 +24,9 @@ export async function playEvent(page: Page) {
   }
   throw new Error('event did not end')
 }
+const IN_MODES = ['Team und Sonderformate', 'Turniere', 'Training', 'Steuerung üben', 'Ranglisten']
+/** Main menu entries open directly, the others sit one level below "Spielen". */
+export async function openFromMenu(page: Page, name: string) {
+  if (IN_MODES.includes(name)) await page.locator('#play').click()
+  await page.getByRole('button', { name: new RegExp(`^${name}`) }).first().click()
+}

@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 const { chromium } = createRequire(import.meta.url)('@playwright/test')
 const [, , w, h, out, file, touch] = process.argv
-const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
+const b = await chromium.launch({ headless: false, channel: process.env.CHANNEL ?? 'chrome' })
 const ctx = await b.newContext({ viewport: { width: +w, height: +h }, hasTouch: !!touch, isMobile: !!touch, deviceScaleFactor: 1 }), page = await ctx.newPage()
 page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader|GL Driver/i.test(m.text())) console.log(m.type(), m.text().slice(0, 600)) })
 page.on('pageerror', (e) => console.log('pageerror', e.message.slice(0, 600), (e.stack ?? '').split('\n').slice(1, 4).join(' | ')))

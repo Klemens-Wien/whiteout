@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
-import { adv, boot, clean, jump, loaded, race } from './util.ts'
+import { adv, boot, clean, jump, loaded, openFromMenu, race } from './util.ts'
 
-const profile = async (page: Page, name: string) => { await page.getByRole('button', { name: 'Ranglisten' }).click(); await page.locator('.tabs button', { hasText: 'Online' }).click(); await page.locator('#nick').fill(name); await page.locator('#register').click(); await expect(page.getByRole('heading', { name: 'Weltrangliste' })).toBeVisible() }
+const profile = async (page: Page, name: string) => { await openFromMenu(page, 'Ranglisten'); await page.locator('.tabs button', { hasText: 'Online' }).click(); await page.locator('#nick').fill(name); await page.locator('#register').click(); await expect(page.getByRole('heading', { name: 'Weltrangliste' })).toBeVisible() }
 test('a jump reaches the world ranking and comes back as a code', async ({ page }, info) => {
   await boot(page); await profile(page, `Jump ${info.project.name.slice(-9)}`); await page.getByRole('button', { name: 'Hier springen' }).click(); await loaded(page); await jump(page); await adv(page, 0.5); await page.getByRole('button', { name: /Online/ }).click(); await expect(page.getByText(/Weltrangliste: Platz \d/)).toBeVisible()
-  await page.getByRole('button', { name: 'Beenden' }).click(); await page.getByRole('button', { name: 'Zurück' }).first().click(); await page.getByRole('button', { name: 'Ranglisten' }).click(); await page.locator('.tabs button', { hasText: 'Online' }).click(); await expect(page.locator('.rows').first()).toContainText('Jump'); await clean(page)
+  await page.getByRole('button', { name: 'Beenden' }).click(); await page.evaluate(() => (window.__ne.game() as never as { go: (s: string) => void }).go('home')); await openFromMenu(page, 'Ranglisten'); await page.locator('.tabs button', { hasText: 'Online' }).click(); await expect(page.locator('.rows').first()).toContainText('Jump'); await clean(page)
 })
 test('two players race live against each other', async ({ browser }, info) => {
   test.skip(info.project.name !== 'desktop'); test.setTimeout(120_000); const ctx = [await browser.newContext({ viewport: { width: 640, height: 360 } }), await browser.newContext({ viewport: { width: 640, height: 360 } })], [a, b] = (await Promise.all(ctx.map((c) => c.newPage()))) as [Page, Page]
