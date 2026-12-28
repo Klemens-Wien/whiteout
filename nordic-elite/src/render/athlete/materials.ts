@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { drawFlag, type FlagSpec } from '../../data/flags.ts'
-import { RIG, suitMask, type AthleteAssets } from './assets.ts'
+import { RIG, type AthleteAssets } from './assets.ts'
+import { suitMask } from './suits.ts'
 import type { Gender } from '../../sim/athlete.ts'
 
 export type Four = [base: string, b: string, c: string, d: string]

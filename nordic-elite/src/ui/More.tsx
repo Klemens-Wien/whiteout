@@ -1,34 +1,22 @@
-import { useEffect, useState } from 'react'
-import { NATIONS, nationByCode } from '../data/nations.ts'
+import { useState } from 'react'
+import { legends } from '../data/athletes/index.ts'
 import { VENUES } from '../data/venues.ts'
-import { director, autoQuality } from '../game/director.ts'
-import { look, startTrial } from '../game/flow.ts'
+import { autoQuality } from '../game/director.ts'
+import { startTrial } from '../game/flow.ts'
 import { online } from '../net/client.ts'
-import { overall, type Athlete, type Gender } from '../sim/athlete.ts'
-import { isJunior, tableOf } from '../sim/season.ts'
+import { overall } from '../sim/athlete.ts'
+import { tableOf } from '../sim/season.ts'
 import { decodeChallenge, encodeChallenge, fmtNum, fmtValue, parseBoard, weeklyBoards } from '../sim/trial.ts'
 import { exportSave, importSave, wipeSave } from '../state/save.ts'
 import { BOARDS, game, roster, useGame } from '../state/store.ts'
-import { Btn, Facts, Page, Range, Rows, Seg, SkillBars, Switch } from './kit.tsx'
+import { Btn, Facts, Page, Range, Rows, Seg, Switch } from './kit.tsx'
 import { Online } from './Online.tsx'
 import { WEEK } from './Setup.tsx'
 import { PadEditor, coarse } from './Touch.tsx'
 
-export function Athletes() {
-  const pick = useGame((s) => s.tab) === 'pick', quick = useGame((s) => s.save.quick), patch = useGame((s) => s.patch), career = useGame((s) => s.save.career), [g, setG] = useState<Gender | 'j'>(quick.gender), [n, setN] = useState(''), [sel, setSel] = useState<Athlete | null>(null), year = game().save.year
-  const list = [...(career ? [career.athlete] : []), ...roster()].filter((a) => (g === 'j' ? isJunior(a, year) && (!pick || a.gender === quick.gender) : a.gender === g && (!isJunior(a, year) || a.id === 'me')) && (!n || a.nation === n)).sort((a, b) => overall(b.skills) - overall(a.skills))
-  useEffect(() => { if (sel) { if (director.show) director.show.side = 0.42; director.show?.figure(look(sel, sel.id.length % 2 ? 'jump' : 'xc', 1), sel.id) } }, [sel])
-  if (sel) { const y = sel.id === 'me' ? career!.year : year; return <Page half="l" title={`${sel.first} ${sel.last}`} back={() => setSel(null)} foot={<><span className="sp" /><Btn pri id="choose" on={() => { patch(() => ({ quick: { athlete: sel.id, gender: sel.gender } })); game().say(`${sel.last} startet für dich.`); if (pick) history.length && game().go(lastSetup); else setSel(null) }}>Mit {sel.first} starten</Btn></>}>
-    <div className="stack"><Facts list={[['Nation', nationByCode(sel.nation).name], ['Alter', y - sel.birthYear], ['Stärke', overall(sel.skills)], ['Renntyp', { front: 'Frontläufer', pack: 'Taktiker', closer: 'Finisher', climber: 'Bergläufer' }[sel.style]]]} /><SkillBars s={sel.skills} /></div></Page> }
-  return <Page title={pick ? 'Athlet wählen' : 'Athleten'} back={() => game().go(pick ? lastSetup : 'home')}><div className="cols" style={{ marginBottom: 12 }}><Seg label="Klasse" v={g} set={setG} items={pick ? [[quick.gender, quick.gender === 'm' ? 'Männer' : 'Frauen'], ['j', 'Junioren']] : [['m', 'Männer'], ['w', 'Frauen'], ['j', 'Junioren']]} /><div className="field"><label htmlFor="nat">Nation</label><select id="nat" value={n} onChange={(e) => setN(e.target.value)}><option value="">Alle</option>{NATIONS.map((q) => <option key={q.code} value={q.code}>{q.name}</option>)}</select></div></div>
-    <Rows list={list.map((a, i) => ({ key: a.id, pl: i + 1, nation: a.nation, name: `${a.first} ${a.last}`, sub: a.id === 'me' ? 'deine Karriere' : undefined, v: overall(a.skills), me: a.id === quick.athlete, on: () => setSel(a) }))} /></Page>
-}
-let lastSetup: 'quick' | 'comps' | 'series' | 'training' = 'quick'
-export const rememberSetup = (s: string) => { if (s === 'quick' || s === 'comps' || s === 'series' || s === 'training') lastSetup = s }
-
 export function Ranks() {
   const tab = useGame((s) => s.tab) || 'mine', go = useGame((s) => s.go), scores = useGame((s) => s.save.scores), rec = useGame((s) => s.save.hillRecords), career = useGame((s) => s.save.career), series = useGame((s) => s.save.series), [b, setB] = useState(BOARDS[0]!.id), [code, setCode] = useState(''), [err, setErr] = useState('')
-  const bi = parseBoard(b), mine = scores.filter((s) => s.board === b).sort((x, y) => (bi.better === 'high' ? y.value - x.value : x.value - y.value)), ids = weeklyBoards(WEEK).map(parseBoard), world = tableOf(series?.points ?? {}), idx = new Map([...roster(), ...(career ? [career.athlete] : [])].map((a) => [a.id, a]))
+  const bi = parseBoard(b), mine = scores.filter((s) => s.board === b).sort((x, y) => (bi.better === 'high' ? y.value - x.value : x.value - y.value)), ids = weeklyBoards(WEEK).map(parseBoard), world = tableOf(series?.points ?? {}), idx = new Map([...roster(series ? !!series.realField : true), ...legends(), ...(career ? [career.athlete] : [])].map((a) => [a.id, a]))
   const accept = () => { try { const c = decodeChallenge(code); void startTrial(c.board, c) } catch (e) { setErr((e as Error).message.match(/[äöü ]/) ? (e as Error).message : 'Der Code ist unvollständig oder beschädigt.') } }
   const choose = <div className="field"><label htmlFor="board">Anlage</label><select id="board" value={b} onChange={(e) => setB(e.target.value)}><optgroup label="Wochenaufgabe">{ids.map((q) => <option key={q.id} value={q.id}>{q.name}</option>)}</optgroup>{VENUES.map((v) => <optgroup key={v.id} label={v.place}>{BOARDS.filter((q) => q.venue === v.id).map((q) => <option key={q.id} value={q.id}>{q.name}</option>)}</optgroup>)}</select></div>
   return <Page title="Ranglisten" tabs={{ v: tab, items: [['mine', 'Eigene Bestwerte'], ['duel', 'Herausforderung'], ['hills', 'Schanzenrekorde'], ['world', 'Weltrangliste'], ['online', 'Online']], set: (t) => go('ranks', t) }}>

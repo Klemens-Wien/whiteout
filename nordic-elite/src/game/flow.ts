@@ -1,6 +1,7 @@
 import { nationByCode } from '../data/nations.ts'
 import { venueById } from '../data/venues.ts'
 import type { AthleteOptions } from '../render/athlete/AthleteModel.ts'
+import { suitsReady } from '../render/athlete/suits.ts'
 import type { Part } from '../render/world/realgeo.ts'
 import type { Athlete } from '../sim/athlete.ts'
 import { bookEvent } from '../sim/career.ts'
@@ -32,6 +33,7 @@ function at(c: Competition, part: Part, go: () => void) {
 }
 const partOf = (c: Competition): Part => (c.current?.kind === 'race' ? 'race' : 'jump')
 export async function startSession(comp: Competition, ctx: SessionCtx) {
+  void suitsReady(comp.spec.entries.map((e) => e.nation))
   director.stop(); game().set({ session: { comp, ctx, phase: 'brief', row: null, order: 0 }, screen: 'event', paused: false })
   if (await director.venue(comp.spec.venue, comp.spec.cond, partOf(comp))) if (game().session?.phase === 'brief') director.show?.hillShot()
 }

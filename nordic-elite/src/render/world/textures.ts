@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { ASSET } from '../athlete/assets.ts'
+import { ASSET } from '../athlete/paths.ts'
 import { SITES, type HeightGrid } from '../../data/sites.ts'
 import type { HeightMap } from './geo.ts'
 import type { GroundMap, SiteMaps } from './realgeo.ts'

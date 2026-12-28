@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { loadGltf } from '../gltf.ts'
-import { ASSET } from '../athlete/assets.ts'
+import { ASSET } from '../athlete/paths.ts'
 import { makeRng } from '../../sim/rng.ts'
 import { smoothstep } from '../../sim/math.ts'
 import type { VenueGeo } from './geo.ts'

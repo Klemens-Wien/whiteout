@@ -8,6 +8,8 @@ import { leave, look } from '../game/flow.ts'
 import { myAthlete } from '../game/quick.ts'
 import { installInput, setPauseHandler } from '../input/input.ts'
 import { Stage } from '../render/Stage.ts'
+import { suitsReady } from '../render/athlete/suits.ts'
+import type { Athlete } from '../sim/athlete.ts'
 import { TIER_NAME, nextEvent } from '../sim/career.ts'
 import { roster, game, useGame, type Screen } from '../state/store.ts'
 import { startAudio } from '../audio/audio.ts'
@@ -15,7 +17,9 @@ import { CareerScreen, Create } from './Career.tsx'
 import { EventScreen } from './Event.tsx'
 import { JumpHudView, RaceHudView } from './Hud.tsx'
 import { Btn, Icon, IconBtn } from './kit.tsx'
-import { Athletes, Help, Ranks, SettingsScreen, StatsScreen, rememberSetup } from './More.tsx'
+import { Athletes } from './Athletes.tsx'
+import { Help, Ranks, SettingsScreen, StatsScreen } from './More.tsx'
+import { rememberSetup } from './setupReturn.ts'
 import { Room } from './Online.tsx'
 import { SeriesHub } from './Series.tsx'
 import { Comps, Quick, Training } from './Setup.tsx'
@@ -31,8 +35,18 @@ function Loop() {
   return null
 }
 /** Venue behind the menus: where the career continues, otherwise the home stadium. */
-async function menuVenue() { const c = game().save.career, e = c && nextEvent(c), v = e ? venueById(e.venue) : VENUES[0]!, k = rollConditions(v, 7); await director.venue(v, { ...k, weather: 'sun', hour: 14, tempC: Math.min(-3, k.tempC), wind: { mean: 0.6, gust: 0.5, cross: 0.4 } }, 'race', 'NORDIC ELITE'); hero() }
-function hero() { const a = myAthlete(), s = game().save; director.show!.side = 0.46; director.show?.hero(look(s.career?.athlete ?? a, 'xc', s.career?.bib ?? 1), look(roster().find((q) => q.gender !== (s.career?.athlete ?? a).gender)!, 'jump', 2), `${(s.career?.athlete ?? a).id}${s.career?.helmet}`) }
+async function menuVenue() { const c = game().save.career, e = c && nextEvent(c), v = e ? venueById(e.venue) : VENUES[0]!, k = rollConditions(v, 7); await director.venue(v, { ...k, weather: 'sun', hour: 14, tempC: Math.min(-3, k.tempC), wind: { mean: 0.6, gust: 0.5, cross: 0.4 } }, 'race', 'NORDIC ELITE'); await suitsReady(heroPair().map((a) => a.nation)); hero() }
+/** The own athlete in skiing gear and the best of the other class in jumping gear. */
+function heroPair(): [Athlete, Athlete] {
+  const own = game().save.career?.athlete ?? myAthlete()
+  return [own, roster().find((a) => a.gender !== own.gender)!]
+}
+function hero() {
+  if (game().screen !== 'home' || !director.show) return
+  const career = game().save.career, [own, other] = heroPair()
+  director.show.side = 0.46
+  director.show.hero(look(own, 'xc', career?.bib ?? 1), look(other, 'jump', 2), `${own.id}${career?.helmet}`)
+}
 
 const MENU: [Screen, string][] = [['quick', 'Schnelles Spiel'], ['comps', 'Wettbewerbe'], ['series', 'Weltcup'], ['training', 'Training'], ['athletes', 'Athleten'], ['ranks', 'Ranglisten'], ['stats', 'Statistiken'], ['settings', 'Einstellungen']]
 function Home() {

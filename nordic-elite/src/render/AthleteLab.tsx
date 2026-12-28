@@ -5,7 +5,7 @@ import { loadAthleteAssets } from './athlete/assets.ts'
 import * as P from './athlete/pose.ts'
 import { NATIONS } from '../data/nations.ts'
 import { bibStyle } from '../game/bibs.ts'
-import { suitsReady } from './athlete/assets.ts'
+import { suitsReady } from './athlete/suits.ts'
 
 /** Developer view: a contact sheet of poses. Open with ?lab=athlete&set=jump|xc|face|lod */
 export function AthleteLab() {

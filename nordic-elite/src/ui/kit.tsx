@@ -22,10 +22,10 @@ const Tabs = ({ v, items, set }: { v: string; items: [string, string][]; set: (v
   useEffect(() => { const n = nav.current, b = n?.querySelector<HTMLElement>('.on'); if (n && b) n.scrollLeft = b.offsetLeft - n.clientWidth / 2 + b.offsetWidth / 2 }, [v])
   return <nav className="tabs" ref={nav}>{items.map(([k, t]) => <button type="button" key={k} className={v === k ? 'on' : ''} aria-current={v === k} onClick={tap(() => set(k))}>{t}</button>)}</nav>
 }
-export function Page({ title, back, right, tabs, foot, children, half }: { title: string; back?: () => void; right?: ReactNode; tabs?: { v: string; items: [string, string][]; set: (v: string) => void }; foot?: ReactNode; children: ReactNode; half?: 'l' | 'r' }) {
+export function Page({ title, back, right, tabs, foot, children, half, behind }: { title: string; back?: () => void; right?: ReactNode; tabs?: { v: string; items: [string, string][]; set: (v: string) => void }; foot?: ReactNode; children: ReactNode; half?: 'l' | 'r'; behind?: ReactNode }) {
   const head = <header className="head"><IconBtn i="back" label="Zurück" on={back ?? (() => game().go('home'))} /><h1>{title}</h1>{right}</header>
   const nav = tabs && <Tabs {...tabs} />
-  if (half) return <main className={`page half ${half}`}><div style={{ background: 'linear-gradient(#14171bd0,#14171b00)' }} className="head">{head.props.children}</div><section className="panel">{nav}{children}</section>{foot ? <footer className="foot">{foot}</footer> : <span />}</main>
+  if (half) return <main className={`page half ${half}`}>{behind}<div style={{ background: 'linear-gradient(#14171bd0,#14171b00)' }} className="head">{head.props.children}</div><section className="panel">{nav}{children}</section>{foot ? <footer className="foot">{foot}</footer> : <span />}</main>
   return <main className="page"><div>{head}{nav}</div><div className="body"><div className="wrap">{children}</div></div>{foot ? <footer className="foot">{foot}</footer> : <span />}</main>
 }
 export interface RowData { key: string; pl: ReactNode; nation?: string; name: string; sub?: string; v: ReactNode; v2?: ReactNode; me?: boolean; top?: boolean; cut?: boolean; on?: () => void }

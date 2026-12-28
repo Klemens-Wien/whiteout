@@ -40,12 +40,13 @@ export function makeAthlete(r: Rng, id: string, nation: string, gender: Gender, 
   const style: RaceStyle = skills.sprint > skills.endurance + 5 ? 'closer' : r.pick(['front', 'pack', 'pack', 'climber', 'closer'] as RaceStyle[])
   return { id, first: f, last, nation, gender, birthYear, massKg: Math.round(gender === 'm' ? r.gauss(65, 3) : r.gauss(54, 3)), skills, potential: 0, style, look: { face: r.int(0, 4), skin: nation === 'JPN' ? 3 : r.int(0, 3), hair: r.int(0, 9), hairColor: nation === 'JPN' ? 4 : r.int(0, 6), build: r.next() * 0.8, height: gender === 'm' ? r.range(0.97, 1.05) : r.range(0.92, 1.0) } }
 }
-/** Each real athlete takes the place of the invented senior who is closest in strength, so the field keeps its size and balance. */
+const WORLD_CLASS = 80
+/** World-class athletes replace the strongest invented seniors, the others whoever is closest in strength. The field keeps its size. */
 function seatRealAthletes(invented: Athlete[], year: number): Athlete[] {
   const field = [...invented]
   const real = activeField().sort(strongFirst)
   for (const athlete of real) {
-    const strength = overall(athlete.skills)
+    const rating = overall(athlete.skills), strength = rating >= WORLD_CLASS ? 99 : rating
     let seat = -1
     field.forEach((other, i) => {
       if (other.gender !== athlete.gender || year - other.birthYear <= 20) return
