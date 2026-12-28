@@ -7,7 +7,7 @@
 | Simulation, Regeln, neun Formate | fertig und getestet |
 | Saison, Turniere, Karriere über mehrere Jahre | fertig und getestet |
 | Neun echte Orte, 14 Schanzen, neun Rennrunden | gebaut, Daten getestet |
-| 48 echte Athleten mit Quellen | fertig, Abgleich mit den vollständigen Quellseiten offen |
+| 56 echte Athleten mit Quellen | fertig, mit Wikipedia und Olympedia abgeglichen; FIS-Seiten nur als Suchauszug |
 | Anzüge für 15 Nationen, Leibchen | gebaut |
 | Steuerung für Touch, Tastatur, Gamepad; acht Lektionen | gebaut, Rechenmodell getestet |
 | Menüs | gebaut |

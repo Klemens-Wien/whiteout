@@ -54,7 +54,7 @@ Dazu sechs erfundene Orte für Continental Cup, Juniorencup und nationale Bewerb
 
 ## Athleten
 
-48 echte Athleten, 32 aktive und 16 ehemalige, mit Quellen. Die aktiven bilden den Kern des Weltcupfelds, die übrigen Startplätze füllen erfundene Athleten. Aussehen und Spielstärke sind auch bei echten Namen erfunden. Einzelheiten, Anzüge und Leibchen: [ATHLETES.md](ATHLETES.md).
+56 echte Athleten, 37 aktive und 19 ehemalige, mit Quellen. Die aktiven bilden den Kern des Weltcupfelds, die übrigen Startplätze füllen erfundene Athleten. Aussehen und Spielstärke sind auch bei echten Namen erfunden. Einzelheiten, Anzüge und Leibchen: [ATHLETES.md](ATHLETES.md).
 
 ## Online
 

@@ -24,7 +24,7 @@ Manche Browser schicken den Text der Durchsagen an einen Dienst des Herstellers,
 
 ## Echte Namen, erfundene Bilder
 
-- **Echt:** Namen, Nationen, Lebensdaten, Vereine und Erfolge der 48 gekennzeichneten Athleten, jeweils mit Quelle. Namen und Maße der neun Weltcuporte.
+- **Echt:** Namen, Nationen, Lebensdaten, Vereine und Erfolge der 56 gekennzeichneten Athleten, jeweils mit Quelle. Namen und Maße der neun Weltcuporte.
 - **Erfunden:** Aussehen aller Athleten, Spielstärken, alle Ergebnisse im Spiel, alle Werbepartner und ihre Logos, die Entwürfe der Anzüge, sechs weitere Orte.
 - Es wurden keine Fotos von Personen verwendet, auch die drei Referenzbilder nicht.
 - Offizielle Logos, Anzüge und Startnummern der FIS, der Verbände und der Sponsoren sind nicht nachgebildet. Übernommen ist nur die Bedeutung der Leibchen, zum Beispiel Gelb für die Führung.

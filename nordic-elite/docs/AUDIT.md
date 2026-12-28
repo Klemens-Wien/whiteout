@@ -9,7 +9,7 @@ Ausgangspunkt war die erste fertige Fassung (Commit `e644597`). Verglichen wurde
 | Rang | Bereich | Befund | Stand |
 |---|---|---|---|
 | 1 | Steuerung | Takt der Maschine musste getroffen werden, Tempostufen über Leiste, keine Belegung, kein Gamepad | neu gebaut: eigener Rhythmus, vier Sprungphasen, drei Stufen, Tasten- und Gamepad-Belegung, acht Lektionen ([CONTROLS.md](CONTROLS.md)) |
-| 2 | Athleten | ein Anzugschnitt für beide Disziplinen, nur erfundene Namen | 15 nationale Garnituren je Disziplin, 48 echte Athleten mit Quellen, drehbare Ansicht ([ATHLETES.md](ATHLETES.md)) |
+| 2 | Athleten | ein Anzugschnitt für beide Disziplinen, nur erfundene Namen | 15 nationale Garnituren je Disziplin, 56 echte Athleten mit Quellen, drehbare Ansicht ([ATHLETES.md](ATHLETES.md)) |
 | 3 | Orte | sechs erfundene Orte aus Zufallsgelände | neun echte Orte auf gemessenem Gelände, je zwei Szenen ([VENUES.md](VENUES.md)) |
 | 4 | Startnummern | eine Nummer, keine Sonderleibchen | Nummern je Teilnehmer, Leibchen für Führende, beste Springer, beste Läufer und Teams |
 | 5 | Menüs | Grau, Karriere als einzige große Fläche, keine Vorschau | Marineblau und Weiß, neues Hauptmenü, Orte mit 3D-Vorschau, Karriere-Übersicht |

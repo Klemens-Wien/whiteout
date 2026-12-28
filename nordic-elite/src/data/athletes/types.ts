@@ -42,4 +42,5 @@ export const OLYMPEDIA = 'https://www.olympedia.org/athletes/'
 export const FIS_NEWS = 'https://www.fis-ski.com/nordic-combined/news/'
 export const OLYMPICS_2026 = 'https://www.olympedia.org/editions/72/sports/NCB'
 export const TEAM_SPRINT_2026 = 'https://www.olympics.com/en/news/winter-olympics-2026-jens-luras-oftebro-claims-third-gold-of-games-in-nordic-combined-alongside-andreas-skoglund-in-men-s-team-sprint'
+export const SEASON_2425 = `${WIKI}2024%E2%80%9325_FIS_Nordic_Combined_World_Cup`
 export const SEASON_2526 = `${WIKI}2025%E2%80%9326_FIS_Nordic_Combined_World_Cup`

@@ -2,7 +2,7 @@
 
 Neun echte Orte, jeder mit eigenem Gelände, eigener Schanze und eigener Rennrunde. Dazu sechs erfundene Orte aus der ersten Fassung, im Spiel als erfunden gekennzeichnet. Stand der Recherche: Dezember 2026.
 
-Die Angaben zu den Schanzen stammen aus Suchauszügen der genannten Seiten. Die Seiten selbst waren aus der Entwicklungsumgebung nicht abrufbar. Ein Abgleich mit den amtlichen FIS-Zertifikaten steht noch aus.
+Am 28. Dezember 2026 wurden die Schanzen mit den vollständigen Wikipedia-Seiten und den dortigen Weltcupkalendern [2022/23](https://en.wikipedia.org/wiki/2022%E2%80%9323_FIS_Nordic_Combined_World_Cup), [2024/25](https://en.wikipedia.org/wiki/2024%E2%80%9325_FIS_Nordic_Combined_World_Cup) und [2025/26](https://en.wikipedia.org/wiki/2025%E2%80%9326_FIS_Nordic_Combined_World_Cup) verglichen. Angaben aus dem Skisprungschanzen-Archiv, von Berkutschi und von den Betreibern stammen weiter aus Suchauszügen, weil diese Seiten aus der Entwicklungsumgebung nicht abrufbar sind. Ein Abgleich mit den amtlichen FIS-Zertifikaten steht noch aus.
 
 ## Was echt ist und was nicht
 
@@ -29,14 +29,14 @@ Im Spiel steht dieselbe Trennung unter Orte, „Daten und Quellen“, mit den Ü
 |---|---|---|---|---|---|---|
 | Ruka | Rukatunturi | 120 / 142 | 100,5 m, 35° | 6,75 m, 11,3°, 3,5 m | 36,9° | [Archiv](https://skisprungschanzen.com/EN/Ski+Jumps/FIN-Finland/OL-Oulu/Ruka/0250), [Wikipedia](https://en.wikipedia.org/wiki/Rukatunturi_ski_jumping_hill) |
 | Trondheim | Granåsen groß | 124 / 138 | 100,6 m, 35° | 6,9 m, 11,5°, 3 m | 33,78° | [Archiv](https://skisprungschanzen.com/en_h_590), [Wikipedia](https://en.wikipedia.org/wiki/Gran%C3%A5sen) |
-| Trondheim | Granåsen normal | 93 / 105 | 95 m, 35° | 6,5 m, 11°, 2,2 m | 33,94° | wie oben |
+| Trondheim | Granåsen normal | 93 / 102 | 95 m, 35° | 6,5 m, 11°, 2,2 m | 33,94° | wie oben, Hillsize aus dem [Weltcup 2025/26](https://en.wikipedia.org/wiki/2025%E2%80%9326_FIS_Nordic_Combined_World_Cup) |
 | Lillehammer | Lysgårdsbakken groß | 123 / 140 | 101,16 m, 34° | 6,1 m, 11,1°, 3,35 m | 34,5° | [Archiv](https://skisprungschanzen.com/EN/Ski+Jumps/NOR-Norway/34-Innlandet/Lillehammer/0587-Lysg%C3%A5rd), [Wikipedia](https://en.wikipedia.org/wiki/Lysg%C3%A5rdsbakken) |
-| Lillehammer | Lysgårdsbakken klein | 90 / 98 | – | – | – | wie oben |
+| Lillehammer | Lysgårdsbakken klein | 90 / 98 | 82 m | –, 11,2°, – | 34,5° | wie oben |
 | Ramsau | Ramsau HS98 | 90 / 98 | rund 87 m | –, 11°, – | – | [Archiv](https://skisprungschanzen.com/EN/Ski+Jumps/AUT-Austria/ST-Styria/Ramsau/0061-Mattensprunganlage), [Schladming-Dachstein](https://www.schladming-dachstein.at/en/Ski-Jumping-Hill-in-Ramsau-am-Dachstein_az_342345), [Wikipedia](https://en.wikipedia.org/wiki/W90-Mattensprunganlage) |
 | Seefeld | Toni-Seelos | 99 / 109 | 91,36 m, 34° | 6,42 m, –, 2,47 m | – | [Seefeld](https://www.seefeld.com/en/services/toni-seelos-schanze-hs-109.html), [Arena365](https://www.seefeld.com/arena365/en/ski-jumps.html) |
 | Val di Fiemme | Dal Ben groß | 128 / 141 | – | – | – | [Provinz Trient](https://www.ufficiostampa.provincia.tn.it/content/view/full/294125), [Archiv](https://skisprungschanzen.com/en_h_605), [Fiemme](https://www.fiemmeworldcup.com/en/Winter-Olympic-Games-2026/Ski-jumping-stadium) |
 | Val di Fiemme | Dal Ben klein | 98 / 107 | – | – | – | wie oben |
-| Oberstdorf | Schattenberg groß | 120 / 137 | 99 m, 35,5° | 6,5 m, –, – | rund 35,5° | [Archiv](https://skisprungschanzen.com/en_h_1), [Wikipedia](https://en.wikipedia.org/wiki/ORLEN_Arena_Oberstdorf) |
+| Oberstdorf | Schattenberg groß | 120 / 137 | 99 m, 35,5° | 6,5 m, 11°, – | 35,5° | [Archiv](https://skisprungschanzen.com/en_h_1), [Wikipedia](https://en.wikipedia.org/wiki/ORLEN_Arena_Oberstdorf) |
 | Oberstdorf | Schattenberg klein | 95 / 106 | 95,5 m, 35° | –, 11°, 2,2 m | 35° | wie oben |
 | Schonach | Langenwald | 90 / 100 | – | – | – | [Archiv](https://skisprungschanzen.com/en_h_598), [Wikipedia](https://en.wikipedia.org/wiki/Langenwaldschanze) |
 | Lake Placid | Intervale groß | 115 / 128 | 98,07 m, 35,1° | 6,89 m, 11°, 3,08 m | 34,1° | [Wikipedia](https://en.wikipedia.org/wiki/Lake_Placid_Olympic_Ski_Jumping_Complex), [Berkutschi](https://berkutschi.com/jp/front/hills/mackenzie-intervale-ski-jumping-complex) |
@@ -46,7 +46,8 @@ Widersprüche in den Quellen:
 
 - **Val di Fiemme:** HS141 und HS107 stehen neben HS143 und HS109. Im Spiel gelten 141 und 107, die anderen Werte werden angezeigt.
 - **Schonach:** Das Archiv nennt K90/HS100 nach dem Zertifikat 2020/21, Wikipedia noch K95/HS106. Im Spiel gilt der jüngere Wert.
-- **Lillehammer:** Die Maße stammen aus dem Jahr 2006.
+- **Trondheim, Normalschanze:** Das Archivblatt nennt HS105, der Weltcupkalender 2025/26 HS102. Im Spiel gilt der jüngere Wert.
+- **Lillehammer, Großschanze:** Wikipedia und der Weltcupkalender 2022/23 nennen HS140, der Kalender 2024/25 HS138. Im Spiel gilt 140. Die übrigen Maße stammen aus dem Jahr 2006.
 
 ## Rennrunden
 

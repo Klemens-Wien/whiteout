@@ -2,6 +2,7 @@
  * Derives wind and gate compensation from the physics, so compensation is neutral by construction.
  *   npm run balance            hill classes of src/data/hills.ts
  *   npm run balance real       hills of the real venues, as a record for src/data/realvenues.ts
+ *   npm run balance real ruka  one venue only
  */
 import { HILLS } from '../src/data/hills.ts'
 import { REAL_VENUES } from '../src/data/realvenues.ts'
@@ -10,7 +11,7 @@ import { flatSkills, juryGate, referenceDistance } from '../src/sim/jury.ts'
 import type { Conditions } from '../src/sim/wind.ts'
 
 const real = process.argv[2] === 'real', list: { spec: HillSpec; tag: string; alt: number }[] = real ? REAL_VENUES.flatMap((v) => v.hills.map((spec, i) => ({ spec, tag: `${v.id}:${i}`, alt: v.altitude }))) : Object.values(HILLS).map((spec) => ({ spec, tag: spec.id, alt: 900 }))
-for (const { spec, tag, alt } of list) {
+for (const { spec, tag, alt } of list.filter((h) => h.tag.startsWith(process.argv[3] ?? ''))) {
   const c: Conditions = { weather: 'cloud', tempC: -4, altitude: alt, wind: { mean: 0, gust: 0, cross: 0 }, snow: 'packed', hour: 13 }, hill = buildHill(spec), row: string[] = [], sum = [0, 0, 0]
   for (const top of real ? [65, 85, 95] : [45, 65, 85, 95]) {
     const g = juryGate(hill, c, top), sk = flatSkills(top), d = (w: number, dg = 0) => referenceDistance(hill, c, g + dg, sk, w)

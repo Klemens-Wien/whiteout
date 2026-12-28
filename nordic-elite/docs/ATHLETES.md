@@ -14,8 +14,10 @@ nation.
 ## What is a fact and what is not
 
 - Name, nation, status, birth date, club, results and achievements of real athletes come from the sources stored in the
-  `sources` field of each record. They were read as search excerpts in December 2026. The pages themselves could not be
-  opened from the build environment, so a check against the full pages is still open.
+  `sources` field of each record. On 28 December 2026 every record was compared with the full pages of Wikipedia (English)
+  and Olympedia. Pages of the FIS, olympics.com, teamusa.com, salzburg24.at and other news sites could not be opened from
+  the build environment. Facts that rest on those alone were read as search excerpts: the state of the 2026/27 season, the
+  Summer Grand Prix wins of Ema Volavšek and the end of Tim Hug's career.
 - A missing value is shown as "nicht belegt". When no source states a birth date, `assumedBirthYear` lets the career
   mode age the athlete. It is never displayed.
 - **Appearance is invented.** Face, hair, skin tone and build follow from a hash of the id. No photographs were used.
@@ -26,9 +28,26 @@ nation.
 
 - No active athlete with a verifiable source was found for Sweden and Switzerland. Both nations have one or more former
   athletes and otherwise invented starters.
-- Birth dates are missing for Einar Lurås Oftebro, Samuel Costa, Niklas Malacinski, Gašper Brecl, Minja Korhonen,
-  Johannes Rydzek, Kenji Ogiwara, Akito Watabe, Tim Hug and Bill Demong.
-- Sources disagree on the number of World Cup wins of Johannes Rydzek (17 or 18). The record says so.
+- Birth dates are missing for Minja Korhonen and Katharina Gruber. Neither has a page in the sources that could be opened.
+- Laurent Muhlethaler is on Wikipedia's list of retirements for 2025/26. A statement of their own was not found.
+- Johannes Lamparter has 23 World Cup wins by the season pages 2024/25 and 2025/26, 13 by the box on their own page. The
+  game uses 23, because both season pages agree.
+
+### Errors found by reading the full pages
+
+| Record | Error | Now |
+|---|---|---|
+| Samuel Costa, Alessandro Pittin, Laurent Muhlethaler | listed as active | former, no longer in the World Cup field |
+| Kacper Jarząbek | the source link led to Miłosz Krzempek | own Olympedia page |
+| Franz-Josef Rehrl | figures of February 2024 dated December 2026 | correct date |
+| Julian Schmid, Johannes Rydzek | team gold of the 2025 championships missing | added |
+| Ida Marie Hagen, Vinzenz Geiger | win totals out of date (26, "at least 16") | 32 and 19 |
+| Gašper Brecl | assumed birth year 2001 | 18 November 1999 |
+
+Eight active athletes were added to close gaps: Marco Heinis, Maël Tyrode, Aaron Kostner, Sora Yachi, Wille Karhumaa,
+Katharina Gruber, Marte Leinan Lund and Jenny Nowak. The game now has 56 real athletes: 25 active men, 12 active women, 18 former
+men and one former woman.
+
 - Names and results of real people are used for information. Whether a commercial release needs consent has to be settled
   with the athletes, their federations and the FIS before such a release.
 
