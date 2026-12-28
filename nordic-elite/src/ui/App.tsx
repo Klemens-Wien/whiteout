@@ -5,6 +5,7 @@ import { FORMATS } from '../data/rules.ts'
 import { VENUES, rollConditions, venueById } from '../data/venues.ts'
 import { director, pickQuality } from '../game/director.ts'
 import { leave, look } from '../game/flow.ts'
+import { myAthlete } from '../game/quick.ts'
 import { installInput, setPauseHandler } from '../input/input.ts'
 import { Stage } from '../render/Stage.ts'
 import { TIER_NAME, nextEvent } from '../sim/career.ts'
@@ -17,7 +18,7 @@ import { Btn, Icon, IconBtn } from './kit.tsx'
 import { Athletes, Help, Ranks, SettingsScreen, StatsScreen, rememberSetup } from './More.tsx'
 import { Room } from './Online.tsx'
 import { SeriesHub } from './Series.tsx'
-import { Comps, Quick, Training, myAthlete } from './Setup.tsx'
+import { Comps, Quick, Training } from './Setup.tsx'
 
 function Loop() {
   const gl = useThree((s) => s.gl), camera = useThree((s) => s.camera) as THREE.PerspectiveCamera, size = useThree((s) => s.size), setDpr = useThree((s) => s.setDpr), stage = useMemo(() => new Stage(gl, camera), [gl, camera])

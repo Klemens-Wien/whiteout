@@ -122,7 +122,7 @@ export class CourseModel extends THREE.Group {
     // kilometre boards
     if (!ci) { const vals = ['0,5', '1,0', '1,5', '2,0'], t = numberTexture(vals, '#0d2a55', '#ffffff'), m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, side: THREE.DoubleSide }), g = numberBoards(vals.map((_, k) => { const s = (k + 1) * 500, p = at(s, w + 1.6), h = c.pos(s, 0).heading; B.beam([p[0], p[1] - 0.4, p[2]], [p[0], p[1] + 1.5, p[2]], 0.06, 0.06, '#dfe4e8'); return { i: k, p: [p[0], p[1] + 1.1, p[2]] as V3, yaw: h + Math.PI, w: 1.2, h: 0.9 } })); this.add(new THREE.Mesh(g, m)); this.own.push(t, m, g) }
     // spectators where the race is decided: climbs, bends, stadium entry
-    for (let s = 0; s < c.length; s += 0.9) { const k = near(s), g = c.grade[k]!, hot = this.inStadium(c, s) ? 0 : (g > 0.06 ? 0.42 : 0.03) + (Math.abs(c.curv[k]!) > 0.02 ? 0.16 : 0) + (s > c.length - 260 || s < 240 ? 0.24 : 0); for (const d of [-1, 1]) if (rng.next() < hot * (Math.sin(s * 0.021 + d * 1.3) * 0.5 + 0.62)) { const p = at(s, out(d * (w + 2.9 + rng.next() * 2.4))); if (tooClose(s, p)) continue; this.seats.push({ p: [p[0], gy(p[0], p[2]) - 0.02, p[2]], yaw: 0, s: 1 }) } }
+    for (let s = 0; s < c.length; s += 0.9) { const k = near(s), g = c.grade[k]!, hot = this.inStadium(c, s) ? 0 : (g > 0.06 ? 0.42 : 0.03) + (Math.abs(c.curv[k]!) > 0.02 ? 0.16 : 0) + (s > c.length - 260 || s < 240 ? 0.24 : 0); for (const d of [-1, 1]) if (rng.next() < hot * (Math.sin(s * 0.021 + d * 1.3) * 0.5 + 0.62)) { const p = at(s, out(d * (w + 3.7 + rng.next() * 2.4))); if (tooClose(s, p)) continue; this.seats.push({ p: [p[0], gy(p[0], p[2]) - 0.02, p[2]], yaw: 0, s: 1 }) } }
   }
   dispose() { for (const o of this.own) o.dispose(); this.wall.dispose() }
 }

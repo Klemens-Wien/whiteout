@@ -22,7 +22,7 @@ export function buildHouses(geo: VenueGeo): THREE.Mesh | null {
     } else { const y = top + t; quad(w(-L - o, y, -D - o), w(L + o, y, -D - o), w(L + o, y, D + o), w(-L - o, y, D + o), snow, null, 0); for (const [a, q] of [[[-L, -D], [L, -D]], [[L, -D], [L, D]], [[L, D], [-L, D]], [[-L, D], [-L, -D]]] as const) { const k = 1 + o / Math.max(L, D); quad(w(a[0] * k, top - 0.1, a[1] * k), w(q[0] * k, top - 0.1, q[1] * k), w(q[0] * k, y, q[1] * k), w(a[0] * k, y, a[1] * k), snow, null, 0) } }
   })
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('wall', new THREE.Float32BufferAttribute(U, 3)); g.computeVertexNormals()
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide })
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide, shadowSide: THREE.BackSide })
   m.onBeforeCompile = (s) => {
     s.uniforms.uGlow = buildGlow
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 wall; varying vec3 vWall;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = wall;')

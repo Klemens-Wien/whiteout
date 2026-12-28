@@ -10,4 +10,4 @@ const LABS: Record<string, React.LazyExoticComponent<() => React.ReactNode>> = {
 }
 const Lab = LABS[new URLSearchParams(location.search).get('lab') ?? '']
 createRoot(document.getElementById('root')!).render(Lab ? <Suspense><Lab /></Suspense> : <App />)
-if (new URLSearchParams(location.search).has('test')) void Promise.all([import('./game/director.ts'), import('./state/store.ts'), import('./game/flow.ts'), import('./input/input.ts')]).then(([d, g, f, i]) => { (window as unknown as { __ne: unknown }).__ne = { director: d.director, game: g.game, flow: f, input: i } })
+if (new URLSearchParams(location.search).has('test')) void Promise.all([import('./game/director.ts'), import('./state/store.ts'), import('./game/flow.ts'), import('./input/input.ts'), import('./game/quick.ts')]).then(([d, g, f, i, q]) => { (window as unknown as { __ne: unknown }).__ne = { director: d.director, game: g.game, flow: f, input: i, quick: q.startQuick } })

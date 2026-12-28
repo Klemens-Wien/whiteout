@@ -1,37 +1,27 @@
 import { useMemo, useState } from 'react'
 import { FORMATS, type FormatId, type LengthId } from '../data/rules.ts'
 import { VENUES, rollConditions, venueById } from '../data/venues.ts'
-import { practice, startSession, startTrial } from '../game/flow.ts'
-import { overall, type Athlete, type Gender } from '../sim/athlete.ts'
+import { practice, startTrial } from '../game/flow.ts'
+import { myAthlete, startQuick } from '../game/quick.ts'
+import { type Athlete, type Gender } from '../sim/athlete.ts'
 import { Competition, individualEntries } from '../sim/competition.ts'
 import { hashSeed } from '../sim/rng.ts'
-import { eventCompetition, fieldFor, isJunior, makeSeries, type CupId, type SeasonEvent } from '../sim/season.ts'
+import { fieldFor, makeSeries, type CupId } from '../sim/season.ts'
 import { fmtValue, parseBoard, weekId, weeklyBoards } from '../sim/trial.ts'
 import type { Conditions } from '../sim/wind.ts'
-import { BOARDS, game, roster, useGame } from '../state/store.ts'
+import { BOARDS, game, useGame } from '../state/store.ts'
 import { Btn, Flag, Page, Rows, Seg, WEATHER } from './kit.tsx'
 
 const F = Object.values(FORMATS)
 export const LENGTHS: [LengthId, string][] = [['short', 'Kurz'], ['half', 'Halb'], ['full', 'Original']]
 export const LEVELS: [number, string][] = [[-14, 'Leicht'], [-6, 'Mittel'], [0, 'Elite'], [4, 'Hart']]
-/** Athlete the player starts with outside the career. */
-export function myAthlete(gender?: Gender): Athlete {
-  const s = game().save, all = roster(), g = gender ?? s.quick.gender; if (s.quick.athlete === 'me' && s.career && s.career.athlete.gender === g) return s.career.athlete
-  return all.find((a) => a.id === s.quick.athlete && a.gender === g) ?? all.filter((a) => a.gender === g && a.nation === (s.profile.nation || 'AUT')).sort((a, b) => overall(b.skills) - overall(a.skills))[0] ?? all.find((a) => a.gender === g)!
-}
 export const AthletePick = ({ g }: { g: Gender }) => { useGame((s) => s.save.quick); const a = myAthlete(g); return <div className="field"><span className="lab">Athlet</span><button type="button" className="slab" onClick={() => game().go('athletes', 'pick')}><span><b>{a.first} {a.last}</b><small>Sprung {Math.round((a.skills.jumpPower + a.skills.jumpTech + a.skills.flight + a.skills.landing) / 4)}, Langlauf {Math.round((a.skills.xcSpeed + a.skills.endurance + a.skills.sprint + a.skills.xcTech) / 4)}</small></span><Flag n={a.nation} /></button></div> }
-let mem = { venue: 'adlerjoch', hill: 0, format: 'gundersen' as FormatId, weather: 'auto' as 'auto' | Conditions['weather'], cup: 'world' as CupId }
+let mem = { venue: 'ruka', hill: 0, format: 'gundersen' as FormatId, weather: 'auto' as 'auto' | Conditions['weather'], cup: 'world' as CupId }
 export const preset = (p: Partial<typeof mem>) => { mem = { ...mem, ...p } }
 
 export function Quick() {
   const st = useGame((s) => s.save.settings), setting = useGame((s) => s.setting), quick = useGame((s) => s.save.quick), patch = useGame((s) => s.patch), [o, setO] = useState(mem), up = (p: Partial<typeof mem>) => { mem = { ...o, ...p }; setO(mem) }, v = venueById(o.venue), d = FORMATS[o.format]
-  const start = () => {
-    const seed = hashSeed(Date.now(), o.venue, o.format), a = myAthlete(quick.gender), year = game().save.year, e: SeasonEvent = { id: 'quick', week: 1, cup: o.cup, venue: o.venue, hill: o.hill, format: o.format, seed, name: `${d.name} ${v.place}` }
-    let player: Athlete | undefined = a; if (o.cup === 'junior' && !isJunior(a, year)) player = roster().filter((q) => q.gender === a.gender && isJunior(q, year)).sort((x, y) => Number(y.nation === a.nation) - Number(x.nation === a.nation) || overall(y.skills) - overall(x.skills))[0]
-    const c = eventCompetition(e, { year, roster: roster(), gender: quick.gender, player, length: st.length, assist: { balance: st.balance, corner: st.corner }, size: st.field, level: st.level })
-    if (o.weather !== 'auto') { const k = rollConditions(v, seed); const w = o.weather, spec = { ...c.spec, cond: { ...k, weather: w, hour: w === 'night' ? 19 : 12, snow: w === 'snow' ? 'fresh' as const : k.snow === 'fresh' ? 'packed' as const : k.snow } }; void startSession(new Competition(spec), { kind: 'quick' }); return }
-    void startSession(c, { kind: 'quick' })
-  }
+  const start = () => void startQuick(o)
   return <Page title="Schnelles Spiel" foot={<><span className="mute small grow">{d.blurb}</span><Btn pri id="start" on={start}>Zum Wettbewerb</Btn></>}>
     <div className="cols"><section className="stack">
       <Seg label="Austragungsort" v={o.venue} set={(venue) => up({ venue, hill: 0 })} items={VENUES.map((q) => [q.id, q.place] as const)} />
