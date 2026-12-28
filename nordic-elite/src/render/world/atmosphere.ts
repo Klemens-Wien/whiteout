@@ -28,7 +28,7 @@ const C = (hex: string, gain = 1) => new THREE.Color(hex).multiplyScalar(gain)
 /** low = 1 when the sun stands just above the ridge: colours warm up, contrast grows, mist lies in the valleys. */
 function clearDay(low: number): Mood {
   return {
-    sunColor: mixC('#fff1de', '#ffc48a', low), sunIntensity: lerp(8.6, 7.4, low), zenith: mixC('#22569f', '#2f5f9e', low), horizon: mixC('#a9c8e6', '#c9cfd8', low), glow: mixC('#5c513c', '#b0703a', low),
+    sunColor: mixC('#fff1de', '#ffd0a0', low), sunIntensity: lerp(8.6, 7.4, low), zenith: mixC('#22569f', '#2f5f9e', low), horizon: mixC('#a9c8e6', '#c9cfd8', low), glow: mixC('#5c513c', '#b0703a', low),
     ground: mixC('#aab8c9', '#a3adbd', low), haze: 0.00009, fog: lerp(0.00012, 0.00024, low), fogBase: 0, fogFall: 0.011, mist: lerp(0.4, 1, low),
     env: lerp(0.72, 0.66, low), exposure: lerp(0.78, 0.9, low), night: 0, snowfall: 0, flood: false, lamps: 0.12, sunlight: 1,
     sky: { cover: lerp(0.3, 0.36, low), density: 1.9, base: 1.7, thick: 1.0, scale: 1.15, cirrus: 0.75, disc: 40, sun: mixC('#fff4e6', '#ffc995', low), top: C('#8fb0d8', 0.8), bottom: mixC('#7f93b0', '#6f7c98', low), belt: mixC('#000000', '#3a2430', low) },
@@ -46,15 +46,15 @@ const overcast = (cover: number, light: number): SkyLook => ({ cover, density: 3
 const COVERED: Record<Exclude<Weather, 'sun' | 'dusk'>, () => Mood> = {
   cloud: () => ({
     sunColor: C('#eaf0f7'), sunIntensity: 1.9, zenith: C('#6f8093'), horizon: C('#b2bfcc'), glow: C('#1c1a16'), ground: C('#97a3b1'), haze: 0.00016, fog: 0.0005, fogBase: 0, fogFall: 0.011, mist: 0.8,
-    env: 1.35, exposure: 1.08, night: 0, snowfall: 0, flood: false, lamps: 0.7, sunlight: 0.12, sky: overcast(0.62, 1.1),
+    env: 1.35, exposure: 1.24, night: 0, snowfall: 0, flood: false, lamps: 0.7, sunlight: 0.12, sky: overcast(0.62, 1.1),
   }),
   flurry: () => ({
     sunColor: C('#fff0de'), sunIntensity: 3.4, zenith: C('#5f7793'), horizon: C('#b9c5d2'), glow: C('#40372a'), ground: C('#9ba7b5'), haze: 0.0004, fog: 0.0007, fogBase: 0, fogFall: 0.011, mist: 0.9,
     env: 1.05, exposure: 0.9, night: 0, snowfall: 0.45, flood: true, lamps: 1.2, sunlight: 0.35, sky: { ...overcast(0.5, 1.25), cirrus: 0.3 },
   }),
   snow: () => ({
-    sunColor: C('#e6ecf3'), sunIntensity: 1.1, zenith: C('#8593a2'), horizon: C('#b3bdc8'), glow: C('#0c0c0b'), ground: C('#98a2ae'), haze: 0.0013, fog: 0.0012, fogBase: 0, fogFall: 0.008, mist: 0.5,
-    env: 1.45, exposure: 1.12, night: 0, snowfall: 1, flood: true, lamps: 2, sunlight: 0.05, sky: overcast(0.8, 0.8),
+    sunColor: C('#ecf0f4'), sunIntensity: 1.5, zenith: C('#8f99a4'), horizon: C('#bfc7cf'), glow: C('#0c0c0b'), ground: C('#a4acb5'), haze: 0.0013, fog: 0.0012, fogBase: 0, fogFall: 0.008, mist: 0.5,
+    env: 1.5, exposure: 1.8, night: 0, snowfall: 1, flood: true, lamps: 2, sunlight: 0.05, sky: overcast(0.8, 0.8),
   }),
   fog: () => ({
     sunColor: C('#eef0f2'), sunIntensity: 1.5, zenith: C('#98a5b2'), horizon: C('#bcc6d0'), glow: C('#2a251d'), ground: C('#a0a9b3'), haze: 0.0009, fog: 0.0042, fogBase: 0, fogFall: 0.018, mist: 1,

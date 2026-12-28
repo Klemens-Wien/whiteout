@@ -17,6 +17,7 @@ import { HillModel, type Seat } from './HillModel.ts'
 import { bannerMaterial } from './signs.ts'
 import { REAL } from '../../data/sites.ts'
 import { NATIONS, nationByCode } from '../../data/nations.ts'
+import { clamp } from '../../sim/math.ts'
 import { makeRng } from '../../sim/rng.ts'
 import { buildHouses } from './houses.ts'
 import { buildRealGeo, sunAt, type Part } from './realgeo.ts'
@@ -24,14 +25,14 @@ import { buildTerrain } from './terrain.ts'
 import { loadHeightMap, loadSite, loadWorldTex, type WorldTex } from './textures.ts'
 import { BREATH, Particles, SNOW_DUST } from './particles.ts'
 import type { Board, VideoWall } from './videoWall.ts'
-import { Snowfall, glowPoints } from './weather.ts'
+import { SnowVeil, Snowfall, glowPoints } from './weather.ts'
 
-export interface Quality { id: 'low' | 'medium' | 'high' | 'ultra'; dpr: number; shadow: number; forest: number; nearTrees: number; terrain: number; crowd: number; people: number; sky: number; flakes: number; post: boolean; lod: [number, number]; chunks: number; feed: [height: number, every: number] | null }
+export interface Quality { id: 'low' | 'medium' | 'high' | 'ultra'; dpr: number; shadow: number; forest: number; nearTrees: number; terrain: number; crowd: number; people: number; sky: number; flakes: number; post: boolean; lod: [number, number]; chunks: number; feed: [height: number, every: number] | null; dust: number }
 export const QUALITY: Record<Quality['id'], Quality> = {
-  low: { id: 'low', dpr: 1, shadow: 1024, forest: 0.45, nearTrees: 0, terrain: 7.5, crowd: 0.3, people: 0, sky: 256, flakes: 700, post: false, lod: [7, 26], chunks: 0, feed: null },
-  medium: { id: 'medium', dpr: 1.5, shadow: 1536, forest: 0.75, nearTrees: 14, terrain: 5.5, crowd: 0.55, people: 22, sky: 512, flakes: 1500, post: false, lod: [12, 40], chunks: 2500, feed: null },
-  high: { id: 'high', dpr: 2, shadow: 2048, forest: 1, nearTrees: 26, terrain: 4.2, crowd: 0.85, people: 60, sky: 1024, flakes: 3000, post: true, lod: [20, 60], chunks: 6000, feed: [288, 4] },
-  ultra: { id: 'ultra', dpr: 2, shadow: 4096, forest: 1.3, nearTrees: 60, terrain: 3.2, crowd: 1, people: 140, sky: 1536, flakes: 5000, post: true, lod: [34, 90], chunks: 12000, feed: [432, 2] },
+  low: { id: 'low', dpr: 1, shadow: 1024, forest: 0.45, nearTrees: 0, terrain: 7.5, crowd: 0.3, people: 0, sky: 256, flakes: 1400, post: false, lod: [7, 26], chunks: 0, feed: null, dust: 360 },
+  medium: { id: 'medium', dpr: 1.5, shadow: 1536, forest: 0.75, nearTrees: 14, terrain: 5.5, crowd: 0.55, people: 22, sky: 512, flakes: 3600, post: false, lod: [12, 40], chunks: 2500, feed: null, dust: 800 },
+  high: { id: 'high', dpr: 2, shadow: 2048, forest: 1, nearTrees: 26, terrain: 4.2, crowd: 0.85, people: 60, sky: 1024, flakes: 6000, post: true, lod: [20, 60], chunks: 6000, feed: [288, 4], dust: 1500 },
+  ultra: { id: 'ultra', dpr: 2, shadow: 4096, forest: 1.3, nearTrees: 60, terrain: 3.2, crowd: 1, people: 140, sky: 1536, flakes: 10000, post: true, lod: [34, 90], chunks: 12000, feed: [432, 2], dust: 2400 },
 }
 
 /** Everything that stands in a venue. Built once, conditions can change without rebuilding. */
@@ -48,9 +49,10 @@ export class VenueScene {
   fill = new THREE.DirectionalLight()
   atm!: Atmosphere
   conditions!: Conditions
-  spray = new Particles(420, SNOW_DUST)
+  spray: Particles
   breath = new Particles(120, BREATH)
   snow: Snowfall
+  veil = new SnowVeil()
   private sky: ReturnType<typeof bakeSky> | null = null
   private halos: THREE.Points
   private lake: THREE.Mesh | null = null
@@ -80,7 +82,7 @@ export class VenueScene {
     if (geo.lakeY !== null) { const g = new THREE.CircleGeometry(900, 48).rotateX(-Math.PI / 2); this.lake = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#dfe8f0', roughness: 0.42, normalMap: tex.snow, normalScale: new THREE.Vector2(0.12, 0.12) })); this.lake.position.set(60, geo.lakeY, 620); const uv = g.attributes.uv!; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 60, uv.getY(i) * 60); s.add(this.lake); this.disposables.push(g) }
     this.sun.castShadow = q.shadow > 0; this.sun.shadow.mapSize.set(q.shadow, q.shadow); this.sun.shadow.normalBias = 0.05; this.sun.shadow.bias = -0.0006; const c = this.sun.shadow.camera; c.near = 1; c.far = 420
     s.add(this.sun, this.sun.target, this.fill, this.fill.target)
-    this.snow = new Snowfall(q.flakes); s.add(this.snow, this.spray, this.breath)
+    this.snow = new Snowfall(q.flakes); this.spray = new Particles(q.dust, SNOW_DUST); s.add(this.snow, this.veil, this.spray, this.breath); this.disposables.push(this.veil)
   }
   get walls(): VideoWall[] { return [this.course?.wall, ...this.hills.map((h) => h.wall)].filter((w) => !!w) }
   /** Puts a board on every big screen of the venue. */
@@ -99,10 +101,10 @@ export class VenueScene {
     const { key } = a; this.sun.color.copy(key?.color ?? a.sunColor); this.sun.intensity = key?.intensity ?? a.sunIntensity; if (key) this.fill.color.copy(a.sunColor); else this.fill.color.set('#9fc0ff'); this.fill.intensity = key ? a.sunIntensity : a.night ? 0.55 : 0
     buildGlow.value = a.lamps; this.halos.visible = a.flood; (this.halos.material as THREE.PointsMaterial).opacity = a.night ? 0.5 : 0.25
     bounce.value.copy(a.ground).multiplyScalar(a.night ? 0.16 : 0.2)
-    const dust = a.ground.clone().lerp(new THREE.Color('#ffffff'), 0.5).multiplyScalar(a.night ? 0.8 : 1), sunlight = a.sunColor.clone().multiplyScalar(a.sunlight)
+    const white = new THREE.Color('#ffffff'), dust = a.ground.clone().lerp(white, 0.5).lerp(a.sunColor, 0.4 * a.sunlight).multiplyScalar((a.night ? 1.1 : 1.9) / a.exposure), flake = a.ground.clone().lerp(white, 0.8).multiplyScalar((a.night ? 2 : 3.4) / a.exposure), sunlight = a.sunColor.clone().multiplyScalar(a.sunlight)
     for (const cloud of [this.spray, this.breath]) cloud.setLight(a.sunDir, sunlight, dust)
-    this.snow.u.uAlpha.value = a.snowfall * 0.85; this.snow.visible = a.snowfall > 0
-    const w = c.wind, m = Math.hypot(w.cross, w.mean); windState.dir.value.set(w.cross || 0.01, -w.mean || -0.01).normalize(); windState.power.value = Math.min(1, 0.18 + (m + w.gust * 0.6) * 0.32); this.snow.u.uWind.value.set(w.cross * 1.4 + 0.3, -1.5, -w.mean * 1.4)
+    this.snow.u.uAlpha.value = Math.min(1, a.snowfall * 1.6); this.veil.u.uAlpha.value = Math.min(1, 0.25 + a.snowfall * 0.75); this.snow.visible = this.veil.visible = a.snowfall > 0; for (const f of [this.snow, this.veil]) f.u.uCol.value.copy(flake)
+    const w = c.wind, m = Math.hypot(w.cross, w.mean); windState.dir.value.set(w.cross || 0.01, -w.mean || -0.01).normalize(); windState.power.value = Math.min(1, 0.18 + (m + w.gust * 0.6) * 0.32); this.snow.u.uWind.value.set(w.cross * 1.4 + 0.3, -1.5, -w.mean * 1.4); this.veil.u.uDrift.value = clamp(w.cross * 0.5 + 0.15, -1.2, 1.2)
   }
   /** Keeps the shadow frustum on the action and the snowfall on the camera. radius in metres. */
   update(t: number, dt: number, cam: THREE.PerspectiveCamera, focus: THREE.Vector3, radius: number, heightPx: number) {
@@ -110,7 +112,7 @@ export class VenueScene {
     const s = this.sun, c = s.shadow.camera, step = (radius * 2) / Math.max(1, s.shadow.mapSize.x) * 8, fx = Math.round(focus.x / step) * step, fy = Math.round(focus.y / step) * step, fz = Math.round(focus.z / step) * step
     s.target.position.set(fx, fy, fz); s.position.copy(this.atm.keyDir ?? this.atm.sunDir).multiplyScalar(180).add(s.target.position); if (c.right !== radius) { c.left = c.bottom = -radius; c.right = c.top = radius; c.updateProjectionMatrix() }
     this.fill.target.position.copy(s.target.position); const back = this.atm.key ? 1 : -1; this.fill.position.set(this.atm.sunDir.x * 100 * back, back > 0 ? this.atm.sunDir.y * 100 : 60, this.atm.sunDir.z * 100 * back).add(s.target.position)
-    this.snow.u.uT.value = t; this.snow.u.uCam.value.copy(cam.position); this.snow.u.uPx.value = heightPx; this.spray.update(dt, t, heightPx); this.breath.update(dt, t, heightPx)
+    this.snow.u.uT.value = t; this.snow.u.uCam.value.copy(cam.position); this.snow.u.uPx.value = heightPx; this.veil.u.uT.value = t; this.veil.position.copy(cam.position); this.spray.update(dt, t, heightPx); this.breath.update(dt, t, heightPx)
   }
   dispose() { for (const d of this.disposables) d.dispose(); this.hills.forEach((h) => h.dispose()); this.course?.dispose(); this.sky?.dispose(); this.sun.shadow.map?.dispose() }
 }

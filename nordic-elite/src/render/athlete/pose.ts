@@ -84,6 +84,13 @@ export function stand(t: number, holdSkis = false): Pose {
   return p
 }
 
+/** At ease for a portrait: weight on one leg, poles planted loosely, chest turned to the camera. */
+export function rest(t: number): Pose {
+  const b = S(t * 1.3) * 0.004, s = S(t * 0.4)
+  return pose({ px: 0.045 + 0.012 * s, py: 1.035 + b, pz: -0.02, pp: -0.02, pr: 0.06, pw: -0.08, sp: -0.03 + b * 2, sw: 0.1 + 0.02 * s, sr: -0.1, hp: 0.02 + 0.03 * S(t * 0.6), hw: 0.12 + 0.12 * S(t * 0.29),
+    L: { hx: 0.27, hy: 0.98, hz: 0.13, ex: 0.45, ey: -0.1, ez: -0.9, tx: 0.34, tz: 0.36, fx: 0.1, kx: 0.03 }, R: { hx: 0.235, hy: 0.955, hz: 0.09, ex: 0.4, ey: -0.1, ez: -0.9, tx: 0.3, tz: 0.3, fx: 0.17, fz: 0.13, ky: 0.24, kx: 0.1 } })
+}
+
 // ---- cross-country -----------------------------------------------------------------------------------
 /** One skating leg over its cycle u (0 = ski touches down below the body). */
 function skate(s: SidePose, u: number, wide: number, yaw: number, lift: number, back: number) {

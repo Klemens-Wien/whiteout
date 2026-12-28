@@ -36,8 +36,8 @@ export class JumpActor {
       else pose = P.mix(tele ? P.telemark(0.1, b.r, b.p) : P.squat(0.15, b.r, b.p), P.OUTRUN, smooth((b.t - 1.05) / 0.6))
       if (z > H.xU + 4) { pose = P.mix(P.OUTRUN, P.PLOW, smoothstep(H.xU + 4, H.xU + 14, z)); if (spray && b.v > 3) spray.emit(o.x + x, o.y + y, o.z + z, 0, 1.2, b.v * 0.35, 3.4, 3, 0.4) }
       if (b.phase === 'done' || b.v < 1.5) { pose = cheer > 0.5 ? P.mix(P.OUTRUN, P.CHEER(this.t), smooth(cheer)) : P.OUTRUN; rate = 6 }
-      if (spray && a.phase === 'flight') spray.emit(o.x + x, o.y + y + 0.05, o.z + z, 0, 2.4, b.v * 0.5, 5, 60, 0.5)
-      else if (spray && b.v > 6 && z < H.xU + 4 && Math.random() < 0.6) spray.emit(o.x + x, o.y + y, o.z + z - 1, 0, 0.5, b.v * 0.3, 1.2, 1, 0.28)
+      if (spray && a.phase === 'flight') for (const s of [-1, 1]) spray.emit(o.x + x + s * 0.32, o.y + y + 0.05, o.z + z - 0.5, s * 1.1, 1.5, b.v * 0.62, 3.6, 46, 0.42)
+      else if (spray && b.v > 6 && z < H.xU + 4 && Math.random() < 0.8) spray.emit(o.x + x + (Math.random() < 0.5 ? -0.25 : 0.25), o.y + y, o.z + z - 1.1, 0, 0.7, b.v * 0.5, 1.7, 2, 0.26)
     }
     if (b.crashed && b.phase !== 'flight') {
       this.crashT += dt; const k = Math.max(0, 1 - this.crashT / 3.4); this.spin += dt * (2.2 + b.v * 0.12) * k; pose = b.v > 1.5 ? P.tumble(this.crashT) : P.mix(P.tumble(this.crashT), P.OUTRUN, smooth((this.crashT - 3) / 1.4)); rate = 10

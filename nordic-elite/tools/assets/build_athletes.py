@@ -352,11 +352,12 @@ def build(gen):
         return out
     def collar():
         seam = B[np.intersect1d(tri_mesh(reg['head'])[0], tri_mesh(reg['suit'])[0])]; c0 = np.array([0, seam[:, 1].mean(), (seam[:, 2].max() + seam[:, 2].min()) / 2]); rows, cols = 6, 28
-        an = np.arctan2(seam[:, 0], seam[:, 2] - c0[2]); od = np.argsort(an); an, seam = an[od], seam[od]; t_ = np.linspace(-np.pi, np.pi, cols, endpoint=False)
-        L = np.stack([gaussian_filter1d(np.interp(t_, an, seam[:, k], period=2 * np.pi), 1.4, mode='wrap') for k in range(3)], 1); pp = []
-        for o, k in ((-.028, .010), (-.01, .0095), (.01, .0085), (.026, .008), (.03, .0045), (.02, -.006)):
-            for c in range(cols): pp.append([L[c, 0] + np.sin(t_[c]) * k, L[c, 1] + o, L[c, 2] + np.cos(t_[c]) * k])
-        wq = np.zeros((rows * cols, len(BONES))); q = np.repeat([.1, .35, .6, .7, .7, .7], cols); wq[:, BONES.index('neck')] = q; wq[:, BONES.index('chest')] = 1 - q
+        used = np.unique(np.concatenate([tri_mesh(reg['head'])[0], tri_mesh(reg['suit'])[0]])); near = used[(np.abs(B[used, 1] - c0[1]) < .075) & (np.abs(B[used, 0]) < .1) & (np.abs(B[used, 2] - c0[2]) < .11)]; q = B[near] - c0; cols = 44
+        polar = lambda x, z, y: np.stack([np.sin(np.arctan2(x, z)) * .06, np.cos(np.arctan2(x, z)) * .06, y], -1); tree = cKDTree(polar(q[:, 0], q[:, 2], q[:, 1])); far = np.hypot(q[:, 0], q[:, 2]); t_ = np.linspace(-np.pi, np.pi, cols, endpoint=False); pp, wq = [], []
+        for up, off in ((-.030, .0045), (-.012, .0062), (.006, .0062), (.018, .0058), (.0215, .0032), (.013, -.004)):
+            y = up - (.013 * np.exp(-(t_ / .75) ** 2) if up > 0 else 0) * np.ones(cols); d, k = tree.query(polar(np.sin(t_), np.cos(t_), y), 7); g = 1 / (d + .003) ** 2; g /= g.sum(1, keepdims=True)
+            r = gaussian_filter1d((far[k] * g).sum(1), 1.6, mode='wrap') + off; pp += list(np.stack([c0[0] + np.sin(t_) * r, c0[1] + y, c0[2] + np.cos(t_) * r], 1)); wq += list(gaussian_filter1d((W[near[k]] * g[..., None]).sum(1), 1.6, axis=0, mode='wrap'))
+        wq = np.array(wq)
         return np.array(pp), grid(rows, cols, True, True), wq, SUIT2
     def orient(p, idx, ctr):
         a, b, c = p[idx[:, 0]], p[idx[:, 1]], p[idx[:, 2]]; fn = np.cross(b - a, c - a); return idx if np.einsum('ij,ij->', fn, (a + b + c) / 3 - ctr) > 0 else idx[:, ::-1]

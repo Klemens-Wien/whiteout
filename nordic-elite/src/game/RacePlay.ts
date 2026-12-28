@@ -26,6 +26,8 @@ export interface RaceSetup { race: Race; playerId: string | null; camera: RaceCa
 export interface LiveField { riders: { id: string; name: string; look: AthleteOptions }[]; peek: (id: string) => LiveSample | null; hold: () => boolean; send: (s: LiveSample) => void }
 export interface LiveSample { dist: number; d: number; v: number; phase: number; tech: number; time: number; age: number }
 export const TECHS = ['start', 'v1', 'v2', 'double', 'tuck', 'glide', 'brake', 'fall', 'finish'] as const
+/** The first moments behind the line run in slow motion. */
+const FINISH_SLOW = { seconds: 2.2, speed: 0.4 }
 interface Shadow { m: AthleteModel; id: string; name: string; dist: number; d: number; v: number; phase: number; side: number; tech: string; time: number }
 export type RaceStageName = 'intro' | 'count' | 'run' | 'finish' | 'over'
 export interface RaceHud { stage: RaceStageName; count: number; t: number; me: Racer | null; rank: number; field: number; speed: number; dist: number; total: number; section: string; grade: number; reserve: number; fatigue: number; exhausted: boolean; gapA: number; gapB: number; nameA: string; nameB: string; beat: number; beatOn: boolean; tap: string; tapAt: number; combo: number; tuckable: boolean; off: boolean; draft: number; lap: number; laps: number; startIn: number; split: { label: string; gap: number; rank: number; at: number } | null; leg: number; skid: number; ghost: number; scheme: PushScheme; effort: number }
@@ -64,7 +66,7 @@ export class RacePlay {
   skipIntro() { if (this.hud.stage === 'intro') this.go('count') }
   update(dt: number) {
     if (this.paused) dt = 0
-    const c = readControls(dt), h = this.hud, race = this.race, me = this.me, tgt = this.target; this.t += dt
+    const c = readControls(dt), h = this.hud, race = this.race, me = this.me, tgt = this.target; this.t += dt; if (h.stage === 'finish' && this.t < FINISH_SLOW.seconds) dt *= FINISH_SLOW.speed
     if (h.stage === 'intro' && (this.setup.live ? !this.setup.live.hold() : this.t > 4.2 || (c.a && this.t > 0.5))) { this.go('count') }
     if (h.stage === 'count') { const left = 3 - this.t; if (Math.ceil(left) !== h.count && left > 0) { h.count = Math.ceil(left); emit('beat', 0) } if (left <= 0) { h.count = 0; emit('gun'); this.go('run'); this.cut = false } }
     if (h.stage === 'run' || h.stage === 'finish') {
@@ -118,7 +120,7 @@ export class RacePlay {
       if (r.exhausted && r.tech !== 'fall') { pose = P.mix(pose, pose, 0); pose.sp += 0.12; pose.hp += 0.14; pose.py -= 0.03 }
       a.m.update(pose, adt, rate)
       if (live && dist < 22) exhale(this.stage.venue!, a.m, { cycle: T * (0.55 + 0.35 * pw) + r.index * 0.37, heading: a.hd, speed: r.v }, adt)
-      if (live && dist < 45) { const push = r.tech === 'v1' || r.tech === 'v2' || r.tech === 'start'; if (r.skid > 0.12 || r.tech === 'brake') spray.emit(x, y, z, 0, 0.8, 0, 2.4, 2, 0.4); else if (push && r.phase < 0.16 && Math.random() < 0.5) spray.emit(x - Math.cos(a.hd) * -r.side * 0.4, y, z + Math.sin(a.hd) * -r.side * 0.4, 0, 0.4, 0, 1.1, 1, 0.22); else if (r.tech === 'fall' && r.v > 2) spray.emit(x, y, z, 0, 1.4, 0, 3.4, 4, 0.5) }
+      if (live && dist < 45) { const push = r.tech === 'v1' || r.tech === 'v2' || r.tech === 'start'; if (r.skid > 0.12 || r.tech === 'brake') spray.emit(x, y, z, 0, 0.8, 0, 2.4, 2, 0.4); else if (!push && r.v > 7 && Math.random() < 0.45) spray.emit(x - Math.sin(a.hd) * 0.8, y, z - Math.cos(a.hd) * 0.8, Math.sin(a.hd) * r.v * 0.45, 0.45, Math.cos(a.hd) * r.v * 0.45, 0.9, 1, 0.16); else if (push && r.phase < 0.16 && Math.random() < 0.5) spray.emit(x - Math.cos(a.hd) * -r.side * 0.4, y, z + Math.sin(a.hd) * -r.side * 0.4, 0, 0.4, 0, 1.1, 1, 0.22); else if (r.tech === 'fall' && r.v > 2) spray.emit(x, y, z, 0, 1.4, 0, 3.4, 4, 0.5) }
     }
     if (this.ghost) this.moveShadow(this.ghost.m, this.ghost.race.racers[0]!, dt, 1.6)
     if (this.setup.live) this.moveLive(dt)
@@ -163,7 +165,7 @@ export class RacePlay {
       fov = shot.fov; rate = this.cut ? 0 : shot.rate
     }
     if (h.stage === 'run') orbit(pos, look, F, this.look)
-    st.shift = h.stage === 'run' || h.stage === 'count' ? 0.1 : 0; st.aim({ pos, look, fov }, rate, dt); this.cut = false
+    st.shift = h.stage === 'run' || h.stage === 'count' ? 0.1 : 0; st.aim({ pos, look, fov, blur: h.stage === 'run' || h.stage === 'count' ? 0 : 1.6 }, rate, dt); this.cut = false
   }
   /** The inputs of the player together with the push scheme they were made for. */
   recording() { return markTape(this.hud.scheme, this.tape.toString()) }

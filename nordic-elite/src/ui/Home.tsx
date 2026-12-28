@@ -13,15 +13,15 @@ import { nationByCode } from '../data/nations.ts'
 import { game, roster, useGame, type Screen } from '../state/store.ts'
 import { Flag, Icon, IconBtn } from './kit.tsx'
 
-/** Clear, calm winter day for every scene behind a menu. */
-export function menuDay(venue: Venue): Conditions {
+/** Calm winter weather for every scene behind a menu: clear day, or the evening light of the start page. */
+export function menuDay(venue: Venue, weather: 'sun' | 'dusk' = 'sun'): Conditions {
   const day = rollConditions(venue, 7)
-  return { ...day, weather: 'sun', hour: 14, tempC: Math.min(-3, day.tempC), wind: { mean: 0.6, gust: 0.5, cross: 0.4 } }
+  return { ...day, weather, hour: 14, tempC: Math.min(-3, day.tempC), wind: { mean: 0.6, gust: 0.5, cross: 0.4 } }
 }
 /** Venue behind the menus: where the career continues, otherwise the first World Cup stop. */
 export async function openMenuVenue() {
   const career = game().save.career, event = career && nextEvent(career), venue = event ? venueById(event.venue) : VENUES[0]!
-  await director.venue(venue, menuDay(venue), 'race', 'NORDIC ELITE')
+  await director.venue(venue, menuDay(venue, 'dusk'), 'race', 'NORDIC ELITE')
   await showHero()
 }
 /** The own athlete in skiing gear and the best of the other class in jumping gear. */

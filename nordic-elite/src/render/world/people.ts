@@ -34,7 +34,7 @@ const MOTION = /* glsl */`
   float cheer_ = smoothstep(0.10, 0.34, want_ + 0.12 * sin(uT * (0.5 + who.y) + ph_ * 3.0)), hop_ = max(0.0, beat_) * cheer_ * want_ * 0.13, lean_ = sin(uT * (0.7 + who.y * 0.6) + ph_) * (0.012 + 0.03 * cheer_);`
 const HEAD = /* glsl */`attribute vec4 who; attribute vec3 cJ, cT, cH, cS; uniform float uEx, uT; varying vec3 vJ, vT, vH, vS;`
 const PASS = 'vJ = cJ; vT = cT; vH = cH; vS = cS;'
-const DRESS = /* glsl */`vec3 dress(vec4 a) { return (vJ * a.r + vT * a.g + vH * a.b + vS * max(0.0, 1.0 - a.r - a.g - a.b)) * a.a; }`
+const DRESS = /* glsl */`vec3 dress(vec4 a) { vec3 c = (vJ * a.r + vT * a.g + vH * a.b + vS * max(0.0, 1.0 - a.r - a.g - a.b)) * a.a; return mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.88) * 0.8; }`
 
 function pictureMaterial(k: PeopleKit): THREE.Material {
   const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaToCoverage: true })

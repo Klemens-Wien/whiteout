@@ -98,7 +98,7 @@ export class JumpPlay {
   }
   private cue(s: JumpState): JumpCue { return { takeoff: s.phase === 'inrun' && s.v > 1 ? s.dist / s.v - TAKEOFF_TIME : 9, landing: s.phase === 'flight' ? timeToGround(s, this.setup.env.hill) - (TELEMARK_TIME + 0.1) : 9 } }
   private camera(mode: JumpCam, dt: number, s: JumpState) {
-    const P = this.actor.pos, V = this.actor.vel, st = this.stage, h = this.hud, o = this.hill.position, H = this.setup.env.hill, pos = new THREE.Vector3(), look = new THREE.Vector3(); let fov = 52, rate = 9
+    const P = this.actor.pos, V = this.actor.vel, st = this.stage, h = this.hud, o = this.hill.position, H = this.setup.env.hill, pos = new THREE.Vector3(), look = new THREE.Vector3(); let fov = 52, rate = 9; const blur = h.stage === 'intro' || h.stage === 'landed' ? 1.8 : 0
     st.shadowRadius = 22
     if (h.stage === 'intro' || h.stage === 'ready') {
       if (h.stage === 'intro') { const a = 0.75 - this.t * 0.16; pos.set(P.x + Math.sin(a) * 4.4, P.y + 0.75, P.z + Math.cos(a) * 4.4); look.set(P.x, P.y + 0.55, P.z - 0.1); fov = 38; rate = this.cut ? 0 : 6 }
@@ -113,7 +113,7 @@ export class JumpPlay {
       else { const side = o.x < -20 ? -1 : 1, zc = H.xEnd - 7; pos.set(o.x + side * 4.5, o.y + H.landY(zc) + 1.9, o.z + zc); look.copy(P).y += 0.95; const d = pos.distanceTo(P); fov = clamp(310 / Math.max(6, d), 4.6, 34); rate = this.lastTv ? 5 : 0; this.lastTv = true; if (h.stage === 'landed') { fov = clamp(170 / Math.max(6, d), 3.6, 28) } }
     }
     if (h.stage === 'ready' || (h.stage === 'run' && s.phase !== 'outrun')) orbit(pos, look, P, this.look * 0.5)
-    st.shift = h.stage === 'landed' ? 0 : 0.1; st.aim({ pos, look, fov }, rate, dt); this.cut = false
+    st.shift = h.stage === 'landed' ? 0 : 0.1; st.aim({ pos, look, fov, blur }, rate, dt); this.cut = false
   }
   private lastTv = false; private lastShot = -1
   /** Fixed television positions beside the hill: table, slope, landing. */

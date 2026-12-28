@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 const softDot = () => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!, r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c) }
 let dot: THREE.Texture | null = null
@@ -15,11 +16,29 @@ export class Snowfall extends THREE.Points {
     this.material = new THREE.ShaderMaterial({
       uniforms: this.u, transparent: true, depthWrite: false,
       vertexShader: /* glsl */ `uniform float uT, uPx; uniform vec3 uCam, uWind; attribute float aS; varying float vA;
-        void main() { vec3 B = vec3(46.0, 26.0, 46.0); vec3 p = position * B + uWind * uT * (0.75 + 0.5 * aS); p.x += sin(uT * 1.3 + position.y * 40.0) * 0.5; p.z += cos(uT * 1.1 + position.x * 40.0) * 0.5;
-          p = mod(p - uCam, B) - B * 0.5; vec4 mv = viewMatrix * vec4(uCam + p, 1.0); float d = -mv.z; vA = smoothstep(0.6, 2.5, d) * smoothstep(23.0, 12.0, length(p)); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(uPx * 0.024 * aS / max(d, 0.4), 1.2, 26.0); }`,
-      fragmentShader: 'uniform sampler2D tD; uniform float uAlpha; uniform vec3 uCol; varying float vA; void main() { float a = texture2D(tD, gl_PointCoord).a * vA * uAlpha; if (a < 0.01) discard; gl_FragColor = vec4(uCol, a); }',
+        void main() { vec3 B = vec3(24.0, 14.0, 24.0); vec3 p = position * B + uWind * uT * (0.75 + 0.5 * aS); p.x += sin(uT * 1.3 + position.y * 40.0) * 0.5; p.z += cos(uT * 1.1 + position.x * 40.0) * 0.5;
+          p = mod(p - uCam, B) - B * 0.5; vec4 mv = viewMatrix * vec4(uCam + p, 1.0); float d = -mv.z; vA = smoothstep(0.6, 2.5, d) * smoothstep(12.0, 7.5, length(p)); gl_Position = projectionMatrix * mv; float px = uPx * 0.03 * aS / max(d, 0.4); vA *= min(1.0, px / 1.6) * smoothstep(34.0, 9.0, px); gl_PointSize = clamp(px, 1.6, 34.0); }`,
+      fragmentShader: 'uniform sampler2D tD; uniform float uAlpha; uniform vec3 uCol; varying float vA; void main() { float a = texture2D(tD, gl_PointCoord).a * vA * uAlpha; if (a < 0.01) discard; gl_FragColor = vec4(uCol, a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
     })
   }
+}
+
+/** Distant snowfall: two open drums around the camera with drifting flakes, for the depth that single flakes cannot give. */
+export class SnowVeil extends THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
+  u = { uT: { value: 0 }, uAlpha: { value: 0 }, uCol: { value: new THREE.Color('#eef3f8') }, uDrift: { value: 0 }, tF: { value: null as THREE.Texture | null } }
+  constructor() {
+    const drums = [[14, 6], [34, 11]].map(([r, n], i) => { const g = new THREE.CylinderGeometry(r, r, r! * 2.4, 40, 1, true), uv = g.attributes.uv!; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * n!, uv.getY(k) * 2.7); g.setAttribute('aL', new THREE.BufferAttribute(new Float32Array(uv.count).fill(i), 1)); return g })
+    super(mergeGeometries(drums)!, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide,
+      vertexShader: 'attribute float aL; varying vec2 vU; varying float vH, vL; void main() { vU = uv; vL = aL; vH = position.y / (aL > 0.5 ? 40.8 : 16.8); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform sampler2D tF; uniform float uT, uAlpha, uDrift; uniform vec3 uCol; varying vec2 vU; varying float vH, vL; void main() { float v = vL > 0.5 ? 0.045 : 0.09; vec2 q = vU + vec2(uDrift * uT * v, uT * v); float a = (texture2D(tF, q).a + 0.7 * texture2D(tF, q * 1.37 + vec2(0.31 + uT * v * 0.2, uT * v * 0.35)).a) * uAlpha * smoothstep(1.0, 0.45, abs(vH)); if (a < 0.01) discard; gl_FragColor = vec4(uCol, min(0.9, a));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }))
+    this.material.uniforms = this.u; this.u.tF.value = flakeSheet(); this.frustumCulled = false; this.renderOrder = 17
+  }
+  dispose() { this.geometry.dispose(); this.material.dispose(); this.u.tF.value?.dispose() }
+}
+function flakeSheet(): THREE.Texture {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d')!
+  for (let i = 0; i < 520; i++) { const x = Math.random() * 512, y = Math.random() * 512, r = 1.1 + Math.random() ** 3 * 3; for (const dx of [-512, 0, 512]) for (const dy of [-512, 0, 512]) { if (x + dx < -9 || x + dx > 521 || y + dy < -9 || y + dy > 521) continue; const l = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r * 1.7); l.addColorStop(0, 'rgba(255,255,255,.95)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(x + dx - 9, y + dy - 9, 18, 18) } }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t
 }
 
 /** Halos around the floodlights. */

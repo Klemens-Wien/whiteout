@@ -4,11 +4,12 @@ import * as P from '../render/athlete/pose.ts'
 import type { Stage } from '../render/Stage.ts'
 import { venueBoard } from './boards.ts'
 import { PodiumFlags } from './podiumFlags.ts'
-import { tourShot, venueShot } from './showShots.ts'
+import { podiumShot, tourShot, venueShot } from './showShots.ts'
 import { exhale } from './vapour.ts'
 import { crowdState } from '../render/world/crowd.ts'
 import { clamp, damp, lerp, smooth } from '../sim/math.ts'
 
+const PLACES = [{ x: 0, height: 0.62 }, { x: -1.55, height: 0.42 }, { x: 1.55, height: 0.28 }]
 export type ShowMode = 'hero' | 'figure' | 'podium' | 'hill' | 'tour'
 /** Scenes behind menus: hero shot, athlete viewer, medal ceremony, view of the venue and flight along the loop. */
 export class Showcase {
@@ -27,12 +28,12 @@ export class Showcase {
   private add(o: AthleteOptions, pose: (t: number) => P.Pose, x: number, z: number, yaw: number, y = 0) { const m = new AthleteModel(o); m.rotation.order = 'YXZ'; this.group.add(m); this.people.push({ m, pose, at: new THREE.Vector3(x, y, z), yaw }) }
   hero(xc: AthleteOptions, jump: AthleteOptions, key: string) {
     if (this.mode === 'hero' && this.key === key) return; this.clear(); this.mode = 'hero'; this.key = key; this.cut = true; this.t = 0
-    this.add({ ...xc, outfit: 'xc' }, (t) => P.stand(t), 0, 0, 0.35); this.add({ ...jump, outfit: 'jump' }, (t) => P.stand(t + 2), -1.15, -0.75, 0.05)
+    this.add({ ...xc, outfit: 'xc', bare: true }, (t) => P.rest(t), 0, 0, 0.3); this.add({ ...jump, outfit: 'jump' }, (t) => P.stand(t + 2), -1.15, -0.75, 0.05)
   }
   /** Athlete viewer. `close` shows the bare head for choosing the looks. */
   figure(o: AthleteOptions, key: string, close = false) { this.close = close; if (this.mode === 'figure' && this.key === key) return; const same = this.mode === 'figure'; this.clear(); this.mode = 'figure'; this.key = key; this.cut = !same; this.add(o, (t) => P.stand(t), 0, 0, 0.12); if (close) this.hideSkis() }
   podium(list: AthleteOptions[], nations: string[]) {
-    this.clear(); this.mode = 'podium'; this.key = 'podium'; this.cut = true; this.t = 0; const H = [0.62, 0.42, 0.28], X = [0, -1.55, 1.55]
+    this.clear(); this.mode = 'podium'; this.key = 'podium'; this.cut = true; this.t = 0; const H = PLACES.map((p) => p.height), X = PLACES.map((p) => p.x)
     const g = new THREE.Group(); const cv = document.createElement('canvas'); cv.width = 768; cv.height = 128; const c = cv.getContext('2d')!; c.fillStyle = '#1b1f24'; c.fillRect(0, 0, 768, 128); c.fillStyle = '#f3f5f7'; c.font = '800 92px "Archivo Variable", Archivo, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; ['1', '2', '3'].forEach((n, i) => c.fillText(n, 128 + i * 256, 70)); const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace
     H.forEach((h, i) => { const top = new THREE.MeshStandardMaterial({ color: '#e9edf0', roughness: 0.7 }), front = new THREE.MeshStandardMaterial({ map: tex.clone(), roughness: 0.6 }); front.map!.repeat.set(1 / 3, 1); front.map!.offset.x = i / 3; front.map!.needsUpdate = true; const b = new THREE.Mesh(new THREE.BoxGeometry(1.5, h, 1.2), [top, top, top, top, front, top]); b.position.set(X[i]!, h / 2, 0); b.castShadow = b.receiveShadow = true; g.add(b) })
     this.flags = new PodiumFlags(nations); this.group.add(g, this.flags); this.props.push(g, this.flags)
@@ -44,11 +45,11 @@ export class Showcase {
   hillShot() { if (this.mode === 'hill') return; this.clear(); this.mode = 'hill'; this.key = 'hill'; this.cut = true; this.t = 0 }
   update(dt: number) {
     this.attach(); const v = this.stage.venue; if (!v) return; this.t += dt; const st = this.stage, t = this.t, port = st.camera.aspect < 0.9, B = this.base
-    this.group.position.copy(B); const face = this.hd; this.group.rotation.y = face
+    this.group.position.copy(B); const face = this.hd + (this.mode === 'hero' ? Math.PI : 0); this.group.rotation.y = face
     this.spin = damp(this.spin, this.turn, 8, dt); this.zoom = damp(this.zoom, this.close ? 1 : 0, 5, dt)
     for (const p of this.people) { p.m.position.copy(p.at); p.m.rotation.set(0, p.yaw + (this.mode === 'figure' ? this.spin : 0), 0); p.m.setLevel(0); p.m.update(p.pose(t), Math.max(dt, 1e-3), 6); if (dt > 0) exhale(v, p.m, { cycle: t / 3.8 + p.at.x, heading: face + p.m.rotation.y, speed: 0 }, dt) }
     crowdState.excite.value = damp(crowdState.excite.value, this.mode === 'podium' ? 0.9 : 0.25, 1, dt)
-    const pos = new THREE.Vector3(), look = new THREE.Vector3(); let fov = 34, rate = 2.4
+    const pos = new THREE.Vector3(), look = new THREE.Vector3(); let fov = 34, rate = 2.4, blur = 0
     const rel = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), face).add(B)
     if (this.mode === 'podium') this.flags?.update(t)
     if (this.mode === 'hill' || this.mode === 'tour') {
@@ -56,14 +57,14 @@ export class Showcase {
       if (!port) { const d = pos.distanceTo(look), across = new THREE.Vector3().subVectors(look, pos).cross(new THREE.Vector3(0, 1, 0)).normalize(); look.addScaledVector(across, -this.side * 0.8 * Math.tan((fov * Math.PI) / 360) * d * Math.min(2, st.camera.aspect)) }
     }
     else {
-      const podium = this.mode === 'podium', fig = this.mode === 'figure', sw = Math.sin(t * 0.11), R = podium ? (port ? 10.5 : 7.6) : fig ? lerp(4.9, port ? 2.35 : 1.75, this.zoom) : lerp(4.7, 4.3, smooth(t / 9)), a = podium ? 0.12 + sw * 0.18 : fig ? 0 : 0.22 + sw * 0.12
-      const eye = podium ? 1.75 : fig ? lerp(1.25, 1.62, this.zoom) : 1.12, aim = podium ? 1.35 : fig ? lerp(0.98, 1.56, this.zoom) : 0.98; pos.copy(rel(Math.sin(a) * R, eye, Math.cos(a) * R)); look.copy(rel(podium ? 0 : fig ? 0 : -0.35, aim, 0)); fov = podium ? 36 : 31
+      const podium = this.mode === 'podium' ? podiumShot(t, PLACES) : null, fig = this.mode === 'figure', sw = Math.sin(t * 0.11), R = podium ? podium.distance * (port ? 1.38 : 1) : fig ? lerp(4.9, port ? 2.35 : 1.75, this.zoom) : lerp(4.7, 4.3, smooth(t / 9)), a = podium ? podium.turn : fig ? 0 : 0.22 + sw * 0.12
+      const eye = podium ? podium.eye : fig ? lerp(1.25, 1.62, this.zoom) : 0.86, aim = podium ? podium.aim : fig ? lerp(0.98, 1.56, this.zoom) : 1.12; const x = podium ? podium.x : 0; pos.copy(rel(x + Math.sin(a) * R, eye, Math.cos(a) * R)); look.copy(rel(podium ? x : fig ? 0 : -0.35, aim, 0)); fov = podium ? podium.fov : 31; blur = podium && podium.x ? 2.6 : 1.7
       // place the subject beside the panels: shift the aim along the camera's right and up axes
       const d = pos.distanceTo(look), half = Math.tan((fov * Math.PI) / 360) * d, right = new THREE.Vector3().subVectors(look, pos).cross(new THREE.Vector3(0, 1, 0)).normalize()
       if (port) { look.y -= half * (podium ? 0.55 : 0.62); pos.y -= 0 } else { const s = -this.side * half * Math.min(2, st.camera.aspect); look.addScaledVector(right, s); pos.addScaledVector(right, s * 0.35) }
     }
     st.focus.copy(B); if (this.mode === 'hill' && v.hills[0]) st.focus.set(0, -20, 60); if (this.mode === 'tour') st.focus.copy(look); st.shadowRadius = this.mode === 'hill' ? 130 : this.mode === 'tour' ? 45 : 11
-    st.shift = this.mode === 'hill' || this.mode === 'tour' ? 0.26 : 0; st.aim({ pos, look, fov }, this.cut ? 0 : rate, dt); this.cut = false
+    st.shift = this.mode === 'hill' || this.mode === 'tour' ? 0.26 : 0; st.aim({ pos, look, fov, blur }, this.cut ? 0 : rate, dt); this.cut = false
   }
   recut() { this.cut = true }
   hide() { this.clear(); this.key = ''; this.group.removeFromParent(); this.holder = null }
