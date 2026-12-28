@@ -56,5 +56,6 @@ function coaches(site: HillSite): BufferGeometry {
 /** Take-off table with everything around it. Returns the sponsor boards. */
 export function buildTable(site: HillSite): BufferGeometry[] {
   block(site); service(site); lip(site); const W = DECK_HALF + 0.4
-  return [coaches(site), bannerBand([[-W, -1.15, 0.03], [W, -1.15, 0.03]], 0.95, 5.1, 1)]
+  if (site.design.tableName) for (const s of SIDES) { const c = station(site, 9.4); site.signs.push({ p: [s * (DECK_HALF + 0.56), c.y - 1.7, c.z], w: 7.2, yaw: (s * Math.PI) / 2 }) }
+  return [coaches(site), bannerBand([[-W, -1.15, 0.09], [W, -1.15, 0.09]], 0.95, 5.1, 1)]
 }

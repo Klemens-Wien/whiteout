@@ -26,3 +26,14 @@ export function fork(site: HillSite, t: Top): Sign {
   flatRoof(B, { x: 0, y: t.y + 10.4, z: z + 0.2, w: 7.2, d: 6.6 }, clad.roof, accent); railing(B, [[-3.4, t.y + 10.8, z + 3], [0, t.y + 10.8, z + 3], [3.4, t.y + 10.8, z + 3]], 1.1); site.flags.push({ p: [4.4, top + 4, z], h: 3 }); B.beam([4.4, top, z], [4.4, top + 4.2, z], 0.12, 0.12, '#d5dade', steel)
   return { p: [0, t.y + 6.72, z + 4.33], w: 4.6, yaw: 0 }
 }
+/** Slim concrete blades that carry a dark timber cabin; it widens upwards and hangs over the start like a crown. */
+export function crown(site: HillSite, t: Top): Sign {
+  const { B, accent, side, design: { clad, pierColor } } = site, z = t.z - 2, paint = { rough: 0.86, kind: 2 }, ring = (x: number, y: number, w: number, d: number, dz = 0): V3[] => [[x - w, y, z + dz - d], [x + w, y, z + dz - d], [x + w, y, z + dz + d], [x - w, y, z + dz + d]]
+  for (const s of SIDES) loft(B, [ring(s * 2.7, t.foot - 1.5, 0.45, 5), ring(s * 2.7, t.y - 1, 0.4, 2.8, -0.6)], pierColor); for (let y = t.foot + 7; y < t.y - 4; y += 7) B.box([0, y, z - 1], [5, 0.7, 1.4], pierColor, paint)
+  B.box([0, t.y - 0.5, z - 0.6], [8.6, 0.7, 7.2], pierColor, paint); terrace(B, { x: 0, y: t.y + 0.02, z: t.z + 0.9, w: DECK_HALF * 2 + 2.6, d: 1.8 })
+  for (const s of SIDES) loft(B, [ring(s * 3.7, t.y - 0.6, 0.18, 3.4), ring(s * 4.1, t.y + 3.4, 0.18, 3.9, 0.2)], clad.wall, { kind: clad.kind }); room(B, { x: 0, y: t.y + 0.05, z: z - 1.6, w: 7, d: 3, h: 3, glazed: 'front' }, clad)
+  loft(B, [ring(0, t.y + 3.2, 4.4, 4, 0.2), ring(0, t.y + 5.9, 5.5, 4.9, 0.4)], clad.wall, { kind: clad.kind }); glazing(B, [-3.6, t.y + 3.75, z + 4.75], [3.6, t.y + 3.75, z + 4.75], 1.4, clad.frame); for (const s of SIDES) B.box([s * 5.02, t.y + 4.5, z + 0.2], [0.24, 1.3, 5], GLASS, { rough: 0.08, metal: 0.62, glow: 0.14 })
+  flatRoof(B, { x: 0, y: t.y + 5.9, z: z + 0.4, w: 11.8, d: 10.6 }, clad.roof, accent); const x = side * 6.4; loft(B, [ring(x, t.y - 3.6, 1.7, 2.4, 1.6), ring(x, t.y - 0.4, 2.1, 2.8, 1.6)], clad.wall, { kind: clad.kind }); flatRoof(B, { x, y: t.y - 0.4, z: z + 1.6, w: 4.8, d: 6.2 }, clad.roof, accent); glazing(B, [x - 1.6, t.y - 2.5, z + 4.3], [x + 1.6, t.y - 2.5, z + 4.3], 1.3, clad.frame)
+  B.beam([x, site.ground(x, z + 1.6) - 1, z + 1.6], [x, t.y - 3.6, z + 1.6], 1.1, 1.1, pierColor, { ...paint, round: 16 }); for (const [a, h] of [[-3.4, 5.4], [3, 7.6]] as const) B.beam([a, t.y + 6, z - 1.6], [a, t.y + 6 + h, z - 1.6], 0.14, 0.14, '#4a5259', steel)
+  zigzag(B, { x: -side * 6.4, z: z - 1, foot: site.ground(-side * 6.4, z - 1) + 0.2, top: t.y }, 2.4); return { p: [0, t.y + 5.4, z + 5.16], w: 5.4, yaw: 0 }
+}

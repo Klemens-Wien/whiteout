@@ -3,7 +3,7 @@ import type { V3 } from '../Builder.ts'
 import type { TowerKind } from './designs.ts'
 import { loft } from './inrun.ts'
 import { flatRoof, gableRoof, glazing, room, terrace, wall, wingRoof, zigzag } from './rooms.ts'
-import { fork, open } from './startFrames.ts'
+import { crown, fork, open } from './startFrames.ts'
 import { flank, hood, portal, shaft } from './startHouses.ts'
 import { SIDES, inrunTop, station, type HillSite, type Sign } from './site.ts'
 
@@ -100,7 +100,7 @@ function mast(site: HillSite, t: Top): Sign {
   room(B, { x: 0, y: t.y + 0.05, z: z + 1.2, w: 9, d: 5.8, h: 3.3, glazed: 'wrap' }, clad); terrace(B, { x: 0, y: t.y + 0.02, z: t.z + 0.4, w: 9.6, d: 2.4 }); wingRoof(B, { x: 0, y: t.y + 3.5, z: z + 2, w: 12.4, d: 11 }, clad.roof, clad.frame)
   return { p: [0, t.y + 5.75, z + 7.5], w: 7.6, yaw: 0 }
 }
-const TOWERS: Record<TowerKind, (site: HillSite, t: Top) => Sign> = { slabs, core, cores, lattice, lodge, mast, portal, shaft, flank, hood, open, fork }
+const TOWERS: Record<TowerKind, (site: HillSite, t: Top) => Sign> = { slabs, core, cores, lattice, lodge, mast, portal, shaft, flank, hood, open, fork, crown }
 /** Start tower on top of the in-run. */
 export function buildTower(site: HillSite) {
   const s = station(site, inrunTop(site)), foot = Math.min(...[-5, 0, 5].flatMap((x) => [-6, 2].map((z) => site.ground(x, s.z + z))))
