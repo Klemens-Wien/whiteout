@@ -92,7 +92,7 @@ export class People extends THREE.Group {
     this.spots.forEach((s, i) => {
       if (left-- <= 0) { left = r.int(1, 6); mood = r.next(); fans = r.next() < 0.34 }
       this.who.set([r.int(0, 15), Math.min(0.999, Math.max(0, mood + r.range(-0.13, 0.13))), 0, s.lively], i * 4)
-      put(this.tint.cJ, i, fans && r.next() < 0.3 ? home.colors[0] : pickOf(JACKETS, r)); put(this.tint.cT, i, pickOf(TROUSERS, r)); put(this.tint.cH, i, fans ? home.colors[r.next() < 0.6 ? 0 : 1] : pickOf(HATS, r)); put(this.tint.cS, i, SKINS[Math.min(4, Math.floor(r.next() ** 1.6 * 5))]!)
+      put(this.tint.cJ, i, fans && r.next() < 0.14 ? home.colors[0] : pickOf(JACKETS, r)); put(this.tint.cT, i, pickOf(TROUSERS, r)); put(this.tint.cH, i, fans && r.next() < 0.6 ? home.colors[r.next() < 0.6 ? 0 : 1] : pickOf(HATS, r)); put(this.tint.cS, i, SKINS[Math.min(4, Math.floor(r.next() ** 1.6 * 5))]!)
     })
   }
   private pictures(k: PeopleKit) {

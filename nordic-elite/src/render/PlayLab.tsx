@@ -18,7 +18,7 @@ export function PlayLab() {
     const cam = new THREE.PerspectiveCamera(50, w / h), st = new Stage(r, cam), c = rollConditions(v, Number(Q.get('seed') ?? 5)); c.weather = (Q.get('w') as 'sun') ?? 'sun'
     await st.load(v, c, QUALITY[(Q.get('q') as 'high') ?? 'medium'], () => {}, 'jump'); st.resize(w, h)
     const hi = Number(Q.get('h') ?? 0), hill = st.venue!.geo.hills[hi]!.hill, sk = flatSkills(Number(Q.get('s') ?? 75)), n = nationByCode(Q.get('n') ?? 'AUT')
-    const play = new JumpPlay(st, { hillIndex: hi, env: { hill, wind: makeWind(c.wind, 7), gate: juryGate(hill, c, 85), rho: airDensity(c), mu: snowFriction(c), seed: Number(Q.get('seed') ?? 5) }, params: { skills: sk, massKg: 63, form: 1, assist: 0 }, look: { gender: 'm', outfit: 'jump', kit: n.kit, look: { face: 1, skin: 1, hair: 0, hairColor: 1, build: 0.2, height: 1 }, bib: 24 }, control: 'ai', camera: (Q.get('cam') as JumpCam) ?? 'chase', beat: 0, scoring: { style: true, wind: true } })
+    const play = new JumpPlay(st, { hillIndex: hi, env: { hill, wind: makeWind(c.wind, 7), gate: juryGate(hill, c, 85), rho: airDensity(c), mu: snowFriction(c), seed: Number(Q.get('seed') ?? 5) }, params: { skills: sk, massKg: 63, form: 1, assist: 0 }, look: { gender: 'm', outfit: 'jump', kit: n.kit, look: { face: 1, skin: 1, hair: 0, hairColor: 1, build: 0.2, height: 1 }, bib: 24 }, who: { name: 'Testspringer', nation: n.code }, control: 'ai', camera: (Q.get('cam') as JumpCam) ?? 'chase', beat: 0, scoring: { style: true, wind: true } })
     let t = 0
     for (let i = 0; i < at.length; i++) {
       while (t < at[i]!) { play.update(1 / 60); st.t += 1 / 60; t += 1 / 60; if (play.hud.stage === 'landed' && Q.has('replay')) { play.replay(); t = 0; Q.delete('replay') } }

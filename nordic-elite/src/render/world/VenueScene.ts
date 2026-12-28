@@ -23,14 +23,15 @@ import { buildRealGeo, sunAt, type Part } from './realgeo.ts'
 import { buildTerrain } from './terrain.ts'
 import { loadHeightMap, loadSite, loadWorldTex, type WorldTex } from './textures.ts'
 import { BREATH, Particles, SNOW_DUST } from './particles.ts'
+import type { Board, VideoWall } from './videoWall.ts'
 import { Snowfall, glowPoints } from './weather.ts'
 
-export interface Quality { id: 'low' | 'medium' | 'high' | 'ultra'; dpr: number; shadow: number; forest: number; nearTrees: number; terrain: number; crowd: number; people: number; sky: number; flakes: number; post: boolean; lod: [number, number]; chunks: number }
+export interface Quality { id: 'low' | 'medium' | 'high' | 'ultra'; dpr: number; shadow: number; forest: number; nearTrees: number; terrain: number; crowd: number; people: number; sky: number; flakes: number; post: boolean; lod: [number, number]; chunks: number; feed: [height: number, every: number] | null }
 export const QUALITY: Record<Quality['id'], Quality> = {
-  low: { id: 'low', dpr: 1, shadow: 1024, forest: 0.45, nearTrees: 0, terrain: 7.5, crowd: 0.3, people: 0, sky: 256, flakes: 700, post: false, lod: [7, 26], chunks: 0 },
-  medium: { id: 'medium', dpr: 1.5, shadow: 1536, forest: 0.75, nearTrees: 14, terrain: 5.5, crowd: 0.55, people: 22, sky: 512, flakes: 1500, post: false, lod: [12, 40], chunks: 2500 },
-  high: { id: 'high', dpr: 2, shadow: 2048, forest: 1, nearTrees: 26, terrain: 4.2, crowd: 0.85, people: 60, sky: 1024, flakes: 3000, post: true, lod: [20, 60], chunks: 6000 },
-  ultra: { id: 'ultra', dpr: 2, shadow: 4096, forest: 1.3, nearTrees: 60, terrain: 3.2, crowd: 1, people: 140, sky: 1536, flakes: 5000, post: true, lod: [34, 90], chunks: 12000 },
+  low: { id: 'low', dpr: 1, shadow: 1024, forest: 0.45, nearTrees: 0, terrain: 7.5, crowd: 0.3, people: 0, sky: 256, flakes: 700, post: false, lod: [7, 26], chunks: 0, feed: null },
+  medium: { id: 'medium', dpr: 1.5, shadow: 1536, forest: 0.75, nearTrees: 14, terrain: 5.5, crowd: 0.55, people: 22, sky: 512, flakes: 1500, post: false, lod: [12, 40], chunks: 2500, feed: null },
+  high: { id: 'high', dpr: 2, shadow: 2048, forest: 1, nearTrees: 26, terrain: 4.2, crowd: 0.85, people: 60, sky: 1024, flakes: 3000, post: true, lod: [20, 60], chunks: 6000, feed: [288, 4] },
+  ultra: { id: 'ultra', dpr: 2, shadow: 4096, forest: 1.3, nearTrees: 60, terrain: 3.2, crowd: 1, people: 140, sky: 1536, flakes: 5000, post: true, lod: [34, 90], chunks: 12000, feed: [432, 2] },
 }
 
 /** Everything that stands in a venue. Built once, conditions can change without rebuilding. */
@@ -81,6 +82,9 @@ export class VenueScene {
     s.add(this.sun, this.sun.target, this.fill, this.fill.target)
     this.snow = new Snowfall(q.flakes); s.add(this.snow, this.spray, this.breath)
   }
+  get walls(): VideoWall[] { return [this.course?.wall, ...this.hills.map((h) => h.wall)].filter((w) => !!w) }
+  /** Puts a board on every big screen of the venue. */
+  announce(b: Board) { for (const w of this.walls) w.show(b) }
   private audience(): Spot[] {
     const r = makeRng(77), out: Spot[] = [], at = new THREE.Vector3(), { crowd } = this.q
     const take = (seats: Seat[], o: { fill: number; lively: number; hill?: HillModel }) => { for (const s of seats) if (r.next() < o.fill) { at.set(s.p[0] + r.range(-0.1, 0.1), s.p[1], s.p[2] + r.range(-0.1, 0.1)); if (o.hill) at.applyEuler(o.hill.rotation).add(o.hill.position); out.push({ p: [at.x, at.y, at.z], yaw: s.yaw + (o.hill?.rotation.y ?? 0) + r.range(-0.25, 0.25), s: s.s * r.range(0.95, 1.04), lively: o.lively }) } }

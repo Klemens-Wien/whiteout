@@ -5,7 +5,8 @@ import { Builder, type V3 } from './Builder.ts'
 import { cabin, floodMast, railing } from './stands.ts'
 import { landHalf, type PlacedHill, type VenueGeo } from './geo.ts'
 import { groomedMaterial, ribbon } from './groomed.ts'
-import { bannerBand, numberBoards, numberTexture, VideoWall } from './signs.ts'
+import { bannerBand, numberBoards, numberTexture } from './signs.ts'
+import { VideoWall } from './videoWall.ts'
 import type { WorldTex } from './textures.ts'
 
 export interface Seat { p: V3; yaw: number; s: number }

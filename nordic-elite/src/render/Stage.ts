@@ -7,6 +7,7 @@ import { GradeEffect } from './grade.ts'
 import { loadAthleteAssets } from './athlete/assets.ts'
 import type { Part } from './world/realgeo.ts'
 import { QUALITY, VenueScene, type Quality } from './world/VenueScene.ts'
+import { WallFeed } from './world/videoWall.ts'
 
 export interface Shot { pos: THREE.Vector3; look: THREE.Vector3; fov: number }
 /** Renderer, camera and the loaded venue. Scenes move the camera through `aim`. */
@@ -26,6 +27,7 @@ export class Stage {
   frameMs = 16; scale = 1
   private composer: EffectComposer | null = null
   private pass: RenderPass | null = null; 
+  private feed: WallFeed | null = null
   private look = new THREE.Vector3()
   private cur: Shot = { pos: new THREE.Vector3(0, 5, 0), look: new THREE.Vector3(), fov: 45 }
   private slow = 0
@@ -43,10 +45,11 @@ export class Stage {
       this.quality = q; await loadAthleteAssets(); progress(0.12)
       const old = this.venue; this.venue = null; old?.dispose()
       const s = await VenueScene.load(this.gl, v, c, q, part, (f) => progress(0.12 + f * 0.85))
-      this.venue = s; this.key = key; this.setupPost(); this.expose(); progress(1)
+      this.venue = s; this.key = key; this.setupPost(); this.setupFeed(s, q); this.expose(); progress(1)
     })()
     try { await this.loading } finally { this.loading = null }
   }
+  private setupFeed(v: VenueScene, q: Quality) { this.feed?.dispose(); this.feed = q.feed && v.walls.length ? new WallFeed(...q.feed) : null; for (const w of v.walls) w.live = this.feed?.target.texture ?? null }
   private expose() { if (this.venue) this.gl.toneMappingExposure = this.venue.atm.exposure }
   private setupPost() {
     this.composer?.dispose(); this.composer = null
@@ -77,12 +80,13 @@ export class Stage {
     this.t += dt; this.shake *= Math.exp(-dt * 6)
     const v = this.venue; if (!v) { this.gl.setRenderTarget(null); this.gl.setClearColor('#14171b', 1); this.gl.clear(); return }
     v.update(this.t, dt, this.camera, this.focus, this.shadowRadius, this.height)
+    this.feed?.render(this.gl, { scene: v.scene, camera: this.camera, focus: this.focus, ground: (x, z) => v.geo.height(x, z) }, v.walls)
     if (this.composer) { this.pass!.mainScene = v.scene; this.composer.render(dt) } else this.gl.render(v.scene, this.camera)
     // resolution follows the frame time: heavy scenes get softer instead of slower
     if (dt > 0 && dt < 0.2) { this.frameMs += (dt * 1000 - this.frameMs) * 0.04; this.slow += dt }
     if (this.slow > 1.6) { this.slow = 0; const want = this.frameMs > 21 ? this.scale * 0.88 : this.frameMs < 17.4 ? this.scale * 1.05 : this.scale, n = clamp(want, 0.55, 1); if (Math.abs(n - this.scale) > 0.02) { this.scale = n; this.onScale?.(n) } }
   }
   onScale: ((s: number) => void) | null = null
-  dispose() { this.composer?.dispose(); this.venue?.dispose(); this.venue = null; this.key = '' }
+  dispose() { this.composer?.dispose(); this.feed?.dispose(); this.venue?.dispose(); this.venue = null; this.key = '' }
 }
 const lerpPortrait = (a: number) => 1 + (1 - a) * 0.95

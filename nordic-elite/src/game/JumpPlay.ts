@@ -12,6 +12,7 @@ import { scoreJump, type JumpScore } from '../sim/judge.ts'
 import { clamp, damp, smoothstep } from '../sim/math.ts'
 import { jumpTape, quantJump } from '../sim/replay.ts'
 import { hashSeed, makeRng } from '../sim/rng.ts'
+import { jumpBoard, type Jumper } from './boards.ts'
 import { emit } from './events.ts'
 import { JumpActor } from './JumpActor.ts'
 import { orbit } from './orbit.ts'
@@ -27,6 +28,7 @@ export interface JumpSetup {
   intent?: JumpIntentOptions
   lag?: number            // seconds the cue is shown earlier, for devices with input delay
   auto?: boolean          // start without waiting (spectator view)
+  who?: Jumper            // name on the big screen
 }
 export type JumpStageName = 'intro' | 'ready' | 'run' | 'landed' | 'replay' | 'over'
 /** Live values for the HUD, read every frame without going through React. */
@@ -43,7 +45,7 @@ export class JumpPlay {
   readonly setup: JumpSetup
   private stage: Stage; private hill: HillModel; private actor: JumpActor; private pilot: JumpPilot | null
   private acc = 0; private t = 0; private wait = 0; private intent: JumpIntent; private look = 0; private started = false; private after = 0; private cut = true
-  private aHeld = false; private wantStart = false
+  private aHeld = false; private wantStart = false; private boardAt = -1
   private rep: { s: JumpState; p: JumpState; read: () => JumpInput; acc: number; t: number; cam: number } | null = null
   constructor(stage: Stage, setup: JumpSetup) {
     this.stage = stage; this.setup = setup; const v = stage.venue!
@@ -92,6 +94,7 @@ export class JumpPlay {
     // HUD values
     h.phase = s.phase; h.speed = s.v * 3.6; h.p = s.p; h.r = s.r; h.toEdge = s.dist; const cue = this.cue(s), lag = this.setup.lag ?? 0; h.eta = cue.takeoff - lag; h.rise = s.rise; h.wind = env.wind.head(s.clock, s.x); h.cross = env.wind.cross(s.clock, s.x); h.dist = s.phase === 'flight' ? env.hill.landDist(Math.max(0, s.x)) : s.distance; h.hgt = s.hgt; h.ttg = cue.landing - lag; h.mode = s.mode
     this.stage.focus.copy(this.actor.pos)
+    if (this.stage.t > this.boardAt) { this.boardAt = this.stage.t + 0.7; this.stage.venue!.announce(jumpBoard(this.setup.who, h, s.phase === 'done' ? this.score : null, env.gate)) }
   }
   private cue(s: JumpState): JumpCue { return { takeoff: s.phase === 'inrun' && s.v > 1 ? s.dist / s.v - TAKEOFF_TIME : 9, landing: s.phase === 'flight' ? timeToGround(s, this.setup.env.hill) - (TELEMARK_TIME + 0.1) : 9 } }
   private camera(mode: JumpCam, dt: number, s: JumpState) {

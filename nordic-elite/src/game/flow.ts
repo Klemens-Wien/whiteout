@@ -57,10 +57,11 @@ function toBeat(c: Competition, order: number): number {
   const h = c.hill.spec, e = c.jumpEnv(order), wind = -e.wind.spec.mean * (e.wind.spec.mean > 0 ? h.windHead : h.windTail), gate = -(e.gate - h.baseGate) * h.gateStep * h.gateFactor, me = c.jumpOrder()[order]!.entry, had = c.def.first === 'race' ? c.raceStandings().find((s) => s.entry.id === me.id)?.points ?? 0 : c.jumpPoints(me)
   return Math.round((h.k + (best - had - 60 - (c.def.style ? 54 : 0) - wind - gate) / h.meterValue) * 2) / 2
 }
+const jumper = (a: Athlete) => ({ name: `${a.first} ${a.last}`, nation: a.nation })
 function nextJump() {
   const c = S().comp!, o = c.jumpOrder(), i = c.runJumps(c.jumpsDone(), (e) => e.isPlayer); if (i >= o.length) { c.finishJump(); board('board'); return }
   const { entry, athlete } = o[i]!, st = game().save.settings
-  const play = new JumpPlay(director.stage!, { hillIndex: c.spec.hillIndex, env: c.jumpEnv(i), params: c.params(athlete, true), look: look(athlete, 'jump', entry.bib, entry.role, c.def.team > 1), control: 'player', camera: st.camJump, beat: toBeat(c, i), scoring: c.scoring(), ...jumpDevice() })
+  const play = new JumpPlay(director.stage!, { hillIndex: c.spec.hillIndex, env: c.jumpEnv(i), params: c.params(athlete, true), look: look(athlete, 'jump', entry.bib, entry.role, c.def.team > 1), who: jumper(athlete), control: 'player', camera: st.camJump, beat: toBeat(c, i), scoring: c.scoring(), ...jumpDevice() })
   director.start(play); game().set({ screen: 'play', paused: false }); upd({ phase: 'jump', order: i, row: null })
   play.onScore = (score, state) => {
     c.record(i, entry, athlete, score); const row = c.jumps.at(-1)!; addStats({ jumps: 1, metres: Math.round(score.distance), falls: score.crashed ? 1 : 0, telemarks: score.telemark ? 1 : 0 }, { longest: score.crashed ? 0 : score.distance, longestHill: c.hill.spec.name, bestTotal: score.total })
@@ -76,7 +77,7 @@ export function afterJump() { const s = S(); if (s.ctx.kind === 'practice') { pr
 export function watch(row: JumpRow) {
   const c = S().comp!, env = { ...c.jumpEnv(row.order, row.round), gate: row.gate }, back = S().phase; if (row.entry.isPlayer) return
   if (!director.at(c.spec.venue, 'jump')) { at(c, 'jump', () => watch(row)); return }
-  const play = new JumpPlay(director.stage!, { hillIndex: c.spec.hillIndex, env, params: c.params(row.athlete), look: look(row.athlete, 'jump', row.entry.bib, row.entry.role, c.def.team > 1), control: 'ai', camera: game().save.settings.camJump === 'ego' ? 'chase' : game().save.settings.camJump, beat: 0, scoring: c.scoring(), pressure: c.spec.pressure, auto: true })
+  const play = new JumpPlay(director.stage!, { hillIndex: c.spec.hillIndex, env, params: c.params(row.athlete), look: look(row.athlete, 'jump', row.entry.bib, row.entry.role, c.def.team > 1), who: jumper(row.athlete), control: 'ai', camera: game().save.settings.camJump === 'ego' ? 'chase' : game().save.settings.camJump, beat: 0, scoring: c.scoring(), pressure: c.spec.pressure, auto: true })
   director.start(play); game().set({ screen: 'play' }); upd({ phase: 'watch', row, note: back })
 }
 export function endWatch() { board((S().note as 'board' | 'raceboard') ?? 'board') }
@@ -114,7 +115,7 @@ function drill() { game().patch((q) => { const c = q.career; if (!c) return {}; 
 /** Free jumping on any hill. Every jump gets new wind. */
 export async function practice(c: Competition) {
   const g = game(); if (g.session?.comp !== c) { g.set({ session: { comp: c, ctx: { kind: 'practice' }, phase: 'jump', row: null, order: 0 }, screen: 'play', paused: false }); if (!(await director.venue(c.spec.venue, c.spec.cond, 'jump'))) return }
-  const e = c.spec.entries[0]!, a = e.athletes[0]!, i = round++, env = c.jumpEnv(i), play = new JumpPlay(director.stage!, { hillIndex: c.spec.hillIndex, env, params: c.params(a, true), look: look(a, 'jump', e.bib), control: 'player', camera: game().save.settings.camJump, beat: 0, scoring: c.scoring(), ...jumpDevice() })
+  const e = c.spec.entries[0]!, a = e.athletes[0]!, i = round++, env = c.jumpEnv(i), play = new JumpPlay(director.stage!, { hillIndex: c.spec.hillIndex, env, params: c.params(a, true), look: look(a, 'jump', e.bib), who: jumper(a), control: 'player', camera: game().save.settings.camJump, beat: 0, scoring: c.scoring(), ...jumpDevice() })
   play.skipIntro(); director.start(play); game().set({ screen: 'play', paused: false }); upd({ phase: 'jump', order: i, row: null })
   play.onScore = (score, st) => { addStats({ jumps: 1, metres: Math.round(score.distance), falls: score.crashed ? 1 : 0, telemarks: score.telemark ? 1 : 0 }, { longest: score.crashed ? 0 : score.distance, longestHill: c.hill.spec.name }); hillRecord(c, score.distance, a, st.crashed); upd({ phase: 'card', row: { entry: e, athlete: a, score, order: i, gate: env.gate, round: 0, points: score.total } }); if (a.id === 'me') drill() }
 }

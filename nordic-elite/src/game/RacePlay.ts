@@ -15,6 +15,7 @@ import { markTape, quantRace, raceTape, splitTape } from '../sim/replay.ts'
 import { naturalLength, paceOf, type PushScheme } from '../sim/stroke.ts'
 import type { BibRole } from '../sim/competition.ts'
 import { bibStyle } from './bibs.ts'
+import { raceBoard } from './boards.ts'
 import { emit } from './events.ts'
 import { orbit } from './orbit.ts'
 import { raceShot, type RaceCam } from './raceShots.ts'
@@ -40,7 +41,7 @@ export class RacePlay {
   count = { perfect: 0, overtakes: 0, top: 0 }
   private ghost: { race: Race; read: () => RaceInput; m: AthleteModel } | null = null; private shadows: Shadow[] = []; private sent = 0
   readonly setup: RaceSetup; readonly race: Race; readonly course: Course
-  private stage: Stage; private actors: Actor[] = []; private acc = 0; private t = 0; private cut = true; private focusId: string; private lastRank = 0; private splits = 0; private camHd = 0; input: RaceInput = idleInput(); private tmp = new THREE.Vector3(); private lastBeat = 0; private intent: RaceIntent; private look = 0
+  private stage: Stage; private actors: Actor[] = []; private acc = 0; private t = 0; private cut = true; private focusId: string; private lastRank = 0; private splits = 0; private camHd = 0; input: RaceInput = idleInput(); private tmp = new THREE.Vector3(); private lastBeat = 0; private intent: RaceIntent; private look = 0; private boardAt = -1
   constructor(stage: Stage, setup: RaceSetup) {
     this.stage = stage; this.setup = setup; this.race = setup.race; this.course = setup.race.spec.course; this.focusId = setup.playerId ?? setup.race.racers[0]!.id; paceState.level = 1; setGameKeys(true)
     this.intent = new RaceIntent(setup.intent ?? raceOptions(LEVELS.standard)); this.hud.scheme = this.target.spec.scheme ?? 'beat'
@@ -149,6 +150,7 @@ export class RacePlay {
     }
     if (this.lastRank && r.rank < this.lastRank && this.race.t > 5 && r.started) { this.count.overtakes++; emit('overtake', r.rank) } this.lastRank = r.rank; if (h.speed > this.count.top) this.count.top = h.speed
     if (this.setup.live) this.liveHud(h, r)
+    if (this.stage.t > this.boardAt) { this.boardAt = this.stage.t + 1; this.stage.venue!.announce(raceBoard(this.race, r, h.total)) }
   }
   private camera(dt: number) {
     const st = this.stage, F = st.focus, h = this.hud, a = this.actors.find((q) => q.r.id === this.focusId)!, r = a.r, pos = new THREE.Vector3(), look = new THREE.Vector3(); let fov = 54, rate = 8

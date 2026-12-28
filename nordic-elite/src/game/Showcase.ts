@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { AthleteModel, type AthleteOptions } from '../render/athlete/AthleteModel.ts'
 import * as P from '../render/athlete/pose.ts'
 import type { Stage } from '../render/Stage.ts'
+import { venueBoard } from './boards.ts'
 import { PodiumFlags } from './podiumFlags.ts'
 import { tourShot, venueShot } from './showShots.ts'
 import { exhale } from './vapour.ts'
@@ -19,7 +20,7 @@ export class Showcase {
   private stage: Stage; private group = new THREE.Group(); private people: { m: AthleteModel; pose: (t: number) => P.Pose; at: THREE.Vector3; yaw: number }[] = []; private t = 0; private cut = true; private spin = 0; private key = ''; private props: THREE.Object3D[] = []; private base = new THREE.Vector3(); private hd = 0; private holder: THREE.Scene | null = null
   constructor(stage: Stage) { this.stage = stage }
   private attach() {
-    const v = this.stage.venue; if (!v || this.holder === v.scene) return; this.holder = v.scene; v.scene.add(this.group); this.cut = true
+    const v = this.stage.venue; if (!v || this.holder === v.scene) return; this.holder = v.scene; v.scene.add(this.group); v.announce(venueBoard(v.geo.venue)); this.cut = true
     if (v.geo.courses[0]) { const p = v.geo.courses[0].pos(-16, 0); this.base.set(p.x, p.h + 0.02, p.z); this.hd = p.heading } else { this.base.set(6, v.geo.height(6, 2) + 0.4, 2); this.hd = 0 }
   }
   private clear() { for (const p of this.people) { p.m.removeFromParent(); p.m.dispose() } this.people = []; for (const o of this.props) { o.removeFromParent(); o.traverse((q) => { const m = q as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); for (const t of ([] as THREE.Material[]).concat(m.material)) { (t as THREE.MeshStandardMaterial).map?.dispose(); t.dispose() } } }) } this.props = [] }

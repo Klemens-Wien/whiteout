@@ -8,7 +8,10 @@ import { Builder, type V3 } from './Builder.ts'
 import type { VenueGeo } from './geo.ts'
 import { groomedMaterial, trail } from './groomed.ts'
 import type { Seat } from './HillModel.ts'
-import { bannerBand, finishTexture, laneBoards, laneBoardTexture, numberBoards, numberTexture, VideoWall } from './signs.ts'
+import { bannerBand, finishTexture, laneBoards, laneBoardTexture, numberBoards, numberTexture } from './signs.ts'
+import { gable, roofUnderside, standRear, towerSides } from './facades.ts'
+import { floodMast } from './stands.ts'
+import { VideoWall } from './videoWall.ts'
 import { clodMaterial } from './rocks.ts'
 import type { WorldTex } from './textures.ts'
 
@@ -53,20 +56,21 @@ export class CourseModel extends THREE.Group {
       B.box([cxx, base / 2 + 0.2, zz(zf + N * D * 0.5)], [wide, Math.max(1.4, 1.6 - base), N * D], '#8d949c')
       for (let i = 0; i < N; i++) { const z = zz(zf + i * D), y = 0.7 + i * H; B.box([cxx, y - 0.62, z], [wide, 1.25, D], i % 2 ? '#a3aab2' : '#b2b8bf', { rough: 0.9 }); for (let q = 0; q < wide / 0.56; q++) { const x = F.a + 0.3 + q * 0.56; if (Math.abs(((x - F.a) % 19.5) - 9.75) < 9.1) this.seats.push({ p: [x, y + 0.02, z], yaw, s: 1 }) } }
       for (let x = F.a + 0.2; x < F.b; x += 19.5) B.beam([x, 0.8, zz(zf)], [x, 0.8 + N * H, zz(zf + N * D)], 0.9, 0.12, '#d7dbe0', { rough: 0.9 })
-      const zb = zf + N * D + 0.3, yt = 0.7 + N * H; B.box([cxx, yt / 2 + 2.6, zz(zb)], [wide, yt + 6, 0.35], '#2a3646', { metal: 0.3, rough: 0.55 })
+      const zb = zf + N * D + 0.3, yt = 0.7 + N * H; const bays = Math.max(2, Math.round(wide / 12)); bands.push(bannerBand(standRear(B, { a: F.a, b: F.b, at: zz, wall: zb, top: yt + 5.6, bays, ground: gy, accent: cx.accent }), 1.7, 8.4, 6, 0))
       for (let x = F.a + 4; x < F.b - 2; x += 8) B.box([x + 2, yt + 1.75, zz(zb - 0.9)], [7.2, 2.5, 1.7], '#16232f', { rough: 0.1, metal: 0.6, glow: 0.2 })
       B.box([cxx, yt + 3.15, zz(zb - 0.9)], [wide, 0.25, 2.4], '#e6eaee', { rough: 0.5 })
       const ry = yt + 6.6; B.box([cxx, ry, zz(zb - 8.4)], [wide + 3, 0.34, 18.5], '#dfe4e9', { metal: 0.3, rough: 0.45, rot: [S * 0.075, 0, 0] })
-      for (let x = F.a; x <= F.b + 0.1; x += wide / Math.max(2, Math.round(wide / 12))) { B.beam([x, base - 1, zz(zb + 1.6)], [x, ry + 1.2, zz(zb + 0.6)], 0.5, 0.5, '#e3e8ed', { metal: 0.5 }); B.truss([x, ry + 0.7, zz(zb)], [x, ry + 0.15, zz(zf + 2.6)], 0.8, '#cfd6dd', 9, 0.1) }
+      roofUnderside(B, { a: F.a, b: F.b, at: zz, y: (d) => ry - 0.075 * (d - zb + 8.4), from: zb - 16, to: zb - 1, rot: S * 0.075 })
+      for (let x = F.a; x <= F.b + 0.1; x += wide / bays) { B.beam([x, base - 1, zz(zb + 1.6)], [x, ry + 1.2, zz(zb + 0.6)], 0.5, 0.5, '#e3e8ed', { metal: 0.5 }); B.truss([x, ry + 0.7, zz(zb)], [x, ry + 0.15, zz(zf + 2.6)], 0.8, '#cfd6dd', 9, 0.1) }
       bands.push(bannerBand(S > 0 ? [[F.b + 1.5, ry - 1.35, zz(zf + 1.0)], [F.a - 1.5, ry - 1.35, zz(zf + 1.0)]] : [[F.a - 1.5, ry - 1.35, zz(zf + 1.0)], [F.b + 1.5, ry - 1.35, zz(zf + 1.0)]], 1.25, 6.8, 2, 0), bannerBand(S > 0 ? [[F.b, 0.08, zz(zf - 0.9)], [F.a, 0.08, zz(zf - 0.9)]] : [[F.a, 0.08, zz(zf - 0.9)], [F.b, 0.08, zz(zf - 0.9)]], 1.0, 5.4, 4))
-      for (const e of [F.a - 0.1, F.b + 0.1]) B.box([e, yt / 2, zz(zf + N * D * 0.5)], [0.2, yt + 1.6, N * D], '#c3c9cf', { rough: 0.7 })
+      for (const e of [F.a - 0.1, F.b + 0.1]) gable(B, { x: e, front: zz(zf - 0.4), rear: zz(zb), top: yt + 1.1 })
       for (let x = F.a + 2; x < F.b; x += 0.62) if (rng.next() < 0.8) this.seats.push({ p: [x, gy(x, zz(zf - 1.7)) + 0.05, zz(zf - 1.6 - rng.next() * 1.4)], yaw, s: 1 })
       for (let i = 0, n = Math.floor(wide / 7.4); i <= n; i++) { const x = F.a + (wide * i) / n; B.beam([x, ry + 0.6, zz(zb - 1)], [x, ry + 7, zz(zb - 1)], 0.09, 0.09, '#e8ecf0', { metal: 0.6 }); this.flags.push({ p: [x, ry + 6.9, zz(zb - 1)], cell: (i * 3) % FLAG_CELLS, w: 2.3, h: 1.45 }) }
     }
     // --- finish tower with timber louvres, opposite the stand ---------------------------------------------------------------------
     const zo = (d: number) => z0 - S * d, clearAt = (x: number, d: number, r: number) => { const z = zo(d); for (const c of this.cs) for (let i = 0; i < c.n; i += 2) if (Math.hypot(c.x[i]! - x, c.z[i]! - z) < r) return false; return !geo.hills.some((h) => { const dx = st.x + x * co + z * si - h.x0, dz = st.z - x * si + z * co - h.z0, lat = Math.abs(dx * (h.cos ?? 1) - dz * (h.sin ?? 0)), u = dx * (h.sin ?? 0) + dz * (h.cos ?? 1); return u > -h.topU && u < h.hill.xEnd + 6 && lat < h.spec.trackWidth + 4 }) }
     const td = half + 16; if (clearAt(9, td, 13)) {
-      const g = gy(9, zo(td)) - 1, f = S > 0 ? 1 : -1; B.box([9, g + 7.5, zo(td)], [17, 15, 8], '#3a332c', { rough: 0.9 }); const zf = zo(td - 4.05)
+      const g = gy(9, zo(td)) - 1, f = S > 0 ? 1 : -1; B.box([9, g + 7.5, zo(td)], [17, 15, 8], '#8a6a47', { rough: 0.9 }); towerSides(B, { x: 9, z: zo(td), foot: g, w: 17, d: 8, h: 15 }); const zf = zo(td - 4.05)
       for (let i = 0; i < 3; i++) { const y = g + 3.6 + i * 4.3; B.box([9, y, zf], [16.2, 2.3, 0.3], '#14212d', { rough: 0.08, metal: 0.6, glow: 0.22 }); B.box([9, y + 1.75, zf + f * 0.3], [17.6, 0.5, 1.5], '#e9edf0', { rough: 0.5 }) }
       for (let x = 0.7; x <= 17.4; x += 0.42) { B.box([x, g + 7.6, zf + f * 0.62], [0.09, 13.2, 0.2], x % 0.84 < 0.42 ? '#b98e5c' : '#a87c4b', { rough: 0.85 }) } B.box([9, g + 15.4, zo(td)], [19, 0.5, 10.6], '#e9edf0', { rough: 0.5 }); B.box([9, g + 16.9, zo(td + 1)], [9, 2.6, 5], '#14212d', { rough: 0.08, metal: 0.6, glow: 0.3 }); B.box([9, g + 18.4, zo(td + 1)], [10.2, 0.35, 6.2], '#e9edf0')
       bands.push(bannerBand(f > 0 ? [[0.4, g + 0.9, zf + 0.85], [17.6, g + 0.9, zf + 0.85]] : [[17.6, g + 0.9, zf - 0.85], [0.4, g + 0.9, zf - 0.85]], 1.15, 4.3, 0, 0), bannerBand(f > 0 ? [[0.4, g + 13.7, zf + 0.85], [17.6, g + 13.7, zf + 0.85]] : [[17.6, g + 13.7, zf - 0.85], [0.4, g + 13.7, zf - 0.85]], 1.2, 5.7, 5, 0))
@@ -78,7 +82,7 @@ export class CourseModel extends THREE.Group {
     for (const [x, d] of [[22, half + 6.4], [-24, half + 9.5]] as const) if (clearAt(x, d, 3.4)) { const y = gy(x, zo(d)); B.box([x, y + 1.1, zo(d)], [2.2, 0.16, 2.2], '#3a4048'); for (const a of [-1, 1]) for (const b of [-1, 1]) B.beam([x + a, y, zo(d + b)], [x + a, y + 2.1, zo(d + b)], 0.06, 0.06, '#aab1b8', { metal: 0.6 }); B.beam([x, y + 1.1, zo(d)], [x, y + 2.5, zo(d)], 0.12, 0.12, '#22262b'); B.box([x - 0.1, y + 2.65, zo(d)], [0.9, 0.36, 0.32], '#191c20', { rough: 0.4 }); this.seats.push({ p: [x + 0.55, y + 1.2, zo(d + 0.3)], yaw: 0, s: 1 }) }
     if (F.w > 24 || geo.bearing === null) for (let x = -58; x < 20; x += 0.95) if (rng.next() < 0.55 && clearAt(x, half + 13.2, 3)) this.seats.push({ p: [x, gy(x, zo(half + 13.2)) + 0.02, zo(half + 12.8 + rng.next() * 1.4)], yaw: 0, s: 1 })
     // --- flood lights and video wall ------------------------------------------------------------------------------------------------------
-    for (const [x, d] of [[-70, -14], [70, -14], [-70, 25], [70, 25], [-20, -15.5]] as const) { const dd = -d * 1; if (!clearAt(x, dd, 5) && geo.bearing !== null) continue; const z = zo(dd), y = gy(x, z), f = Math.sign(z0 - z) || 1; B.beam([x, y - 1, z], [x, y + 19, z], 0.5, 0.5, '#7d858e', { round: 8, taper: 0.55, metal: 0.65 }); for (let i = 0; i < 6; i++) B.box([x - 1.6 + (i % 3) * 1.6, y + 18.8 + Math.floor(i / 3) * 0.9, z + f * 0.25], [1.1, 0.66, 0.2], '#fff6e4', { glow: 1, rough: 0.3 }); this.lamps.push([x, y + 19.2, z + f * 0.4]) }
+    for (const [x, d] of [[-70, -14], [70, -14], [-70, 25], [70, 25], [-20, -15.5]] as const) { const dd = -d * 1; if (!clearAt(x, dd, 5) && geo.bearing !== null) continue; const z = zo(dd), y = gy(x, z); this.lamps.push(floodMast(B, [x, y, z], y + 19, [x * 0.45, 0, z0])) }
     const wd = half + 13.5, wx = clearAt(60, wd, 7) ? 60 : 78, wy = gy(wx, zo(wd)), wa = (S > 0 ? 0 : Math.PI) - S * 0.75; this.wall = new VideoWall(12.4, 7); this.wall.mesh.position.set(wx, wy + 7.6, zo(wd)); this.wall.mesh.rotation.y = wa; this.add(this.wall.mesh)
     { const c = Math.cos(wa), s = Math.sin(wa), z = zo(wd); B.box([wx - s * 0.35, wy + 7.6, z - c * 0.35], [13.1, 7.7, 0.5], '#22272d', { rot: [0, wa, 0], rough: 0.5 }); for (const q of [-4, 4]) B.beam([wx + c * q - s * 0.5, wy - 1, z - s * q - c * 0.5], [wx + c * q - s * 0.5, wy + 5, z - s * q - c * 0.5], 0.42, 0.42, '#454b53', { metal: 0.6 }) }
 

@@ -74,21 +74,3 @@ export function numberBoards(items: { i: number; p: V3; yaw: number; w: number; 
   for (const it of items) { const c = Math.cos(it.yaw) * it.w / 2, s = Math.sin(it.yaw) * it.w / 2, b = pos.length / 3, u = (it.i % 8) / 8, v = 1 - (Math.floor(it.i / 8) + 1) / 4, [x, y, z] = it.p; pos.push(x - c, y, z + s, x + c, y, z - s, x - c, y + it.h, z + s, x + c, y + it.h, z - s); uv.push(u, v, u + 0.125, v, u, v + 0.25, u + 0.125, v + 0.25); idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2) }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g
 }
-
-export interface BoardRow { l: string; r?: string; bold?: boolean; color?: string }
-/** Video wall in the stadium, repainted on demand. */
-export class VideoWall {
-  canvas = document.createElement('canvas'); tex: THREE.CanvasTexture; mesh: THREE.Mesh
-  constructor(w: number, h: number) {
-    this.canvas.width = 768; this.canvas.height = 432; this.tex = new THREE.CanvasTexture(this.canvas); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: this.tex, toneMapped: true, color: '#e6e6e6' })); this.draw('NORDIC ELITE', [])
-  }
-  draw(title: string, rows: BoardRow[], accent = '#b3202c') {
-    const g = this.canvas.getContext('2d')!; g.fillStyle = '#0d1014'; g.fillRect(0, 0, 768, 432); g.fillStyle = accent; g.fillRect(0, 0, 768, 8); g.fillStyle = '#f3f5f7'; g.textBaseline = 'middle'; g.textAlign = 'left'
-    if (!rows.length) { g.textAlign = 'center'; g.font = `900 84px ${FONT}`; g.fillText(title, 384, 216, 700) } else {
-      g.font = `800 44px ${FONT}`; g.fillText(title, 34, 56, 700); rows.slice(0, 6).forEach((r, i) => { const y = 122 + i * 54; g.fillStyle = i % 2 ? '#0d1014' : '#171c22'; g.fillRect(20, y - 26, 728, 52); g.fillStyle = r.color ?? '#e9edf1'; g.font = `${r.bold ? 800 : 500} 34px ${FONT}`; g.textAlign = 'left'; g.fillText(r.l, 38, y, 500); if (r.r) { g.textAlign = 'right'; g.fillText(r.r, 730, y, 220) } })
-    }
-    this.tex.needsUpdate = true
-  }
-  dispose() { this.tex.dispose(); this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose() }
-}

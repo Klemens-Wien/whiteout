@@ -5,7 +5,7 @@ const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), UP = new THREE.
 export type V3 = [number, number, number]
 
 const hsl = { h: 0, s: 0, l: 0 }
-/** What a surface is made of follows from its paint: 0 paint, 1 boards, 2 concrete, 3 glass. */
+/** What a surface is made of follows from its paint: 0 paint, 1 boards, 2 concrete, 3 glass. Ribbed metal (4) has to be asked for. */
 function patternOf(c: THREE.Color, rough: number, metal: number): number {
   if (rough < 0.2 && metal > 0.4) return 3
   c.getHSL(hsl, THREE.SRGBColorSpace)
@@ -16,17 +16,17 @@ function patternOf(c: THREE.Color, rough: number, metal: number): number {
 export class Builder {
   parts: THREE.BufferGeometry[] = []
   origin = new THREE.Matrix4()
-  private push(g: THREE.BufferGeometry, color: THREE.ColorRepresentation, rough: number, metal: number, glow: number) {
-    const n = g.getAttribute('position').count, c = new THREE.Color(color), col = new Float32Array(n * 3), s = new Float32Array(n * 4), pattern = patternOf(c, rough, metal)
+  private push(g: THREE.BufferGeometry, color: THREE.ColorRepresentation, rough: number, metal: number, glow: number, kind?: number) {
+    const n = g.getAttribute('position').count, c = new THREE.Color(color), col = new Float32Array(n * 3), s = new Float32Array(n * 4), pattern = kind ?? patternOf(c, rough, metal)
     for (let i = 0; i < n; i++) { col.set([c.r, c.g, c.b], i * 3); s.set([rough, metal, glow, pattern], i * 4) }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('surf', new THREE.BufferAttribute(s, 4)); g.deleteAttribute('uv')
     g.applyMatrix4(this.origin); this.parts.push(g.index ? g.toNonIndexed() : g)
     return this
   }
-  box(c: V3, size: V3, color: THREE.ColorRepresentation, o: { rot?: V3; rough?: number; metal?: number; glow?: number } = {}) {
+  box(c: V3, size: V3, color: THREE.ColorRepresentation, o: { rot?: V3; rough?: number; metal?: number; glow?: number; kind?: number } = {}) {
     const g = new THREE.BoxGeometry(...size)
     if (o.rot) g.applyMatrix4(tmpM.makeRotationFromEuler(new THREE.Euler(...o.rot, 'YXZ')))
-    g.translate(...c); return this.push(g, color, o.rough ?? 0.8, o.metal ?? 0, o.glow ?? 0)
+    g.translate(...c); return this.push(g, color, o.rough ?? 0.8, o.metal ?? 0, o.glow ?? 0, o.kind)
   }
   /** Beam with a rectangular or round section between two points. */
   beam(a: V3, b: V3, w: number, h: number, color: THREE.ColorRepresentation, o: { round?: number; rough?: number; metal?: number; taper?: number; glow?: number } = {}) {
@@ -38,13 +38,13 @@ export class Builder {
     return this.push(g, color, o.rough ?? 0.6, o.metal ?? 0, o.glow ?? 0)
   }
   /** Sweeps a closed polygon section (x, y) along stations; every station gives a centre and an up tilt. */
-  sweep(section: [number, number][], stations: { p: V3; scale?: number; pitch?: number; sx?: number; sy?: number }[], color: THREE.ColorRepresentation, o: { rough?: number; metal?: number; caps?: boolean; glow?: number } = {}) {
+  sweep(section: [number, number][], stations: { p: V3; scale?: number; pitch?: number; sx?: number; sy?: number }[], color: THREE.ColorRepresentation, o: { rough?: number; metal?: number; caps?: boolean; glow?: number; kind?: number } = {}) {
     const m = section.length, pos: number[] = []
     const at = (s: (typeof stations)[number], k: number): V3 => { const [x, y] = section[k % m]!, a = s.pitch ?? 0, yy = y * (s.sy ?? s.scale ?? 1); return [s.p[0] + x * (s.sx ?? s.scale ?? 1), s.p[1] + yy * Math.cos(a), s.p[2] + yy * Math.sin(a)] }
     for (let i = 0; i < stations.length - 1; i++) for (let k = 0; k < m; k++) { const a = at(stations[i]!, k), b = at(stations[i]!, k + 1), c = at(stations[i + 1]!, k), d = at(stations[i + 1]!, k + 1); pos.push(...a, ...c, ...b, ...b, ...c, ...d) }
     if (o.caps !== false) for (const [s, f] of [[stations[0]!, 1], [stations.at(-1)!, -1]] as const) for (let k = 1; k < m - 1; k++) { const a = at(s, 0), b = at(s, k), c = at(s, k + 1); pos.push(...(f > 0 ? [...a, ...b, ...c] : [...a, ...c, ...b])) }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals()
-    return this.push(g, color, o.rough ?? 0.8, o.metal ?? 0, o.glow ?? 0)
+    return this.push(g, color, o.rough ?? 0.8, o.metal ?? 0, o.glow ?? 0, o.kind)
   }
   /** Truss between two points: chords plus zigzag diagonals. */
   truss(a: V3, b: V3, size: number, color: THREE.ColorRepresentation, seg = 0, thick = 0.1) {
