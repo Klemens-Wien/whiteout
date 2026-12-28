@@ -38,9 +38,9 @@ def shape(mix):
 
 BODY = {
     'm': {'macrodetails/caucasian-male-young': 1, 'macrodetails/universal-male-young-averagemuscle-minweight': .55, 'macrodetails/universal-male-young-maxmuscle-minweight': .3, 'macrodetails/universal-male-young-averagemuscle-averageweight': .15,
-          'macrodetails/height/male-young-averagemuscle-minweight-maxheight': .12, 'macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions': .5},
+          'macrodetails/height/male-young-averagemuscle-minweight-maxheight': .12, 'macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions': .5, 'mouth/mouth-angles-up': .45, 'eyebrows/eyebrows-angle-down': .4},
     'w': {'macrodetails/caucasian-female-young': 1, 'macrodetails/universal-female-young-averagemuscle-minweight': .6, 'macrodetails/universal-female-young-maxmuscle-minweight': .25, 'macrodetails/universal-female-young-averagemuscle-averageweight': .15,
-          'macrodetails/height/female-young-averagemuscle-minweight-maxheight': .1, 'macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions': .5},
+          'macrodetails/height/female-young-averagemuscle-minweight-maxheight': .1, 'macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions': .5, 'mouth/mouth-angles-up': .6, 'eyebrows/eyebrows-angle-down': .4},
 }
 STOCKY = {'m': {'macrodetails/universal-male-young-maxmuscle-averageweight': .8, 'macrodetails/universal-male-young-averagemuscle-minweight': -.55}, 'w': {'macrodetails/universal-female-young-maxmuscle-averageweight': .8, 'macrodetails/universal-female-young-averagemuscle-minweight': -.6}}
 FACES = {
@@ -338,11 +338,11 @@ def build(gen):
             gi = grid(rows, cols, True, True); pp = np.array(pp); out.append((pp, gi, wq, STRAP))
         return out
     def collar():
-        nv_ = B[np.unique(tri_mesh(reg['head'])[0])]; a, b = J['neck'], J['head']; ax = (b - a) / np.linalg.norm(b - a); rows, cols = 6, 28; pp = []
-        vn_ = np.flatnonzero((dom == nk) & (abs(B[:, 1] - y_collar - .008) < .022)); vn_ = vn_[vn_ < 13380]; nv_ = B[vn_]; c0 = nv_.mean(0); rx = np.percentile(abs(nv_[:, 0]), 96); rz = (np.percentile(nv_[:, 2], 98) - np.percentile(nv_[:, 2], 2)) / 2
-        for o, k in ((-.045, .022), (-.02, .012), (.008, .007), (.024, .0075), (.028, .004), (.02, -.004)):
-            for c in range(cols):
-                t_ = c / cols * 2 * np.pi; pp.append([c0[0] + np.sin(t_) * (rx + k), y_collar + o + .012 * -np.cos(t_), c0[2] + np.cos(t_) * (rz + k) + (o * ax[2] / ax[1])])
+        seam = B[np.intersect1d(tri_mesh(reg['head'])[0], tri_mesh(reg['suit'])[0])]; c0 = np.array([0, seam[:, 1].mean(), (seam[:, 2].max() + seam[:, 2].min()) / 2]); rows, cols = 6, 28
+        an = np.arctan2(seam[:, 0], seam[:, 2] - c0[2]); od = np.argsort(an); an, seam = an[od], seam[od]; t_ = np.linspace(-np.pi, np.pi, cols, endpoint=False)
+        L = np.stack([gaussian_filter1d(np.interp(t_, an, seam[:, k], period=2 * np.pi), 1.4, mode='wrap') for k in range(3)], 1); pp = []
+        for o, k in ((-.028, .010), (-.01, .0095), (.01, .0085), (.026, .008), (.03, .0045), (.02, -.006)):
+            for c in range(cols): pp.append([L[c, 0] + np.sin(t_[c]) * k, L[c, 1] + o, L[c, 2] + np.cos(t_[c]) * k])
         wq = np.zeros((rows * cols, len(BONES))); q = np.repeat([.1, .35, .6, .7, .7, .7], cols); wq[:, BONES.index('neck')] = q; wq[:, BONES.index('chest')] = 1 - q
         return np.array(pp), grid(rows, cols, True, True), wq, SUIT2
     def orient(p, idx, ctr):

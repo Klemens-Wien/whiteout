@@ -72,7 +72,7 @@ tint(np.exp(-(((X) / .014) ** 2 + ((Y - tip[1]) / .016) ** 2 + ((Z - tip[2]) / .
 ears = np.exp(-(((aX - .078) / .012) ** 2)) * (np.abs(Y - tip[1] - .01) < .045); tint(gaussian_filter(ears, 3), (1.14, .82, .78))
 lip = np.clip(1.25 - ell(.9085, .4845, .0165, .030), 0, 1); lip = sm(.12, .45, lip); tint(lip, (1.0, .66, .64)); tint(np.exp(-((u - .9085) / .0022) ** 2) * (np.abs(v - .4845) < .025), (.6, .5, .5))
 sock = np.exp(-(((aX - ex) / .02) ** 2 + ((Y - ey) / .012) ** 2)) * (Z > ez - .03); tint(sock, (.86, .78, .8)); tint(np.exp(-(((aX - ex) / .017) ** 2 + ((Y - ey) / .0042) ** 2)) * (Z > ez - .03), (.62, .52, .52))
-brow_y = ey + .0215 + .004 * np.sin(np.clip((aX - .012) / .042, 0, 1) * np.pi) - .10 * np.clip(aX - .044, 0, 1); brow = np.exp(-(((Y - brow_y) / (.0042 - .035 * np.clip(aX - .02, 0, .05))) ** 2)) * sm(.010, .016, aX) * (1 - sm(.048, .056, aX)) * (Z > ez - .035)
+brow_y = ey + .0178 + .0062 * np.sin(np.clip((aX - .012) / .042, 0, 1) * np.pi * .78) - .10 * np.clip(aX - .044, 0, 1); brow = np.exp(-(((Y - brow_y) / (.0042 - .035 * np.clip(aX - .02, 0, .05))) ** 2)) * sm(.010, .016, aX) * (1 - sm(.048, .056, aX)) * (Z > ez - .035)
 brow *= np.clip(.72 + .35 * noise((H, H), (1.6, .7)), 0, 1); 
 stub = sm(.0, .02, tip[1] - .012 - Y) * (1 - sm(-.002, .02, (tip[1] - .085) - Y)) * (Z > -.02) * (1 - lip); stub = gaussian_filter(stub, 8)
 col *= (1 + .035 * noise((H, H), 14) + .03 * noise((H, H), 3) + .02 * rng.normal(size=(H, H)))[..., None]; col[..., 1:] *= (1 - .03 * np.clip(noise((H, H), 22), -1, 2))[..., None]
