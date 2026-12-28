@@ -30,7 +30,7 @@ export class Rig {
   bones = {} as Record<BoneName, THREE.Bone>
   skeleton: THREE.Skeleton
   root = new THREE.Group()
-  skiL = new THREE.Object3D(); skiR = new THREE.Object3D(); poleL = new THREE.Object3D(); poleR = new THREE.Object3D()
+  skiL = new THREE.Bone(); skiR = new THREE.Bone(); poleL = new THREE.Bone(); poleR = new THREE.Bone()
   private J = {} as Record<BoneName, THREE.Vector3>
   private W = {} as Record<BoneName, THREE.Quaternion>
   private limb = {} as Record<string, Limb>
@@ -44,8 +44,9 @@ export class Rig {
       const bone = new THREE.Bone(); bone.name = b; this.bones[b] = bone
     }
     for (const b of BONES) { const p = PARENT[b]; const bone = this.bones[b]; bone.position.copy(this.J[b]); if (p) { bone.position.sub(this.J[p]); this.bones[p].add(bone) } else this.root.add(bone) }
-    this.skeleton = new THREE.Skeleton(BONES.map((b) => this.bones[b]), BONES.map((b) => new THREE.Matrix4().makeTranslation(-this.J[b].x, -this.J[b].y, -this.J[b].z)))
-    this.root.add(this.skiL, this.skiR, this.poleL, this.poleR)
+    const gear = [this.skiL, this.skiR, this.poleL, this.poleR]
+    this.skeleton = new THREE.Skeleton([...BONES.map((b) => this.bones[b]), ...gear], [...BONES.map((b) => new THREE.Matrix4().makeTranslation(-this.J[b].x, -this.J[b].y, -this.J[b].z)), ...gear.map(() => new THREE.Matrix4())])
+    this.root.add(...gear)
     const mk = (name: string, a: BoneName, b: BoneName, up: THREE.Vector3) => { const dir = this.J[b].clone().sub(this.J[a]); this.limb[name] = { len: dir.length(), dir: dir.clone().normalize(), rest: frame(new THREE.Quaternion(), dir, up).invert() } }
     for (const s of ['L', 'R'] as const) {
       const back = new THREE.Vector3(0, 0, -1)

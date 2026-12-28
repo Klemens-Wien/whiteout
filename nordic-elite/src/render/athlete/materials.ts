@@ -11,8 +11,8 @@ export const SKIN_TONES = ['#e2b196', '#d9a184', '#c98d6c', '#e8bfa8', '#b87a57'
 export const HAIR_COLORS = ['#2a1c14', '#4a3220', '#8a6a42', '#c2a068', '#15110f', '#7a3f22', '#5b4a3c']
 export const EYE_COLORS = ['#4d6f8c', '#5a4632', '#56705a', '#3a2b20']
 
-/** Palette slots written by tools/assets/build_athletes.py: colour, roughness, metalness. */
-const SLOTS = 17
+/** Palette slots written by tools/assets/build_athletes.py, then skis and pole (far.ts): colour, roughness, metalness. */
+const SLOTS = 20
 type Slot = [color: string, rough: number, metal: number]
 export function palette(kit: Kit, skin: string, hair: string, eye: string, hat: string): Slot[] {
   return [
@@ -121,16 +121,18 @@ export interface BibStyle { color?: string; ink?: string; band?: string; code?: 
 /** Invented partners, the same names as on the boards around the venue. */
 const PARTNERS: [string, string, string][] = [['VARGEN', '#10233f', '#ffffff'], ['LYSMARK', '#c4142c', '#ffffff'], ['FIRNWERK', '#1a1d21', '#d9f222']]
 const bibCache = new Map<string, THREE.CanvasTexture>()
+/** Size of the printed sheets. Half size saves 4 MB of graphics memory per athlete. */
+export const print = { scale: 1 }
 /**
  * Start number, laid out after the size limits in the FIS advertising rules 2024/25: digits at least 10 cm high, lower band
  * up to 8 cm, small numbers of up to 6 cm on both sides. The sheet is 0.46 m high, so 512 px = 0.46 m.
  */
 export function bibTexture(num: number | string, o: BibStyle = {}): THREE.CanvasTexture {
-  const { color = '#f6f7f8', ink = '#10141a', band = '#0d2347', code, flag, tag } = o, key = `${num}|${color}|${ink}|${band}|${code}|${tag}`
+  const { color = '#f6f7f8', ink = '#10141a', band = '#0d2347', code, flag, tag } = o, key = `${num}|${color}|${ink}|${band}|${code}|${tag}|${print.scale}`
   let t = bibCache.get(key)
   if (t) return t
-  const c = document.createElement('canvas'); c.width = 2048; c.height = 512
-  const g = c.getContext('2d')!, F = '"Archivo Variable", Arial, sans-serif'; g.fillStyle = color; g.fillRect(0, 0, 2048, 512); g.fillStyle = band; g.fillRect(0, 428, 2048, 84); g.fillRect(0, 0, 2048, 14)
+  const c = document.createElement('canvas'); c.width = 2048 * print.scale; c.height = 512 * print.scale
+  const g = c.getContext('2d')!, F = '"Archivo Variable", Arial, sans-serif'; g.scale(print.scale, print.scale); g.fillStyle = color; g.fillRect(0, 0, 2048, 512); g.fillStyle = band; g.fillRect(0, 428, 2048, 84); g.fillRect(0, 0, 2048, 14)
   g.fillStyle = 'rgba(20,30,50,.05)'; for (let y = 20; y < 428; y += 8) g.fillRect(0, y, 2048, 2)
   g.textAlign = 'center'; g.textBaseline = 'middle'
   const face = (x: number) => {

@@ -27,12 +27,13 @@ import { BREATH, Particles, SNOW_DUST } from './particles.ts'
 import type { Board, VideoWall } from './videoWall.ts'
 import { SnowVeil, Snowfall, glowPoints } from './weather.ts'
 
-export interface Quality { id: 'low' | 'medium' | 'high' | 'ultra'; dpr: number; shadow: number; forest: number; nearTrees: number; terrain: number; crowd: number; people: number; sky: number; flakes: number; post: boolean; lod: [number, number]; chunks: number; feed: [height: number, every: number] | null; dust: number }
+/** `lod`: metres up to which an athlete is shown in full and in medium detail, `close`: how many may be in full detail at once. */
+export interface Quality { id: 'low' | 'medium' | 'high' | 'ultra'; dpr: number; shadow: number; forest: number; nearTrees: number; terrain: number; crowd: number; people: number; sky: number; flakes: number; post: boolean; lod: [number, number]; close: number; chunks: number; feed: [height: number, every: number] | null; dust: number }
 export const QUALITY: Record<Quality['id'], Quality> = {
-  low: { id: 'low', dpr: 1, shadow: 1024, forest: 0.45, nearTrees: 0, terrain: 7.5, crowd: 0.3, people: 0, sky: 256, flakes: 1400, post: false, lod: [7, 26], chunks: 0, feed: null, dust: 360 },
-  medium: { id: 'medium', dpr: 1.5, shadow: 1536, forest: 0.75, nearTrees: 14, terrain: 5.5, crowd: 0.55, people: 22, sky: 512, flakes: 3600, post: false, lod: [12, 40], chunks: 2500, feed: null, dust: 800 },
-  high: { id: 'high', dpr: 2, shadow: 2048, forest: 1, nearTrees: 26, terrain: 4.2, crowd: 0.85, people: 60, sky: 1024, flakes: 6000, post: true, lod: [20, 60], chunks: 6000, feed: [288, 4], dust: 1500 },
-  ultra: { id: 'ultra', dpr: 2, shadow: 4096, forest: 1.3, nearTrees: 60, terrain: 3.2, crowd: 1, people: 140, sky: 1536, flakes: 10000, post: true, lod: [34, 90], chunks: 12000, feed: [432, 2], dust: 2400 },
+  low: { id: 'low', dpr: 1, shadow: 1024, forest: 0.45, nearTrees: 0, terrain: 7.5, crowd: 0.3, people: 0, sky: 256, flakes: 1400, post: false, lod: [7, 26], close: 4, chunks: 0, feed: null, dust: 360 },
+  medium: { id: 'medium', dpr: 1.5, shadow: 1536, forest: 0.75, nearTrees: 14, terrain: 5.5, crowd: 0.55, people: 22, sky: 512, flakes: 3600, post: false, lod: [12, 40], close: 8, chunks: 2500, feed: null, dust: 800 },
+  high: { id: 'high', dpr: 2, shadow: 2048, forest: 1, nearTrees: 26, terrain: 4.2, crowd: 0.85, people: 60, sky: 1024, flakes: 6000, post: true, lod: [20, 60], close: 16, chunks: 6000, feed: [288, 4], dust: 1500 },
+  ultra: { id: 'ultra', dpr: 2, shadow: 4096, forest: 1.3, nearTrees: 60, terrain: 3.2, crowd: 1, people: 140, sky: 1536, flakes: 10000, post: true, lod: [34, 90], close: 30, chunks: 12000, feed: [432, 2], dust: 2400 },
 }
 
 /** Everything that stands in a venue. Built once, conditions can change without rebuilding. */
