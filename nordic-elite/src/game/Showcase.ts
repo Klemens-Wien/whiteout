@@ -4,6 +4,7 @@ import * as P from '../render/athlete/pose.ts'
 import type { Stage } from '../render/Stage.ts'
 import { PodiumFlags } from './podiumFlags.ts'
 import { tourShot, venueShot } from './showShots.ts'
+import { exhale } from './vapour.ts'
 import { crowdState } from '../render/world/crowd.ts'
 import { clamp, damp, lerp, smooth } from '../sim/math.ts'
 
@@ -44,7 +45,7 @@ export class Showcase {
     this.attach(); const v = this.stage.venue; if (!v) return; this.t += dt; const st = this.stage, t = this.t, port = st.camera.aspect < 0.9, B = this.base
     this.group.position.copy(B); const face = this.hd; this.group.rotation.y = face
     this.spin = damp(this.spin, this.turn, 8, dt); this.zoom = damp(this.zoom, this.close ? 1 : 0, 5, dt)
-    for (const p of this.people) { p.m.position.copy(p.at); p.m.rotation.set(0, p.yaw + (this.mode === 'figure' ? this.spin : 0), 0); p.m.setLevel(0); p.m.update(p.pose(t), Math.max(dt, 1e-3), 6) }
+    for (const p of this.people) { p.m.position.copy(p.at); p.m.rotation.set(0, p.yaw + (this.mode === 'figure' ? this.spin : 0), 0); p.m.setLevel(0); p.m.update(p.pose(t), Math.max(dt, 1e-3), 6); if (dt > 0) exhale(v, p.m, { cycle: t / 3.8 + p.at.x, heading: face + p.m.rotation.y, speed: 0 }, dt) }
     crowdState.excite.value = damp(crowdState.excite.value, this.mode === 'podium' ? 0.9 : 0.25, 1, dt)
     const pos = new THREE.Vector3(), look = new THREE.Vector3(); let fov = 34, rate = 2.4
     const rel = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), face).add(B)

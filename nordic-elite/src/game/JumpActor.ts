@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { AthleteModel, type AthleteOptions } from '../render/athlete/AthleteModel.ts'
 import * as P from '../render/athlete/pose.ts'
 import type { HillModel } from '../render/world/HillModel.ts'
-import type { Spray } from '../render/world/weather.ts'
+import type { Particles } from '../render/world/particles.ts'
 import { DEG, clamp01, damp, lerp, smooth, smoothstep } from '../sim/math.ts'
 import { PARALLEL_TIME, TELEMARK_TIME, type JumpState } from '../sim/jump.ts'
 
@@ -14,7 +14,7 @@ export class JumpActor {
   constructor(hill: HillModel, opts: AthleteOptions) { this.hill = hill; this.model = new AthleteModel(opts); this.model.rotation.order = 'YXZ' }
   reset() { this.crashT = 0; this.spin = 0; this.model.snap() }
   /** a -> b with factor f are two neighbouring simulation states. */
-  update(a: JumpState, b: JumpState, f: number, dt: number, spray: Spray | null, cheer = 0) {
+  update(a: JumpState, b: JumpState, f: number, dt: number, spray: Particles | null, cheer = 0) {
     const H = this.hill.placed.hill, o = this.hill.position, m = this.model; this.t += dt
     let y: number, z: number, x = 0, pitch: number, pose: P.Pose, rate = 14
     if (b.phase === 'gate' || b.phase === 'inrun') {

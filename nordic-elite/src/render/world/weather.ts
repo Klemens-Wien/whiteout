@@ -22,24 +22,6 @@ export class Snowfall extends THREE.Points {
   }
 }
 
-/** Snow dust from skis, landings and falls. */
-export class Spray extends THREE.Points {
-  private n: number; private p: Float32Array; private v: Float32Array; private life: Float32Array; private a: Float32Array; private i = 0
-  u = { uPx: { value: 900 }, tD: { value: null as THREE.Texture | null }, uCol: { value: new THREE.Color('#f2f6fa') } }
-  constructor(n: number) {
-    const g = new THREE.BufferGeometry(); super(g); this.n = n; this.p = new Float32Array(n * 3).fill(-999); this.v = new Float32Array(n * 3); this.life = new Float32Array(n); this.a = new Float32Array(n * 2)
-    g.setAttribute('position', new THREE.BufferAttribute(this.p, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aA', new THREE.BufferAttribute(this.a, 2).setUsage(THREE.DynamicDrawUsage)); this.frustumCulled = false; this.renderOrder = 19; this.u.tD.value = dotTexture()
-    this.material = new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, vertexShader: 'attribute vec2 aA; uniform float uPx; varying float vA; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vA = aA.x * smoothstep(0.5, 2.0, -mv.z); gl_Position = projectionMatrix * vec4(mv.xyz * (1.0 - min(0.6, aA.y * 0.9 / max(-mv.z, 0.5))), 1.0); gl_PointSize = clamp(uPx * aA.y / max(-mv.z, 0.5), 0.0, 120.0); }', fragmentShader: 'uniform sampler2D tD; uniform vec3 uCol; varying float vA; void main() { float a = texture2D(tD, gl_PointCoord).a * vA; if (a < 0.008) discard; gl_FragColor = vec4(uCol, a); }' })
-  }
-  emit(x: number, y: number, z: number, vx: number, vy: number, vz: number, spread: number, count: number, size = 0.35) {
-    for (let k = 0; k < count * 3; k++) { const i = this.i = (this.i + 1) % this.n, r = () => (Math.random() - 0.5) * spread; this.p.set([x + r() * 0.12, y + Math.random() * 0.05, z + r() * 0.12], i * 3); this.v.set([vx + r(), vy + Math.abs(r()) * 0.7, vz + r()], i * 3); this.life[i] = 0.55 + Math.random() * 0.5; this.a[i * 2 + 1] = size * (0.22 + 0.95 * Math.random() ** 2) }
-  }
-  update(dt: number) {
-    for (let i = 0; i < this.n; i++) { if (this.life[i]! <= 0) continue; this.life[i]! -= dt; const l = Math.max(0, this.life[i]!), d = Math.exp(-dt * 2.4), k = i * 3; this.v[k]! *= d; this.v[k + 1] = this.v[k + 1]! * d - 4 * dt; this.v[k + 2]! *= d; this.p[k]! += this.v[k]! * dt; this.p[k + 1]! += this.v[k + 1]! * dt; this.p[k + 2]! += this.v[k + 2]! * dt; this.a[i * 2] = Math.min(0.26, l * 0.5); this.a[i * 2 + 1]! *= 1 + dt * 1.6; if (l === 0) { this.p[k + 1] = -999; this.a[i * 2] = 0 } }
-    this.geometry.attributes.position!.needsUpdate = true; this.geometry.attributes.aA!.needsUpdate = true
-  }
-}
-
 /** Halos around the floodlights. */
 export function glowPoints(ps: [number, number, number][], size: number, color: string): THREE.Points {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ps.flat(), 3))

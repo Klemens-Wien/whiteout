@@ -4,6 +4,7 @@ import { consumeLatches, paceState, readControls, setGameKeys } from '../input/i
 import { LEVELS, raceOptions } from '../input/levels.ts'
 import { RaceIntent, isTuckable, type RaceIntentOptions } from '../input/raceIntent.ts'
 import { AthleteModel, type AthleteOptions } from '../render/athlete/AthleteModel.ts'
+import { exhale } from './vapour.ts'
 import * as P from '../render/athlete/pose.ts'
 import type { Stage } from '../render/Stage.ts'
 import { crowdState } from '../render/world/crowd.ts'
@@ -115,6 +116,7 @@ export class RacePlay {
       else pose = P.skateV2(cyc, pw, r.v)
       if (r.exhausted && r.tech !== 'fall') { pose = P.mix(pose, pose, 0); pose.sp += 0.12; pose.hp += 0.14; pose.py -= 0.03 }
       a.m.update(pose, adt, rate)
+      if (live && dist < 22) exhale(this.stage.venue!, a.m, { cycle: T * (0.55 + 0.35 * pw) + r.index * 0.37, heading: a.hd, speed: r.v }, adt)
       if (live && dist < 45) { const push = r.tech === 'v1' || r.tech === 'v2' || r.tech === 'start'; if (r.skid > 0.12 || r.tech === 'brake') spray.emit(x, y, z, 0, 0.8, 0, 2.4, 2, 0.4); else if (push && r.phase < 0.16 && Math.random() < 0.5) spray.emit(x - Math.cos(a.hd) * -r.side * 0.4, y, z + Math.sin(a.hd) * -r.side * 0.4, 0, 0.4, 0, 1.1, 1, 0.22); else if (r.tech === 'fall' && r.v > 2) spray.emit(x, y, z, 0, 1.4, 0, 3.4, 4, 0.5) }
     }
     if (this.ghost) this.moveShadow(this.ghost.m, this.ghost.race.racers[0]!, dt, 1.6)
