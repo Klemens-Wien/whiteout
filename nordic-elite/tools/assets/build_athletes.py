@@ -8,6 +8,8 @@ from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter, gaussian_filter1d
 sys.path.insert(0, os.path.dirname(__file__))
 from glb import Glb
+import hair as H_
+import headuv
 import bpy
 
 DATA, OUT = sys.argv[1], sys.argv[2]
@@ -50,6 +52,9 @@ FACES = {
         {'head/head-square': .6, 'nose/nose-width2-incr': .6, 'nose/nose-volume-incr': .4, 'chin/chin-cleft-incr': .8, 'eyebrows/eyebrows-trans-down': .5, 'mouth/mouth-lowerlip-volume-incr': .4, 'chin/chin-bones-incr': .6},
         {'macrodetails/asian-male-young': .9, 'macrodetails/caucasian-male-young': -.9, 'head/head-oval': .3, 'cheek/?-cheek-bones-incr': .3, 'head/head-fat-decr': .3},
         {'head/head-triangular': .5, 'nose/nose-greek-incr': .6, 'nose/nose-scale-horiz-decr': .4, 'forehead/forehead-scale-vert-incr': .5, 'mouth/mouth-angles-up': .4, 'head/head-fat-decr': .7, 'eyes/?-eye-scale-incr': .2},
+        {'head/head-age-incr': .55, 'head/head-rectangular': .4, 'nose/nose-hump-incr': .9, 'nose/nose-scale-vert-incr': .4, 'cheek/?-cheek-volume-decr': .9, 'mouth/mouth-laugh-lines-in': .7, 'eyes/?-eye-eyefold-down': .5, 'chin/chin-height-incr': .4},
+        {'head/head-diamond': .6, 'nose/nose-curve-concave': .7, 'nose/nose-width2-incr': .4, 'mouth/mouth-upperlip-volume-incr': .5, 'mouth/mouth-lowerlip-volume-incr': .6, 'cheek/?-cheek-bones-incr': .9, 'ears/?-ear-wing-incr': .6, 'eyebrows/eyebrows-angle-up': .6, 'eyes/?-eye-trans-out': .4},
+        {'head/head-oval': .5, 'head/head-fat-incr': .35, 'chin/chin-triangle': .7, 'nose/nose-point-down': .6, 'nose/nose-volume-incr': .5, 'mouth/mouth-scale-horiz-decr': .5, 'forehead/forehead-temple-decr': .5, 'eyes/?-eye-corner1-up': .5, 'eyebrows/eyebrows-trans-up': .4, 'head/head-age-incr': .2},
     ],
     'w': [
         {'head/head-oval': .7, 'nose/nose-point-up': .5, 'cheek/?-cheek-bones-incr': .5, 'mouth/mouth-scale-horiz-incr': .3, 'eyes/?-eye-scale-incr': .3},
@@ -57,6 +62,9 @@ FACES = {
         {'head/head-round': .6, 'nose/nose-volume-incr': .3, 'cheek/?-cheek-volume-incr': .4, 'mouth/mouth-angles-up': .5},
         {'macrodetails/asian-female-young': .9, 'macrodetails/caucasian-female-young': -.9, 'head/head-oval': .3},
         {'head/head-invertedtriangular': .5, 'nose/nose-greek-incr': .4, 'forehead/forehead-scale-vert-incr': .3, 'eyebrows/eyebrows-angle-up': .5, 'cheek/?-cheek-bones-incr': .6},
+        {'head/head-age-incr': .4, 'head/head-oval': .4, 'nose/nose-scale-vert-incr': .5, 'nose/nose-scale-horiz-decr': .4, 'cheek/?-cheek-volume-decr': .7, 'mouth/mouth-laugh-lines-in': .4, 'chin/chin-height-incr': .3},
+        {'head/head-diamond': .5, 'nose/nose-curve-concave': .6, 'mouth/mouth-upperlip-volume-incr': .5, 'mouth/mouth-lowerlip-volume-incr': .5, 'cheek/?-cheek-bones-incr': .8, 'eyes/?-eye-trans-out': .4, 'eyes/?-eye-corner1-up': .5},
+        {'head/head-square': .4, 'nose/nose-width2-incr': .5, 'chin/chin-cleft-incr': .5, 'mouth/mouth-scale-horiz-incr': .5, 'eyebrows/eyebrows-trans-down': .4, 'eyes/?-eye-scale-decr': .2, 'head/head-fat-incr': .2},
     ],
 }
 
@@ -213,18 +221,23 @@ def build(gen):
 
     # ---- head: drop the mouth cavity, decimate, re-project morphs
     vi, uv, idx = tri_mesh(reg['head']); p = B[vi]
-    P, I, U, at = decimate(p, idx, uv, [W[vi]] + [d[vi] for _, d in morph_full], .5)
-    headmorph = [(n, d) for (n, _), d in zip(morph_full, at[1:])]
+    P, I, U, at = decimate(p, idx, uv, [W[vi]] + [d[vi] for _, d in morph_full] + [normals(p, idx)], .82); U = headuv.pack(U)
+    headmorph = [(n, d) for (n, _), d in zip(morph_full, at[1:-1])]
     # eyes: spheres with iris and pupil rings
-    part = Part(); part.add(P, I, at[0], SKIN, U)
+    part = Part(); part.add(P, I, at[0], SKIN, U); centres = []
     for s in 'LR':
-        eg = np.unique(np.array([a for f in F['helper-%s-eye' % s.lower()] for a, _ in f]) - 1); ev = B[eg]; c = (ev.max(0) + ev.min(0)) / 2; r = (ev.max(0) - ev.min(0)).max() / 2 * .985
+        eg = np.unique(np.array([a for f in F['helper-%s-eye' % s.lower()] for a, _ in f]) - 1); ev = B[eg]; c = (ev.max(0) + ev.min(0)) / 2; r = (ev.max(0) - ev.min(0)).max() / 2 * .985; centres.append(c)
         rows, cols = 12, 18; ang = np.array([0, 9, 14, 14.01, 20, 28, 28.01, 40, 60, 80, 100, 130]) * np.pi / 180
         th = np.arange(cols) / cols * 2 * np.pi
         pp = np.array([[c[0] + r * np.sin(a) * np.cos(t), c[1] + r * np.sin(a) * np.sin(t), c[2] + r * np.cos(a) * (1.02 if a < .5 else 1)] for a in ang for t in th])
         mt = np.repeat([PUPIL] * 3 + [IRIS] * 3 + [EYEW] * 6, cols); part.add(pp, grid(rows, cols, True), 'head', mt)
-    hp, hi, hw, hm, hu = part.done(); pad = len(hp) - len(P)
-    emit('head', hp, hi, hw, hu, 'head', hm, [(n, np.r_[d, np.zeros((pad, 3))]) for n, d in headmorph])
+    ball = sum(map(len, part.p)) - len(P); lash = []
+    for s in 'lr':
+        for k, reach in (('2', .42), ('1', .22)):
+            q = [[a - 1 for a, _ in f] for f in F[f'helper-{s}-eyelashes-{k}']]; ids, inv = np.unique(np.array(q), return_inverse=True); q = inv.reshape(-1, 4); lp_ = B[ids]; d_, near = cKDTree(P).query(lp_); d_ = np.linalg.norm(P[near] - lp_, axis=1); lp_ = P[near] + (lp_ - P[near]) * reach + [0, 0, .0004]; part.add(lp_, np.concatenate([q[:, :3], q[:, [0, 2, 3]]]), 'head', STRAP); lash.append(near)
+    hp, hi, hw, hm, hu = part.done(); lash = np.concatenate(lash); eye_shift = lambda d: np.concatenate([np.tile(d[np.linalg.norm(P - pc, axis=1) < .019].mean(0) * [1, 1, .8], (ball // 2, 1)) for pc in centres])
+    nr = normals(hp, hi); nr[:len(P)] = at[-1] / np.linalg.norm(at[-1], axis=1, keepdims=True)
+    emit('head', hp, hi, hw, hu, 'head', hm, [(n, np.r_[d, eye_shift(d), d[lash]]) for n, d in headmorph], nr)
 
     # ---- suit: smooth the anatomy, cloth offset, loose jump cut as morph
     vi, uv, idx = tri_mesh(reg['suit']); p = B[vi]; w = W[vi]
@@ -328,7 +341,7 @@ def build(gen):
     def gloves(ratio, puff):
         out = []
         for s in 'LR':
-            vi, uv, idx = tri_mesh(reg['glove' + s]); p = B[vi]; p = laplace(p, idx, 2, .4); p = p + normals(p, idx) * puff
+            vi, uv, idx = tri_mesh(reg['glove' + s]); p = B[vi]; p = laplace(p, idx, 1, .3); p = p + normals(p, idx) * puff
             P, I, U, at = decimate(p, idx, None, [W[vi]], ratio); out.append((P, I, at[0], GLOVE))
             # cuff
             a, h = J['fore' + s], J['hand' + s]; ax = (a - h) / np.linalg.norm(a - h); u_ = np.cross(ax, [0, 0, 1.0]); u_ /= np.linalg.norm(u_); v_ = np.cross(ax, u_); rows, cols = 5, 16; pp = []
@@ -363,25 +376,17 @@ def build(gen):
                 for sg in (-1, 1): P_.add(*band(min(sg * 1.0, sg * 1.62), max(sg * 1.0, sg * 1.62), .06, .13, lambda a, e: rad(a, e) + .006, 8, 2, 0, .005), 'head', FRAME)
         P_.add(*collar())
         for b_ in boots(kind): P_.add(*b_[:3], b_[3])
-        for g_ in gloves(.34 * q, .003): P_.add(*g_[:3], g_[3])
+        for g_ in gloves(.8 if q == 1 else .34 * q, .0022): P_.add(*g_[:3], g_[3])
         return P_
     for kind in ('jump', 'xc'):
         P_ = gear(kind, 1.0); p, i, w, m, u = P_.done(); emit('gear_' + kind, p, i, w, u, 'gear', m)
     # headwear for skiing: headband or beanie; hair for both and for the podium
     P_ = Part(); P_.add(*band(-np.pi, np.pi, lambda a: .3 - .28 * sm(.9, 2.2, abs(a)), lambda a: .86 - .22 * sm(.9, 2.4, abs(a)), lambda a, e: rad(a, e) + .008, 56, 5, 0, .006, True), 'head', HAT); p, i, w, m, u = P_.done(); emit('headband', p, i, w, u, 'gear', m)
     P_ = Part(); P_.add(*shell(lambda a: .32 - .34 * sm(.9, 2.2, abs(a)), lambda a, e: .008 + .012 * sm(.7, 1.5, e), 56, 16, .008), 'head', HAT); p, i, w, m, u = P_.done(); emit('beanie', p, i, w, u, 'gear', m)
-    rng = np.random.default_rng(4)
-    for hn, (low, vol, amp) in {'hair1': (lambda a: .72 - .1 * np.cos(a * 3) - .95 * sm(.75, 1.35, abs(a)) + .28 * np.exp(-((abs(a) - 1.62) / .22) ** 2), .009, .003), 'hair2': (lambda a: .62 + .1 * np.sin(a * 2) - 1.05 * sm(.8, 1.4, abs(a)) + .3 * np.exp(-((abs(a) - 1.62) / .25) ** 2), .02, .007), 'hair3': (lambda a: .74 - 1.2 * sm(.8, 1.5, abs(a)) + .2 * np.exp(-((abs(a) - 1.62) / .25) ** 2), .013, .003)}.items():
-        ns = gaussian_filter(rng.normal(size=(40, 96)), (2.2, 1.0), mode='wrap'); ns /= abs(ns).max()
-        off = lambda a, e: (vol * (.35 + .65 * sm(0, .5, e - low(a))) + amp * ns[int(np.clip((e + 1) * 15, 0, 39)), int((a + np.pi) / 6.2832 * 95.9)]) - .004
-        P_ = Part(); P_.add(*shell(low, off, 72, 18, .012), 'head', HAIR)
-        if hn == 'hair3':                                       # pony tail
-            pp = []; rows, cols = 9, 12
-            for r in range(rows):
-                q = r / (rows - 1); c0 = C + [0, .055 - .02 * q - .17 * q ** 1.6, -.115 - .055 * np.sin(q * 2.0)]; rr_ = .022 * np.sin(np.pi * min(.97, .14 + q * .86)) ** .6
-                for c in range(cols): t_ = c / cols * 2 * np.pi; pp.append(c0 + [np.cos(t_) * rr_ * 1.1, np.sin(t_) * rr_ * (1 - .3 * q), np.sin(t_) * rr_ * .7])
-            P_.add(np.array(pp), grid(rows, cols, True), 'head', HAIR)
-        p, i, w, m, u = P_.done(); emit(hn, p, i, w, u, 'gear', m)
+    for n_, hn in enumerate(('crop', 'part', 'back', 'curl', 'fringe') if gen == 'm' else ('tail', 'braid', 'bun')):
+        P_ = Part(); P_.add(*H_.style_mesh(hn, C, rad, n_ + 3)[:2], 'head', HAIR, H_.style_mesh(hn, C, rad, n_ + 3)[2])
+        if gen == 'w': k_ = C + H_.unit(H_.KNOT) * (rad(np.pi, .34) + .012); t_ = np.arange(12) / 12 * 2 * np.pi; pp = np.array([k_ + [np.cos(b) * r_, np.sin(b) * r_ * .9, z_] for r_, z_ in ((.013, .004), (.0165, -.004), (.0165, -.012), (.013, -.018)) for b in t_]); P_.add(pp, grid(4, 12, True), 'head', STRAP)
+        p, i, w, m, u = P_.done(); emit('hair_' + hn, p, i, w, u, 'gear', m)
 
     # ---- LODs: one merged mesh per outfit, palette ids only
     Ps, Is, Ws, Us, Ls = suitfull
@@ -393,6 +398,7 @@ def build(gen):
             a, i, _, at = decimate(src, Is, None, [Ws], rs); P_.add(a, i, at[0], pattern(a))
             a, i, _, at = decimate(hp[:len(P)], I, None, [hw[:len(P)]], rh * 2); P_.add(a, i, at[0], SKIN)
             g_ = gear(kind, q); a, i, w, m, _ = g_.done(); ga, gi, _, gat = decimate(a, i, None, [w, np.eye(16)[m]], .55 if lod == '1' else .3); P_.add(ga, gi, gat[0], gat[1].argmax(1))
+            if kind == 'xc': P_.add(*shell(lambda a: float(H_.hairline(a)), lambda a, e: .006, int(28 * q) + 8, 5, .004), 'head', HAIR)
             if kind == 'xc': b_ = band(-np.pi, np.pi, lambda a: .3 - .28 * sm(.9, 2.2, abs(a)), lambda a: 1.0, lambda a, e: rad(a, e) + .009, int(24 * q) + 6, 3, 0, .006, True); P_.add(*b_, 'head', HAT)
             rb = 1 if lod == '1' else 2
             bb = bp.reshape(rows_b := 13, 45, 3)[::3, ::4 * rb]; bwq = bw.reshape(13, 45, -1)[::3, ::4 * rb]; P_.add(bb.reshape(-1, 3), grid(bb.shape[0], bb.shape[1], False, True), bwq.reshape(-1, len(BONES)), 16)
@@ -400,7 +406,7 @@ def build(gen):
     G.j['extras'] = {}
     out = f'{OUT}/athlete_{gen}.glb'; G.write(out); print(out, os.path.getsize(out) // 1024, 'KB')
     H = {s: [float(x) for x in (mv(grip[s][0]) - J['hand' + s])] for s in 'LR'}; X = {s: [float(x) for x in grip[s][1]] for s in 'LR'}
-    return dict(joints={b: [round(float(x), 4) for x in J[b]] for b in BONES}, grip=H, gripAxis=X, height=float(B[body_ids, 1].max()), collar=float(y_collar))
+    return dict(skull=[float(x) for x in C], joints={b: [round(float(x), 4) for x in J[b]] for b in BONES}, grip=H, gripAxis=X, height=float(B[body_ids, 1].max()), collar=float(y_collar))
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 info = {g: build(g) for g in 'mw'}

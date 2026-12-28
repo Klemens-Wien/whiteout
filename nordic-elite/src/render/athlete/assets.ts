@@ -9,12 +9,12 @@ export const RIG = rigInfo as unknown as Record<Gender, RigInfo>
 
 export interface AthleteAssets {
   meshes: Record<Gender, Record<string, THREE.BufferGeometry>>
-  suitShade: THREE.Texture; folds: Record<'jump' | 'xc', THREE.Texture>; headAlbedo: THREE.Texture; headMask: THREE.Texture
+  suitShade: THREE.Texture; folds: Record<'jump' | 'xc', THREE.Texture>; headAlbedo: THREE.Texture; headMask: THREE.Texture; headNormal: THREE.Texture; bibFolds: THREE.Texture
 }
-/** Headwear sits outside the hair of every hairstyle. */
+/** Headwear sits outside the hair. */
 function fit(M: Record<string, THREE.BufferGeometry>, g: Gender) {
   const z0 = RIG[g].joints.head![2] + 0.008
-  for (const [k, f] of [['headband', 1.075], ['beanie', 1.06], ['hair1', 1.025], ['hair2', 1.025], ['hair3', 1.025]] as const) { const p = M[k]?.getAttribute('position'); if (!p) continue; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * f, p.getY(i) + (k === 'beanie' ? 0.004 : 0), z0 + (p.getZ(i) - z0) * f); p.needsUpdate = true }
+  for (const [k, f] of [['headband', 1.075], ['beanie', 1.06]] as const) { const p = M[k]?.getAttribute('position'); if (!p) continue; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * f, p.getY(i) + (k === 'beanie' ? 0.004 : 0), z0 + (p.getZ(i) - z0) * f); p.needsUpdate = true }
   // the neck of the female head runs down into the collar, otherwise its cut edge shows (the male suit mesh carries the neck)
   if (g === 'w') {
     const hp = M.head!.getAttribute('position'); let low = 9; for (let i = 0; i < hp.count; i++) low = Math.min(low, hp.getY(i))
@@ -56,9 +56,9 @@ async function geometries(path: string) {
 }
 export function loadAthleteAssets(): Promise<AthleteAssets> {
   cache ??= (async () => {
-    const [m, w, s0, fj, fx, a, k] = await Promise.all([geometries('athlete_m.glb'), geometries('athlete_w.glb'), tex('suit_shade.webp'), tex('suit_jump_folds.webp'), tex('suit_xc_folds.webp'), tex('head_albedo.webp', false), tex('head_mask.webp')])
+    const [m, w, s0, fj, fx, a, k, hn, bf] = await Promise.all([geometries('athlete_m.glb'), geometries('athlete_w.glb'), tex('suit_shade.webp'), tex('suit_jump_folds.webp'), tex('suit_xc_folds.webp'), tex('head_albedo.webp', false), tex('head_mask.webp'), tex('head_normal.webp'), tex('bib_folds.webp')])
     for (const g of ['m', 'w'] as const) fit({ m, w }[g], g)
-    ready = { meshes: { m, w }, suitShade: s0, folds: { jump: fj, xc: fx }, headAlbedo: a, headMask: k }
+    ready = { meshes: { m, w }, suitShade: s0, folds: { jump: fj, xc: fx }, headAlbedo: a, headMask: k, headNormal: hn, bibFolds: bf }
     return ready
   })()
   return cache
