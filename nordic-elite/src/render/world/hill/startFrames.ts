@@ -1,0 +1,28 @@
+import type { V3 } from '../Builder.ts'
+import { railing } from '../stands.ts'
+import { loft } from './inrun.ts'
+import { flatRoof, glazing, room, terrace, zigzag } from './rooms.ts'
+import { DECK_HALF, SIDES, type HillSite, type Sign } from './site.ts'
+import { windWalls } from './startHouses.ts'
+import { legFrame, type Top } from './tower.ts'
+
+const steel = { metal: 0.45, rough: 0.5 }, GLASS = '#1a2835'
+/** Open steel frame without a house: platforms, two side walls and a cross beam over the gates. */
+export function open(site: HillSite, t: Top): Sign {
+  const { B, accent, design: { clad, pierColor: c } } = site, z = legFrame(site, t); zigzag(B, { x: 0, z: z - 1.4, foot: t.foot + 0.8, top: t.y - 0.5 }, 3.4)
+  terrace(B, { x: 0, y: t.y + 0.02, z: z - 0.6, w: 9.6, d: 8.6 }); windWalls(site, 18, 2.6)
+  for (const s of SIDES) { for (const f of [-3.2, 2.6]) B.beam([s * 3.6, t.y - 0.6, z + f], [s * 3.6, t.y + 5.4, z + f], 0.3, 0.3, c, steel); B.beam([s * 3.6, t.y + 5.4, z - 3.4], [s * 3.6, t.y + 5.4, z + 2.8], 0.26, 0.3, c, steel); B.beam([s * 3.6, t.y + 2.4, z - 3.2], [s * 3.6, t.y + 5.2, z + 2.6], 0.14, 0.14, c, steel); for (let k = 0; k < 4; k++) B.box([s * 3.72, t.y + 1.4 + k * 1.02, z - 0.3], [0.1, 0.94, 5.6], k === 3 ? accent : clad.wall, { rough: 0.55, kind: clad.kind }) }
+  for (const f of [-3.2, 2.6]) B.beam([-3.8, t.y + 5.4, z + f], [3.8, t.y + 5.4, z + f], 0.3, 0.4, c, steel); room(B, { x: 0, y: t.y + 0.05, z: z - 2.6, w: 3.4, d: 2.8, h: 2.5, glazed: 'front' }, clad)
+  B.beam([3.6, t.y + 5.4, z - 3], [3.6, t.y + 11.4, z - 3], 0.16, 0.16, '#d5dade', steel); site.flags.push({ p: [-3.6, t.y + 8.6, z - 3], h: 2.8 }); B.beam([-3.6, t.y + 5.4, z - 3], [-3.6, t.y + 8.7, z - 3], 0.1, 0.1, '#d5dade', steel)
+  return { p: [0, t.y + 5.42, z + 2.84], w: 6.6, yaw: 0 }
+}
+/** Two tall concrete slabs left and right of the in-run, a lift shaft in glass and a lookout high above the gates. */
+export function fork(site: HillSite, t: Top): Sign {
+  const { B, accent, design: { clad, pierColor } } = site, z = t.z - 2.6, top = t.y + 13, paint = { rough: 0.86, kind: 2 }, ring = (x: number, y: number, d: number): V3[] => [[x - 0.75, y, z - d], [x + 0.75, y, z - d], [x + 0.75, y, z + d], [x - 0.75, y, z + d]]
+  for (const s of SIDES) { loft(B, [ring(s * 4.6, t.foot - 1.5, 4.6), ring(s * 4.4, t.y - 4, 3.9), ring(s * 4.4, top, 3.4)], pierColor); for (let y = t.foot + 6; y < top - 3; y += 6) B.box([s * 5.24, y, z], [0.14, 3.4, 1.1], GLASS, { rough: 0.1, metal: 0.62, glow: 0.12 }); B.box([s * 4.4, top + 0.12, z], [1.8, 0.24, 7.2], clad.frame, { rough: 0.5 }) }
+  B.box([0, (t.foot + top) / 2 - 1, z - 3], [2.7, top - t.foot + 1, 2.4], GLASS, { rough: 0.1, metal: 0.6, glow: 0.12 }); for (const x of [-1.4, 0, 1.4]) B.box([x, (t.foot + top) / 2 - 1, z - 4.25], [0.14, top - t.foot + 1, 0.16], clad.frame, steel); for (let y = t.foot + 3; y < top; y += 3.6) B.box([0, y, z - 4.25], [2.9, 0.16, 0.18], clad.frame, steel)
+  for (let y = t.foot + 7; y < t.y - 5; y += 7) B.box([0, y, z - 0.4], [7.6, 0.8, 1.6], pierColor, paint); B.box([0, t.y - 0.3, z - 0.6], [7.8, 0.5, 6.4], pierColor, paint); terrace(B, { x: 0, y: t.y + 0.02, z: t.z + 0.4, w: DECK_HALF * 2 + 2, d: 1.6 })
+  room(B, { x: 0, y: t.y + 0.05, z: z - 1, w: 7, d: 2.6, h: 2.9, glazed: 'front' }, clad); room(B, { x: 0, y: t.y + 7.2, z: z + 0.2, w: 7.2, d: 5.6, h: 3, glazed: 'round' }, clad); B.box([0, t.y + 6.7, z + 0.6], [7.4, 0.5, 7.4], clad.frame, { rough: 0.5 }); glazing(B, [-3.4, t.y + 7, z + 4.2], [3.4, t.y + 7, z + 4.2], 1.1, clad.frame)
+  flatRoof(B, { x: 0, y: t.y + 10.4, z: z + 0.2, w: 7.2, d: 6.6 }, clad.roof, accent); railing(B, [[-3.4, t.y + 10.8, z + 3], [0, t.y + 10.8, z + 3], [3.4, t.y + 10.8, z + 3]], 1.1); site.flags.push({ p: [4.4, top + 4, z], h: 3 }); B.beam([4.4, top, z], [4.4, top + 4.2, z], 0.12, 0.12, '#d5dade', steel)
+  return { p: [0, t.y + 6.72, z + 4.33], w: 4.6, yaw: 0 }
+}

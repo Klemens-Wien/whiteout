@@ -21,7 +21,7 @@ function terminal(site: HillSite, x: number, z: number) {
 /** Chair lift or gondola from the out-run up to the start tower, where the place has one. */
 export function buildRopeway(site: HillSite) {
   const { hill, p, design } = site, kind = design.lift; if ((kind !== 'chair' && kind !== 'gondola') || !site.main) return
-  const free = [-site.side, site.side].map((s) => s * (landHalf(p, hill.xK) + 34)).find((x) => !site.blocked(x, hill.xK)); if (free === undefined) return
+  const free = (site.judges ? [-site.side, site.side] : [site.side, -site.side]).map((s) => s * (landHalf(p, hill.xK) + 34)).find((x) => !site.blocked(x, hill.xK)); if (free === undefined) return
   const off = free
   const top = station(site, inrunTop(site)), from = hill.xU + 6, to = top.z + 4, n = 6, y0 = terminal(site, off, from), y1 = terminal(site, off, to)
   const heads: V3[] = [[off, y0, from]]; for (let i = 1; i < n; i++) { const z = lerp(from, to, i / n), g = site.ground(off, z); heads.push([off, g + 9, z]) } heads.push([off, y1, to])

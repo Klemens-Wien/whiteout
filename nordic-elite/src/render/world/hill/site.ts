@@ -8,7 +8,7 @@ import type { Veil } from './veil.ts'
 /** snow = stands on the terrain itself and is set down on the drawn surface. */
 export interface Seat { p: V3; yaw: number; s: number; snow?: true }
 /** Lettering with the name of the place. */
-export interface Sign { p: V3; w: number; yaw: number }
+export interface Sign { p: V3; w: number; yaw: number; upright?: true }
 /** Everything the parts of a jumping hill share. Frame: origin = take-off edge, +z = flight direction, +x = athlete's left. */
 export interface HillSite {
   p: PlacedHill; hill: Hill; spec: VenueHill; design: HillDesign; accent: string
@@ -16,6 +16,8 @@ export interface HillSite {
   /** Side of the judges' tower: +1 = athlete's left. */
   side: 1 | -1
   main: boolean
+  /** Does this hill carry the judges' tower, or does a neighbour share its own? */
+  judges: boolean
   ground(x: number, z: number): number
   /** Is this place on a neighbouring hill? */
   blocked(x: number, z: number, margin?: number): boolean

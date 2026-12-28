@@ -52,8 +52,9 @@ export class HillModel extends THREE.Group {
   private site(p: PlacedHill, cx: HillContext): HillSite {
     const co = p.cos ?? 1, si = p.sin ?? 0, world = (x: number, z: number): [number, number] => [p.x0 + x * co + z * si, p.z0 - x * si + z * co]
     const blocked = (x: number, z: number, margin = 5) => { const [wx, wz] = world(x, z); return cx.geo.hills.some((o) => { if (o === p) return false; const dx = wx - o.x0, dz = wz - o.z0, a = dx * (o.cos ?? 1) - dz * (o.sin ?? 0), b = dx * (o.sin ?? 0) + dz * (o.cos ?? 1); return b > -o.topU - 5 && b < o.hill.xEnd + 8 && Math.abs(a) < (b > 0 ? landHalf(o, Math.min(b, o.hill.xEnd)) : 4) + margin }) }
+    const design = designOf(cx.geo.venue.id, p.spec.tower, cx.main)
     this.side = blocked(landHalf(p, p.hill.xK) + JUDGES, p.hill.xK * 0.76, 9) ? -1 : 1
-    return { p, hill: p.hill, spec: p.spec, design: designOf(cx.geo.venue.id, p.spec.tower), accent: cx.accent, B: new Builder(), veil: new Veil(), side: this.side, main: cx.main, ground: (x, z) => cx.geo.height(...world(x, z)) - p.y0, blocked, seats: [], coaches: [], flags: [], lamps: [], signs: [] }
+    return { p, hill: p.hill, spec: p.spec, design, judges: design.judgesOn === 'each' || !cx.main || cx.geo.hills.length < 2, accent: cx.accent, B: new Builder(), veil: new Veil(), side: this.side, main: cx.main, ground: (x, z) => cx.geo.height(...world(x, z)) - p.y0, blocked, seats: [], coaches: [], flags: [], lamps: [], signs: [] }
   }
   /** Values on the distance boards: every ten metres from 60 % of the K-point. */
   private values(site: HillSite): number[] { const first = Math.ceil((site.spec.k * 0.6) / 10) * 10; return Array.from({ length: Math.floor((site.spec.hs + 12 - first) / 10) + 1 }, (_, i) => first + i * 10) }
@@ -67,7 +68,7 @@ export class HillModel extends THREE.Group {
   /** Lettering on the start tower, lit at night. */
   private letter(text: string, sign: Sign) {
     const map = nameTexture(text), m = new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: 0.35, roughness: 0.5 }), g = new THREE.PlaneGeometry(sign.w, sign.w / 8)
-    const mesh = new THREE.Mesh(g, m); mesh.position.set(...sign.p); mesh.rotation.y = sign.yaw; this.add(mesh); this.own.push(map, m, g)
+    const mesh = new THREE.Mesh(g, m); mesh.position.set(...sign.p); mesh.rotation.y = sign.yaw; if (sign.upright) mesh.rotation.z = Math.PI / 2; this.add(mesh); this.own.push(map, m, g)
   }
   /** Big screen on two lattice legs beside the lower slope. */
   private screen(site: HillSite) {

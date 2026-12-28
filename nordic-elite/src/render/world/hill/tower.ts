@@ -3,10 +3,12 @@ import type { V3 } from '../Builder.ts'
 import type { TowerKind } from './designs.ts'
 import { loft } from './inrun.ts'
 import { flatRoof, gableRoof, glazing, room, terrace, wall, wingRoof, zigzag } from './rooms.ts'
+import { fork, open } from './startFrames.ts'
+import { flank, hood, portal, shaft } from './startHouses.ts'
 import { SIDES, inrunTop, station, type HillSite, type Sign } from './site.ts'
 
 /** Where the in-run ends: height and place of the platform, ground below it. */
-interface Top { y: number; z: number; foot: number }
+export interface Top { y: number; z: number; foot: number }
 const steel = { metal: 0.45, rough: 0.5 }
 
 const rect = (y: number, z: number, w: number, d: number): V3[] => [[-w, y, z - d], [w, y, z - d], [w, y, z + d], [-w, y, z + d]]
@@ -51,14 +53,19 @@ function cores(site: HillSite, t: Top): Sign {
   room(B, { x: 0, y: t.y + 4.4, z, w: 7.4, d: 5.6, h: 3.1, glazed: 'round' }, clad); room(B, { x: 0, y: top - 3.6, z, w: 15.8, d: 7.4, h: 3.1, glazed: 'round' }, clad); flatRoof(B, { x: 0, y: top - 0.2, z, w: 16.8, d: 8.6 }, clad.roof, clad.frame)
   entrance(site, 5.6, t.foot + 1.1, z - 3.1); return { p: [0, top + 0.85, z + 4.4], w: 9.6, yaw: 0 }
 }
-/** Steel lattice tower with an open stair and a clad cabin on top. */
-function lattice(site: HillSite, t: Top): Sign {
-  const { B, design: { clad, pierColor: c } } = site, z = t.z - 3.4, head = t.y - 0.5, H = head - t.foot, leg = (y: number) => lerp(4.4 + H * 0.055, 3.5, (y - t.foot) / H)
+/** Four tapering legs with cross bracing up to the platform. */
+export function legFrame(site: HillSite, t: Top): number {
+  const { B, design: { pierColor: c } } = site, z = t.z - 3.4, head = t.y - 0.5, H = head - t.foot, leg = (y: number) => lerp(4.4 + H * 0.055, 3.5, (y - t.foot) / H)
   for (const s of SIDES) for (const f of SIDES) { const w = leg(t.foot); B.box([s * w, t.foot + 0.5, z + f * w], [2.4, 1.8, 2.4], '#aeb2b5', { rough: 0.9, kind: 2 }); B.beam([s * w, t.foot + 1, z + f * w], [s * 3.5, head, z + f * 3.5], 0.42, 0.42, c, steel) }
   const n = Math.max(2, Math.round(H / 6.2)); for (let i = 0; i < n; i++) {
     const y0 = lerp(t.foot + 1, head, i / n), y1 = lerp(t.foot + 1, head, (i + 1) / n), a = leg(y0), b = leg(y1)
     for (const s of SIDES) { B.beam([-b, y1, z + s * b], [b, y1, z + s * b], 0.2, 0.2, c, steel); B.beam([s * b, y1, z - b], [s * b, y1, z + b], 0.2, 0.2, c, steel); for (const k of SIDES) { B.beam([-k * a, y0, z + s * a], [k * b, y1, z + s * b], 0.13, 0.13, c, steel); B.beam([s * a, y0, z - k * a], [s * b, y1, z + k * b], 0.13, 0.13, c, steel) } }
   }
+  return z
+}
+/** Steel lattice tower with an open stair and a clad cabin on top. */
+function lattice(site: HillSite, t: Top): Sign {
+  const { B, design: { clad } } = site, z = legFrame(site, t), head = t.y - 0.5
   zigzag(B, { x: 0, z: z - 1.4, foot: t.foot + 0.8, top: head }, 3.4)
   room(B, { x: 0, y: t.y + 0.05, z: z - 0.4, w: 8.8, d: 7, h: 3.4, glazed: 'wrap' }, clad); terrace(B, { x: 0, y: t.y + 0.02, z: t.z + 0.7, w: 9, d: 2 })
   if (clad.kind === 1) gableRoof(B, { x: 0, y: t.y + 3.6, z: z - 0.4, w: 8.8, d: 7 }, clad.roof, clad); else { room(B, { x: 0, y: t.y + 3.95, z: z - 1.4, w: 6.4, d: 4.6, h: 2.5, glazed: 'front' }, clad); flatRoof(B, { x: 0, y: t.y + 6.6, z: z - 1.2, w: 7.8, d: 6.2 }, clad.roof, clad.frame) }
@@ -93,7 +100,7 @@ function mast(site: HillSite, t: Top): Sign {
   room(B, { x: 0, y: t.y + 0.05, z: z + 1.2, w: 9, d: 5.8, h: 3.3, glazed: 'wrap' }, clad); terrace(B, { x: 0, y: t.y + 0.02, z: t.z + 0.4, w: 9.6, d: 2.4 }); wingRoof(B, { x: 0, y: t.y + 3.5, z: z + 2, w: 12.4, d: 11 }, clad.roof, clad.frame)
   return { p: [0, t.y + 5.75, z + 7.5], w: 7.6, yaw: 0 }
 }
-const TOWERS: Record<TowerKind, (site: HillSite, t: Top) => Sign> = { slabs, core, cores, lattice, lodge, mast }
+const TOWERS: Record<TowerKind, (site: HillSite, t: Top) => Sign> = { slabs, core, cores, lattice, lodge, mast, portal, shaft, flank, hood, open, fork }
 /** Start tower on top of the in-run. */
 export function buildTower(site: HillSite) {
   const s = station(site, inrunTop(site)), foot = Math.min(...[-5, 0, 5].flatMap((x) => [-6, 2].map((z) => site.ground(x, s.z + z))))
