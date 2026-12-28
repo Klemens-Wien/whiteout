@@ -9,7 +9,8 @@ import { bannerBand, numberBoards, numberTexture } from './signs.ts'
 import { VideoWall } from './videoWall.ts'
 import type { WorldTex } from './textures.ts'
 
-export interface Seat { p: V3; yaw: number; s: number }
+/** snow = stands on the terrain itself and is set down on the drawn surface. */
+export interface Seat { p: V3; yaw: number; s: number; snow?: true }
 export interface HillContext { geo: VenueGeo; tex: WorldTex; structure: THREE.Material; banner: THREE.Material; accent: string; main: boolean }
 export const TRACK_HALF = 1.3
 

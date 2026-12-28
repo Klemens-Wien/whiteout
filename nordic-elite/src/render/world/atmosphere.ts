@@ -37,8 +37,8 @@ function clearDay(low: number): Mood {
 /** After sunset: cold snow under white floodlight, the last orange light only grazes edges and clouds. */
 function dusk(): Mood {
   return {
-    sunColor: C('#ff9a62'), sunIntensity: 0.95, zenith: C('#2b4470'), horizon: C('#8590a6'), glow: C('#ff8f45', 0.9), ground: C('#66718a'), haze: 0.00012, fog: 0.0004, fogBase: 0, fogFall: 0.012, mist: 1,
-    env: 0.95, exposure: 0.98, night: 0, snowfall: 0, flood: true, lamps: 3, sunlight: 0.5, dim: 0.55, key: { height: 44, turn: 140, color: C('#fff0e0'), intensity: 3 },
+    sunColor: C('#ff9a62'), sunIntensity: 0.26, zenith: C('#2b4470'), horizon: C('#8590a6'), glow: C('#ff8f45', 0.9), ground: C('#66718a'), haze: 0.00012, fog: 0.0004, fogBase: 0, fogFall: 0.012, mist: 1,
+    env: 0.62, exposure: 0.86, night: 0, snowfall: 0, flood: true, lamps: 3.4, sunlight: 0.5, dim: 0.82, key: { height: 44, turn: 140, color: C('#e9f0ff'), intensity: 3.3 },
     sky: { cover: 0.43, density: 3.6, base: 1.6, thick: 1.0, scale: 1.1, cirrus: 1.1, disc: 30, sun: C('#ff9a5c', 0.95), top: C('#50658f', 0.75), bottom: C('#3a4666', 0.62), belt: C('#6a3f58', 0.55) },
   }
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { VenueGeo } from './geo.ts'
+import type { Ground } from './terrain.ts'
 import { PLANTS, branchMaterial, impostorMaterials, loadModel, woodsOf } from './plants.ts'
 import { plant, type Planting } from './planting.ts'
 import { Rocks } from './rocks.ts'
@@ -20,8 +21,8 @@ export class Forest {
   private maxNear: number
   private last = new THREE.Vector3(1e9, 0, 0)
   private rocks: Rocks | null = null
-  constructor(geo: VenueGeo, tex: WorldTex, o: { models: [number, THREE.BufferGeometry][]; rocks: THREE.BufferGeometry[]; amount: number; maxNear: number }) {
-    const laden = geo.venue.look.laden ?? 0.6, p = (this.p = plant(geo, o.amount)); this.maxNear = o.maxNear; this.count = p.kind.length
+  constructor(geo: VenueGeo, tex: WorldTex, o: { models: [number, THREE.BufferGeometry][]; rocks: THREE.BufferGeometry[]; amount: number; maxNear: number; ground: Ground }) {
+    const laden = geo.venue.look.laden ?? 0.6, p = (this.p = plant(geo, o.amount, o.ground)); this.maxNear = o.maxNear; this.count = p.kind.length
     const has = new Set(o.models.map(([k]) => k))
     for (let i = 0; i < this.count; i++) if (has.has(p.kind[i]!)) { const k = this.key(p.pos[i * 4]!, p.pos[i * 4 + 2]!), l = this.grid.get(k); if (l) l.push(i); else this.grid.set(k, [i]) }
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, -0.5, 1, 0, 0.5, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); g.setIndex([0, 1, 2, 1, 3, 2])
@@ -59,8 +60,8 @@ export class Forest {
   dispose() { this.bill.geometry.dispose(); (this.bill.material as THREE.Material).dispose(); this.bill.customDepthMaterial?.dispose(); this.near.forEach(({ mesh }) => { mesh.dispose(); (mesh.material as THREE.Material).dispose() }); this.rocks?.dispose() }
 }
 /** Loads only the plants that grow at this venue. maxNear = 0 keeps to pictures. */
-export async function makeForest(geo: VenueGeo, tex: WorldTex, amount: number, maxNear: number) {
-  const { look } = geo.venue, w = woodsOf(look), kinds = maxNear ? [...new Set([...w.trees, ...w.young, ...w.low].map(([k]) => k).concat(look.birch > 0.1 ? [8, 9] : []))] : []
+export async function makeForest(geo: VenueGeo, tex: WorldTex, o: { amount: number; maxNear: number; ground: Ground }) {
+  const { look } = geo.venue, { maxNear } = o, w = woodsOf(look), kinds = maxNear ? [...new Set([...w.trees, ...w.young, ...w.low].map(([k]) => k).concat(look.birch > 0.1 ? [8, 9] : []))] : []
   const [models, rocks] = await Promise.all([Promise.all(kinds.map(async (k) => [k, await loadModel(PLANTS[k]![0])] as [number, THREE.BufferGeometry])), Promise.all((maxNear ? ['rock_0', 'rock_1', 'rock_2'] : ['rock_2']).map(loadModel))])
-  return new Forest(geo, tex, { models, rocks, amount, maxNear })
+  return new Forest(geo, tex, { models, rocks, ...o })
 }

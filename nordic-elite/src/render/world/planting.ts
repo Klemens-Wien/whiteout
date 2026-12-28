@@ -1,6 +1,7 @@
 import { makeRng } from '../../sim/rng.ts'
 import { smoothstep } from '../../sim/math.ts'
 import type { VenueGeo } from './geo.ts'
+import type { Ground } from './terrain.ts'
 import { PLANTS, pick, woodsOf } from './plants.ts'
 
 export interface Planting { pos: number[]; look: number[]; kind: number[]; yaw: number[]; rocks: number[] }
@@ -8,10 +9,10 @@ const REACH = 900, SPACING = 6.2, NEAR = 60
 type Rng = ReturnType<typeof makeRng>
 
 /** Decides what grows where. Trees stand in groups of different age, bushes and grass fill the edge of the trail. */
-export function plant(geo: VenueGeo, amount: number): Planting {
+export function plant(geo: VenueGeo, amount: number, ground: Ground): Planting {
   const out: Planting = { pos: [], look: [], kind: [], yaw: [], rocks: [] }, woods = woodsOf(geo.venue.look), r = makeRng(77), real = geo.bearing !== null, b = geo.bounds, ox = real ? (b.x1 + b.x2) / 2 : 0, oz = real ? (b.z1 + b.z2) / 2 : 0
   const put = (kind: number, x: number, z: number, size: number, clear: number) => {
-    const [, H, V] = PLANTS[kind]!; out.pos.push(x, geo.height(x, z) - 0.02 * H * size, z, size); out.look.push(kind + 0.5 + 0.49 * (1 - smoothstep(8, 95, clear)), V, r.chance(0.5) ? 1 : -1, -0.02 * H); out.kind.push(kind); out.yaw.push(r.range(0, 6.28))
+    const [, H, V] = PLANTS[kind]!; out.pos.push(x, ground(x, z) - 0.02 * H * size, z, size); out.look.push(kind + 0.5 + 0.49 * (1 - smoothstep(8, 95, clear)), V, r.chance(0.5) ? 1 : -1, -0.02 * H); out.kind.push(kind); out.yaw.push(r.range(0, 6.28))
   }
   const near = (x: number, z: number, gap: number) => { const c = geo.clear(x, z); return c < gap ? 0 : c }
   const group = (x: number, z: number) => {
@@ -31,10 +32,10 @@ export function plant(geo: VenueGeo, amount: number): Planting {
   }
   function meadow(q: number, x: number, z: number, cl: number) {
     if (q < 0.90 - 0.10 * amount) return
-    if (r.chance(0.16) && cl > 5) { out.rocks.push(x, geo.height(x, z), z, r.range(0.35, 1.5)); return }
+    if (r.chance(0.16) && cl > 5) { out.rocks.push(x, ground(x, z), z, r.range(0.35, 1.5)); return }
     put(pick(woods.low, r.next()), x, z, r.range(0.6, 1.2), cl)
   }
-  edges(geo, r, amount, (kind, x, z, size) => { const c = near(x, z, 3.2); if (c) put(kind, x, z, size, c) }, (x, z, s) => { if (near(x, z, 4)) out.rocks.push(x, geo.height(x, z), z, s) })
+  edges(geo, r, amount, (kind, x, z, size) => { const c = near(x, z, 3.2); if (c) put(kind, x, z, size, c) }, (x, z, s) => { if (near(x, z, 4)) out.rocks.push(x, ground(x, z), z, s) })
   return out
 }
 /** Twigs, grass and stones that stick out of the snow beside the trail, in patches. */

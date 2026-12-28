@@ -21,7 +21,7 @@ import { clamp } from '../../sim/math.ts'
 import { makeRng } from '../../sim/rng.ts'
 import { buildHouses } from './houses.ts'
 import { buildRealGeo, sunAt, type Part } from './realgeo.ts'
-import { buildTerrain } from './terrain.ts'
+import { buildTerrain, type Ground, type Terrain } from './terrain.ts'
 import { loadHeightMap, loadSite, loadWorldTex, type WorldTex } from './textures.ts'
 import { BREATH, Particles, SNOW_DUST } from './particles.ts'
 import type { Board, VideoWall } from './videoWall.ts'
@@ -64,19 +64,19 @@ export class VenueScene {
     const pause = () => new Promise<void>((ok) => setTimeout(ok))
     const real = venue.real ? REAL[venue.id]! : null
     const [tex, geo] = await Promise.all([loadWorldTex(), real ? loadSite(real[part].site).then((m) => buildRealGeo(venue, part, m)) : loadHeightMap(venue.look.mountains).then((m) => buildGeo(venue, m))]); progress(0.3); await pause()
-    const [forest, clod, people] = await Promise.all([makeForest(geo, tex, q.forest, q.nearTrees), loadModel('clod_0'), loadPeople()]); progress(0.6); await pause()
-    const v = new VenueScene(r, geo, tex, { forest, clod, people }, q); progress(0.9); await pause()
+    const terrain = buildTerrain(geo, tex, q.terrain), [forest, clod, people] = await Promise.all([makeForest(geo, tex, { amount: q.forest, maxNear: q.nearTrees, ground: terrain.ground }), loadModel('clod_0'), loadPeople()]); progress(0.6); await pause()
+    const v = new VenueScene(r, geo, tex, { terrain, forest, clod, people }, q); progress(0.9); await pause()
     v.setConditions(cond); return v
   }
-  private constructor(r: THREE.WebGLRenderer, geo: VenueGeo, tex: WorldTex, { forest, clod, people }: { forest: Forest; clod: THREE.BufferGeometry; people: PeopleKit }, q: Quality) {
+  private constructor(r: THREE.WebGLRenderer, geo: VenueGeo, tex: WorldTex, { terrain: t, forest, clod, people }: { terrain: Terrain; forest: Forest; clod: THREE.BufferGeometry; people: PeopleKit }, q: Quality) {
     this.r = r; this.q = q; this.geo = geo; this.part = geo.part; this.forest = forest; const s = this.scene, { look } = geo.venue
     s.fog = new THREE.Fog('#fff', 1, 2)
-    const t = buildTerrain(geo, tex, q.terrain); s.add(t.near, t.far, forest.group); this.disposables.push(t.near.geometry, t.far.geometry, t.mat, forest)
+    s.add(t.near, t.far, forest.group); this.disposables.push(t.near.geometry, t.far.geometry, t.mat, forest)
     const structure = structureMaterial(tex.rock), banner = bannerMaterial(); this.disposables.push(structure, banner)
     geo.hills.forEach((p, i) => { const h = new HillModel(p, { geo, tex, structure, banner, accent: look.accent, main: i === 0 }); this.hills.push(h); s.add(h) })
     if (geo.stadium) { this.course = new CourseModel(geo, { tex, structure, banner, accent: look.accent, lamps: true, chunks: q.chunks, clod }); s.add(this.course) }
     const houses = buildHouses(geo); if (houses) { s.add(houses); this.disposables.push(houses.geometry, houses.material as THREE.Material) }
-    const host = nationByCode(geo.venue.nation); this.people = new People(people, this.audience(), { home: { colors: [host.kit.primary, host.kit.secondary], cell: NATIONS.indexOf(host) }, near: q.people }); s.add(this.people); this.disposables.push(this.people)
+    const host = nationByCode(geo.venue.nation); this.people = new People(people, this.audience(t.ground), { home: { colors: [host.kit.primary, host.kit.secondary], cell: NATIONS.indexOf(host) }, near: q.people }); s.add(this.people); this.disposables.push(this.people)
     const world = (h: HillModel, p: [number, number, number]) => new THREE.Vector3(...p).applyEuler(h.rotation).add(h.position).toArray() as [number, number, number]
     const flags = buildFlags([...(this.course?.flags ?? []), ...this.hills.flatMap((h) => h.flags.map((f) => ({ p: world(h, f.p), cell: 22, w: 1.15, h: 0.62 })))], look.accent); s.add(flags); this.disposables.push(flags.geometry)
     this.halos = glowPoints([...(this.course?.lamps ?? []), ...this.hills.flatMap((h) => h.lamps.map((l) => world(h, l)))], 9, '#ffe9c4'); s.add(this.halos)
@@ -88,9 +88,9 @@ export class VenueScene {
   get walls(): VideoWall[] { return [this.course?.wall, ...this.hills.map((h) => h.wall)].filter((w) => !!w) }
   /** Puts a board on every big screen of the venue. */
   announce(b: Board) { for (const w of this.walls) w.show(b) }
-  private audience(): Spot[] {
+  private audience(ground: Ground): Spot[] {
     const r = makeRng(77), out: Spot[] = [], at = new THREE.Vector3(), { crowd } = this.q
-    const take = (seats: Seat[], o: { fill: number; lively: number; hill?: HillModel }) => { for (const s of seats) if (r.next() < o.fill) { at.set(s.p[0] + r.range(-0.1, 0.1), s.p[1], s.p[2] + r.range(-0.1, 0.1)); if (o.hill) at.applyEuler(o.hill.rotation).add(o.hill.position); out.push({ p: [at.x, at.y, at.z], yaw: s.yaw + (o.hill?.rotation.y ?? 0) + r.range(-0.25, 0.25), s: s.s * r.range(0.95, 1.04), lively: o.lively }) } }
+    const take = (seats: Seat[], o: { fill: number; lively: number; hill?: HillModel }) => { for (const s of seats) if (r.next() < o.fill) { at.set(s.p[0] + r.range(-0.1, 0.1), s.p[1], s.p[2] + r.range(-0.1, 0.1)); if (o.hill) at.applyEuler(o.hill.rotation).add(o.hill.position); if (s.snow) at.y = ground(at.x, at.z) - 0.02; out.push({ p: [at.x, at.y, at.z], yaw: s.yaw + (o.hill?.rotation.y ?? 0) + r.range(-0.25, 0.25), s: s.s * r.range(0.95, 1.04), lively: o.lively }) } }
     this.hills.forEach((hill, i) => { take(hill.seats, { fill: crowd * (i ? 0.35 : 1), lively: 1, hill }); take(hill.coaches, { fill: 0.9, lively: 0.25, hill }) })
     if (this.course) take(this.course.seats, { fill: crowd, lively: 1 })
     return out
