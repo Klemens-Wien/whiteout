@@ -63,6 +63,12 @@ export function finishTexture(place: string): THREE.CanvasTexture {
   for (let i = 0; i < 24; i++) { g.fillStyle = i % 2 ? '#0d1c33' : '#ffffff'; g.fillRect(i * 85.4, 232, 85.4, 24) }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t
 }
+/** White letters on dark ground for the name on a building, eight times as wide as high. */
+export function nameTexture(name: string): THREE.CanvasTexture {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const g = c.getContext('2d')!; g.fillStyle = '#101820'; g.fillRect(0, 0, 1024, 128)
+  g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 100px ${FONT}`; g.fillText(name, 512, 70, 960)
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t
+}
 /** Number boards: atlas with 0..15 -> values. */
 export function numberTexture(values: (string | number)[], bg = '#f4f6f8', ink = '#14181d'): THREE.CanvasTexture {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d')!

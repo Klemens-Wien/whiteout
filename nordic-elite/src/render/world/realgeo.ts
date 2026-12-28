@@ -87,8 +87,8 @@ export function buildRealGeo(venue: Venue, part: Part, maps: SiteMaps): VenueGeo
     let d = courses.length ? courseDist(x, z).d : 99
     if (inStadium(x, z, 14) > 0.4) d = Math.min(d, 0)
     for (const p of hills) {
-      const dx = x - p.x0, dz = z - p.z0, lat = Math.abs(dx * p.cos! - dz * p.sin!), u = dx * p.sin! + dz * p.cos!; if (u < -p.topU - 24 || u > p.hill.xEnd + 45) continue
-      d = Math.min(d, lat - (u >= -4 ? p.spec.trackWidth * (u > p.hill.xU - 20 ? 1.5 : 0.72) + 9 : 12))
+      const dx = x - p.x0, dz = z - p.z0, lat = Math.abs(dx * p.cos! - dz * p.sin!), u = dx * p.sin! + dz * p.cos!; if (u < -p.topU - 24 || u > p.hill.xEnd + 60) continue
+      d = Math.min(d, lat - (u >= -4 ? p.spec.trackWidth * (u > p.hill.xU - 20 ? 1.6 : 0.72) + 17 : 25))
     }
     for (const b of hHash.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) ?? []) d = Math.min(d, Math.hypot(b.x - x, b.z - z) - b.r)
     return d

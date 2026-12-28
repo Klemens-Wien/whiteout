@@ -106,12 +106,12 @@ export class JumpPlay {
       else { pos.copy(P).addScaledVector(V, -4.1).add(new THREE.Vector3(0.0, 2.0, 0)); look.copy(P).addScaledVector(V, 9).y += 0.7; fov = 56; rate = this.cut ? 0 : 5 }
     } else if (h.stage === 'run' || h.stage === 'landed') {
       if (mode === 'ego' && s.phase !== 'done' && !s.crashed) { const up = s.phase === 'flight' ? 0.55 : s.phase === 'inrun' ? 0.86 + s.ext * 0.7 : 1.45; pos.copy(P).addScaledVector(V, s.phase === 'flight' ? 1.35 : 0.42).y += up; look.copy(pos).addScaledVector(V, 10).y += s.phase === 'flight' ? 0.6 : 0.9; fov = 74; rate = 40 }
-      else if (mode === 'side' && s.phase !== 'done') { const away = s.phase === 'flight' ? 9 : 6; pos.copy(P).addScaledVector(V, 1.5).add(new THREE.Vector3(o.x < -20 ? -away : away, 1.1, 0)); look.copy(P).addScaledVector(V, 2.2).y += 0.5; fov = 46; rate = 16 }
+      else if (mode === 'side' && s.phase !== 'done') { const away = s.phase === 'flight' ? 9 : 6; pos.copy(P).addScaledVector(V, 1.5).add(new THREE.Vector3(this.hill.side * away, 1.1, 0)); look.copy(P).addScaledVector(V, 2.2).y += 0.5; fov = 46; rate = 16 }
       else if (mode === 'tv' && s.phase !== 'done') { const shot = this.tvShot(s); pos.copy(shot.pos); look.copy(P).y += s.phase === 'flight' ? 0.35 : 0.8; fov = clamp(280 / Math.max(5, pos.distanceTo(P)), 9, 40); rate = shot.cam === this.lastShot ? 16 : 0; this.lastShot = shot.cam }
       else if (s.phase === 'inrun') { pos.copy(P).addScaledVector(V, -3.3 - s.v * 0.02).y += 1.6; look.copy(P).addScaledVector(V, 9).y += 0.75; fov = 55 + s.v * 0.32; rate = 26 }
       else if (s.phase === 'flight') { const q = smoothstep(0, 1.2, s.t); pos.copy(P).addScaledVector(V, -3.6 - q * 1.5).y += 1.45 + q * 0.75; pos.x += 0.5 * q; look.copy(P).addScaledVector(V, 11).y += 0.4 - q * 0.6; fov = 60; rate = 15 }
       else if (s.x < H.xU - 4 && s.t < 2.2) { pos.copy(P).addScaledVector(V, -5.2).y += 2.1; look.copy(P).addScaledVector(V, 7).y += 0.8; fov = 56; rate = 10 }
-      else { const side = o.x < -20 ? -1 : 1, zc = H.xEnd - 7; pos.set(o.x + side * 4.5, o.y + H.landY(zc) + 1.9, o.z + zc); look.copy(P).y += 0.95; const d = pos.distanceTo(P); fov = clamp(310 / Math.max(6, d), 4.6, 34); rate = this.lastTv ? 5 : 0; this.lastTv = true; if (h.stage === 'landed') { fov = clamp(170 / Math.max(6, d), 3.6, 28) } }
+      else { const side = this.hill.side, zc = H.xEnd - 7; pos.set(o.x + side * 4.5, o.y + H.landY(zc) + 1.9, o.z + zc); look.copy(P).y += 0.95; const d = pos.distanceTo(P); fov = clamp(310 / Math.max(6, d), 4.6, 34); rate = this.lastTv ? 5 : 0; this.lastTv = true; if (h.stage === 'landed') { fov = clamp(170 / Math.max(6, d), 3.6, 28) } }
     }
     if (h.stage === 'ready' || (h.stage === 'run' && s.phase !== 'outrun')) orbit(pos, look, P, this.look * 0.5)
     st.shift = h.stage === 'landed' ? NO_SHIFT : SHIFT; st.aim({ pos, look, fov, blur }, rate, dt); this.cut = false
@@ -119,7 +119,7 @@ export class JumpPlay {
   private lastTv = false; private lastShot = -1
   /** Fixed television positions beside the hill: table, slope, landing. */
   private tvShot(s: JumpState): { cam: number; pos: THREE.Vector3 } {
-    const H = this.setup.env.hill, o = this.hill.position, side = o.x < -20 ? 1 : -1, beside = (z: number, away: number, up: number) => new THREE.Vector3(o.x + away, o.y + H.landY(z) + up, o.z + z)
+    const H = this.setup.env.hill, o = this.hill.position, side = -this.hill.side, beside = (z: number, away: number, up: number) => new THREE.Vector3(o.x + away, o.y + H.landY(z) + up, o.z + z)
     if (s.phase === 'inrun' || (s.phase === 'flight' && s.t < 0.75)) return { cam: 0, pos: new THREE.Vector3(o.x + side * 7.2, o.y - 0.2, o.z + 5.5) }
     if (s.phase === 'flight' && s.x <= H.xK * 0.42) { const z = H.xK * 0.36; return { cam: 1, pos: beside(z, -side * (landHalf(this.hill.placed, z) + 5), 7) } }
     const z = H.xL + 6; return { cam: 2, pos: beside(z, side * (landHalf(this.hill.placed, z) + 3.5), 3.4) }

@@ -19,6 +19,7 @@ import { REAL } from '../../data/sites.ts'
 import { NATIONS, nationByCode } from '../../data/nations.ts'
 import { clamp } from '../../sim/math.ts'
 import { makeRng } from '../../sim/rng.ts'
+import { veilMaterial } from './hill/veil.ts'
 import { buildHouses } from './houses.ts'
 import { buildRealGeo, sunAt, type Part } from './realgeo.ts'
 import { buildTerrain, type Ground, type Terrain } from './terrain.ts'
@@ -72,8 +73,8 @@ export class VenueScene {
     this.r = r; this.q = q; this.geo = geo; this.part = geo.part; this.forest = forest; const s = this.scene, { look } = geo.venue
     s.fog = new THREE.Fog('#fff', 1, 2)
     s.add(t.near, t.far, forest.group); this.disposables.push(t.near.geometry, t.far.geometry, t.mat, forest)
-    const structure = structureMaterial(tex.rock), banner = bannerMaterial(); this.disposables.push(structure, banner)
-    geo.hills.forEach((p, i) => { const h = new HillModel(p, { geo, tex, structure, banner, accent: look.accent, main: i === 0 }); this.hills.push(h); s.add(h) })
+    const structure = structureMaterial(tex.rock), banner = bannerMaterial(), veil = veilMaterial(); this.disposables.push(structure, banner, veil)
+    geo.hills.forEach((p, i) => { const h = new HillModel(p, { geo, tex, structure, banner, veil, accent: look.accent, main: i === 0 }); this.hills.push(h); s.add(h) })
     if (geo.stadium) { this.course = new CourseModel(geo, { tex, structure, banner, accent: look.accent, lamps: true, chunks: q.chunks, clod }); s.add(this.course) }
     const houses = buildHouses(geo); if (houses) { s.add(houses); this.disposables.push(houses.geometry, houses.material as THREE.Material) }
     const host = nationByCode(geo.venue.nation); this.people = new People(people, this.audience(t.ground), { home: { colors: [host.kit.primary, host.kit.secondary], cell: NATIONS.indexOf(host) }, near: q.people }); s.add(this.people); this.disposables.push(this.people)

@@ -4,8 +4,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1)
 export type V3 = [number, number, number]
 
+export interface Paint { rough?: number; metal?: number; glow?: number; kind?: number }
+export const CLEARED = -1
 const hsl = { h: 0, s: 0, l: 0 }
-/** What a surface is made of follows from its paint: 0 paint, 1 boards, 2 concrete, 3 glass. Ribbed metal (4) has to be asked for. */
+/** What a surface is made of follows from its paint: 0 paint, 1 boards, 2 concrete, 3 glass. Ribbed metal (4), slats (5) and flat panels (6) have to be asked for. */
 function patternOf(c: THREE.Color, rough: number, metal: number): number {
   if (rough < 0.2 && metal > 0.4) return 3
   c.getHSL(hsl, THREE.SRGBColorSpace)
@@ -23,19 +25,28 @@ export class Builder {
     g.applyMatrix4(this.origin); this.parts.push(g.index ? g.toNonIndexed() : g)
     return this
   }
+  /** Free triangles, three points each. A negative glow keeps snow off (cleared steps and platforms). */
+  mesh(points: number[], color: THREE.ColorRepresentation, o: Paint = {}) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3)); g.computeVertexNormals()
+    return this.push(g, color, o.rough ?? 0.8, o.metal ?? 0, o.glow ?? 0, o.kind)
+  }
+  /** Draws in a frame that stands at `at` and is turned by `yaw`. */
+  within(at: V3, yaw: number, draw: () => void) {
+    const before = this.origin.clone(); this.origin.multiply(tmpM.makeRotationY(yaw).setPosition(...at).clone()); draw(); this.origin.copy(before); return this
+  }
   box(c: V3, size: V3, color: THREE.ColorRepresentation, o: { rot?: V3; rough?: number; metal?: number; glow?: number; kind?: number } = {}) {
     const g = new THREE.BoxGeometry(...size)
     if (o.rot) g.applyMatrix4(tmpM.makeRotationFromEuler(new THREE.Euler(...o.rot, 'YXZ')))
     g.translate(...c); return this.push(g, color, o.rough ?? 0.8, o.metal ?? 0, o.glow ?? 0, o.kind)
   }
   /** Beam with a rectangular or round section between two points. */
-  beam(a: V3, b: V3, w: number, h: number, color: THREE.ColorRepresentation, o: { round?: number; rough?: number; metal?: number; taper?: number; glow?: number } = {}) {
+  beam(a: V3, b: V3, w: number, h: number, color: THREE.ColorRepresentation, o: { round?: number; rough?: number; metal?: number; taper?: number; glow?: number; kind?: number } = {}) {
     v1.set(...a); v2.set(...b); const len = v1.distanceTo(v2)
     const g = o.round ? new THREE.CylinderGeometry(w / 2 * (o.taper ?? 1), w / 2, len, o.round, 1) : new THREE.BoxGeometry(w, len, h)
     v2.sub(v1).normalize(); tmpQ.setFromUnitVectors(UP, v2)
     if (!o.round && Math.abs(v2.y) < 0.999) { const z = v2.clone(), x = new THREE.Vector3().crossVectors(UP, z).normalize(), y = new THREE.Vector3().crossVectors(z, x); tmpM.makeBasis(x, z, y.negate()); tmpQ.setFromRotationMatrix(tmpM) }
     v1.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); g.applyMatrix4(tmpM.compose(v1, tmpQ, one))
-    return this.push(g, color, o.rough ?? 0.6, o.metal ?? 0, o.glow ?? 0)
+    return this.push(g, color, o.rough ?? 0.6, o.metal ?? 0, o.glow ?? 0, o.kind)
   }
   /** Sweeps a closed polygon section (x, y) along stations; every station gives a centre and an up tilt. */
   sweep(section: [number, number][], stations: { p: V3; scale?: number; pitch?: number; sx?: number; sy?: number }[], color: THREE.ColorRepresentation, o: { rough?: number; metal?: number; caps?: boolean; glow?: number; kind?: number } = {}) {

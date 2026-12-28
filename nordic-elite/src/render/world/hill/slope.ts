@@ -1,0 +1,96 @@
+import type { BufferGeometry } from 'three'
+import { lerp, smoothstep } from '../../../sim/math.ts'
+import { CLEARED, type Builder, type V3 } from '../Builder.ts'
+import { landHalf, noise2 } from '../geo.ts'
+import { ribbon } from '../groomed.ts'
+import { bannerBand } from '../signs.ts'
+import { floodMast, railing } from '../stands.ts'
+import { SIDES, edge, type HillSite } from './site.ts'
+import { NET, SCREEN } from './veil.ts'
+
+const steel = { metal: 0.45, rough: 0.5 }, RAIL = '#c7cdd2'
+/** Prepared landing slope. The shoulders are lumpy where the groomer pushes the snow aside. */
+export function landing(site: HillSite): BufferGeometry {
+  const { hill, p } = site, rows = []
+  for (let u = 0; u <= hill.xEnd; u += u < hill.xU + 10 ? 1.5 : 2.5) rows.push({ x: 0, y: hill.landY(u) + 0.02, z: u, rx: 1, rz: 0, half: landHalf(p, u), s: hill.landDist(u) })
+  const g = ribbon(rows, 14, 1.8, 0.9), at = g.getAttribute('position')
+  for (let i = 0; i < at.count; i++) { const x = at.getX(i), z = at.getZ(i), rim = smoothstep(landHalf(p, z) - 2.4, landHalf(p, z) + 0.4, Math.abs(x)); if (rim > 0 && z > 3) at.setY(i, at.getY(i) + rim * (0.1 + 0.2 * noise2(x * 0.45, z * 0.22) + 0.1 * noise2(x * 1.1 + 9, z * 0.7))) }
+  g.computeVertexNormals(); return g
+}
+/** Low boards along the slope, safety net on posts behind them. */
+function guards(site: HillSite) {
+  const { B, hill, veil, accent } = site
+  for (const s of SIDES) {
+    const line: V3[] = []; for (let u = 5; u <= hill.xU + 24; u += 3) line.push(edge(site, u, s, 0.6))
+    for (let i = 0; i < line.length - 1; i++) { const [a, b] = [line[i]!, line[i + 1]!]; B.beam([a[0], a[1] + 0.34, a[2]], [b[0], b[1] + 0.34, b[2]], 0.05, 0.62, '#eef2f5', { rough: 0.35, kind: 6 }); B.beam([a[0], a[1] + 0.67, a[2]], [b[0], b[1] + 0.67, b[2]], 0.09, 0.07, accent, { rough: 0.4, glow: CLEARED }) }
+    const net: V3[] = []; for (let u = 9; u <= hill.xL + 6; u += 4) net.push(edge(site, u, s, 0.95))
+    veil.band(net, 0.1, 2.3, { kind: NET, color: '#1d4f8f' }); for (const n of net) B.beam([n[0], n[1] - 0.6, n[2]], [n[0] + s * 0.18, n[1] + 2.4, n[2]], 0.07, 0.07, '#e6eaed', { ...steel, round: 6 }); for (let i = 0; i < net.length - 1; i++) B.beam([net[i]![0], net[i]![1] + 2.3, net[i]![2]], [net[i + 1]![0], net[i + 1]![1] + 2.3, net[i + 1]![2]], 0.04, 0.04, '#e6eaed', steel)
+  }
+}
+/** Steps for the course workers with a hand rail. */
+function workers(site: HillSite) {
+  const { B, hill } = site, s = -site.side, pts: number[] = [], rail: V3[] = []
+  for (let u = 6; u < hill.xU - 4;) { const dy = Math.max(0.06, hill.landY(u) - hill.landY(u + 0.36)), x0 = edge(site, u, s, 1.7)[0], x1 = edge(site, u, s, 2.8)[0], y = hill.landY(u) + 0.12, n = u + 0.36; pts.push(x0, y, u, x0, y, n, x1, y, n, x0, y, u, x1, y, n, x1, y, u, x0, y, n, x0, y - dy, n, x1, y - dy, n, x0, y, n, x1, y - dy, n, x1, y, n); u = n }
+  if (s < 0) for (let i = 0; i < pts.length; i += 9) for (let k = 0; k < 3; k++) { const t = pts[i + 3 + k]!; pts[i + 3 + k] = pts[i + 6 + k]!; pts[i + 6 + k] = t }
+  B.mesh(pts, '#98a0a7', { ...steel, glow: CLEARED }); for (let u = 6; u <= hill.xU - 4; u += 3) { const e = edge(site, u, s, 2.85); rail.push([e[0], e[1] + 0.1, e[2]]) } railing(B, rail, 1.05, RAIL)
+}
+/** Mast with a slim tapered tube and rows of LED lamps that look at `to`. */
+function tubeMast(B: Builder, foot: V3, top: number, to: V3): V3 {
+  const [x, y, z] = foot, dx = to[0] - x, dz = to[2] - z, n = Math.hypot(dx, dz) || 1, fx = dx / n, fz = dz / n, yaw = Math.atan2(fx, fz), tilt = Math.atan2(top - to[1], n) * 0.7
+  B.beam([x, y - 1, z], [x, y + 0.7, z], 1.7, 1.7, '#aeb2b5', { round: 14, rough: 0.9, kind: 2 }); B.beam([x, y, z], [x, top, z], 0.72, 0.72, '#c9ced2', { ...steel, round: 12, taper: 0.45 })
+  B.within([x, top, z], yaw, () => {
+    for (const h of [0.2, 1.35, 2.5]) B.box([0, h, 0.32], [5.2, 0.14, 0.14], '#8a939b', steel); for (const s of [-1.9, 0, 1.9]) B.beam([s, 0, 0.3], [s, 2.7, 0.3], 0.1, 0.1, '#8a939b', steel); B.box([0, -0.15, 0.1], [4.6, 0.08, 1], '#8a939b', { ...steel, glow: CLEARED })
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 6; k++) { const o = -2.15 + k * 0.86, h = 0.35 + r * 1.12; B.box([o, h, 0.55], [0.74, 0.62, 0.16], '#2f363d', { rot: [tilt, 0, 0], ...steel }); B.box([o, h - Math.sin(tilt) * 0.09, 0.55 + Math.cos(tilt) * 0.1], [0.66, 0.54, 0.04], '#fff6e6', { rot: [tilt, 0, 0], glow: 1, rough: 0.25 }) }
+  })
+  return [x + fx * 0.6, top + 1.4, z + fz * 0.6]
+}
+/** Mast that bends over the slope like a fishing rod. */
+function arcMast(B: Builder, foot: V3, top: number, to: V3): V3 {
+  const [x, y, z] = foot, dx = to[0] - x, dz = to[2] - z, n = Math.hypot(dx, dz) || 1, H = top - y, reach = Math.min(6.5, n * 0.4), at = (t: number): V3 => [x + (dx / n) * reach * t * t, y + H * (1 - (1 - t) ** 1.35 * 1), z + (dz / n) * reach * t * t]
+  B.beam([x, y - 1, z], [x, y + 0.6, z], 1.8, 1.8, '#aeb2b5', { round: 14, rough: 0.9, kind: 2 }); for (let i = 0; i < 9; i++) B.beam(at(i / 9), at((i + 1) / 9), lerp(0.75, 0.32, i / 9), 0.4, '#dfe4e7', { ...steel, round: 12, taper: 0.94 })
+  const head = at(1), yaw = Math.atan2(dx, dz); B.within(head, yaw, () => { B.box([0, 0.1, 0.4], [5.6, 0.3, 1.3], '#dfe4e7', { rough: 0.45 }); for (let k = 0; k < 6; k++) for (const d of [0.05, 0.65]) B.box([-2.3 + k * 0.92, -0.1, d], [0.78, 0.1, 0.48], '#fff6e6', { rot: [0.35, 0, 0], glow: 1, rough: 0.25 }) })
+  return [head[0], head[1] - 0.2, head[2]]
+}
+const MASTS = { tube: tubeMast, arc: arcMast, lattice: floodMast }
+function lights(site: HillSite) {
+  const { B, hill, p } = site, spots: [number, number][] = [[-p.topU * 0.62, 11], [-p.topU * 0.22, 12], [hill.xK * 0.26, 15], [hill.xK * 0.72, 17], [hill.xU + 4, 22]]
+  for (const [u, off] of spots) for (const s of SIDES) {
+    let x = s * ((u > 0 ? landHalf(p, u) : 3) + off); for (let k = 0; k < 5 && site.blocked(x, u); k++) x += s * 7
+    if (site.blocked(x, u)) continue
+    const g = site.ground(x, u), surf = u > 0 ? hill.landY(u) : hill.inrun(-u).y; site.lamps.push(MASTS[site.design.masts](B, [x, g, u], Math.max(g + 14, surf + 21), [0, surf, u + 8]))
+  }
+}
+/** Wind gauges, small flags, snow lances and hydrants. */
+function field(site: HillSite) {
+  const { B, hill } = site
+  for (const f of [0.08, 0.36, 0.64, 0.92, 1.2]) for (const s of SIDES) { const e = edge(site, hill.xK * f, s, 1.35), h = 3; B.beam([e[0], e[1] - 0.5, e[2]], [e[0], e[1] + h, e[2]], 0.05, 0.05, '#e6eaed', { ...steel, round: 6 }); site.flags.push({ p: [e[0], e[1] + h, e[2]], h }) }
+  for (const f of [0.2, 0.55, 0.85]) { const e = edge(site, hill.xK * f, site.side, 3.4); B.beam([e[0], e[1] - 1, e[2]], [e[0], e[1] + 5.4, e[2]], 0.09, 0.09, '#cfd5da', { ...steel, round: 8 }); B.beam([e[0] - 0.5, e[1] + 5.3, e[2]], [e[0] + 0.5, e[1] + 5.3, e[2]], 0.05, 0.05, '#cfd5da', steel); for (const s of SIDES) B.box([e[0] + s * 0.5, e[1] + 5.5, e[2]], [0.12, 0.3, 0.12], '#2b3138', steel); B.box([e[0], e[1] + 1.3, e[2]], [0.4, 0.55, 0.25], '#dfe3e6', { rough: 0.5 }) }
+  for (const f of [0.12, 0.42, 0.72, 1.02, 1.32]) { const u = hill.xK * f, e = edge(site, u, -site.side, 4.6); if (site.blocked(e[0], u)) continue; const g = site.ground(e[0], u), lean = site.side * 2.6; B.beam([e[0], g - 0.5, u], [e[0], g + 1.4, u], 0.3, 0.3, '#e0a51c', { round: 8, rough: 0.5 }); B.beam([e[0], g + 1.2, u], [e[0] + lean, g + 9.5, u + 0.4], 0.1, 0.1, '#d5dade', { ...steel, round: 6 }); B.box([e[0] + lean, g + 9.6, u + 0.4], [0.4, 0.22, 0.3], '#2b3138', steel) }
+}
+/** Scaffold with a camera and its operator. */
+function cameraTower(site: HillSite, x: number, z: number, deck: number) {
+  const { B } = site, g = site.ground(x, z), top = Math.max(g + 2.2, deck); if (site.blocked(x, z)) return
+  B.truss([x, g - 0.4, z], [x, top, z], 1.7, '#a4adb5', Math.max(2, Math.round((top - g) / 1.9)), 0.07); B.box([x, top + 0.05, z], [2.6, 0.1, 2.6], '#98a0a7', { ...steel, glow: CLEARED }); railing(B, [[x - 1.25, top, z - 1.25], [x + 1.25, top, z - 1.25], [x + 1.25, top, z + 1.25], [x - 1.25, top, z + 1.25], [x - 1.25, top, z - 1.25]], 1.05)
+  const s = -Math.sign(x); B.beam([x + s * 0.5, top, z], [x + s * 0.5, top + 1.35, z], 0.12, 0.3, '#22272d', steel); B.box([x + s * 0.65, top + 1.5, z], [0.75, 0.3, 0.26], '#22272d', { rough: 0.5 }); B.box([x + s * 1.1, top + 1.5, z], [0.24, 0.24, 0.22], '#11151a', { rough: 0.15, metal: 0.5 }); site.coaches.push({ p: [x - s * 0.1, top + 0.1, z], yaw: (s * Math.PI) / 2, s: 1 })
+}
+/** Tall screens that keep the side wind off the in-run and the knoll. */
+function screens(site: HillSite) {
+  const { B, veil, hill, design } = site; if (design.screens === 'none') return
+  const sides = design.screens === 'both' ? SIDES : ([site.side] as const)
+  for (const s of sides) {
+    const line: V3[] = []; for (let u = -46; u <= hill.xK * 0.52; u += 7) { const x = s * (u < 0 ? 6.4 : landHalf(site.p, u) + 5.6); if (site.blocked(x, u, 2)) continue; line.push([x, Math.max(site.ground(x, u), u < 0 ? hill.inrun(-u).y - 3.4 : hill.landY(u) - 1), u]) }
+    veil.band(line, 0.8, 9.4, { kind: SCREEN, color: '#3c5a78' })
+    line.forEach((a, i) => { const g = site.ground(a[0], a[2]); B.beam([a[0], g - 1, a[2]], [a[0], a[1] + 9.8, a[2]], 0.28, 0.28, '#9aa3ab', { ...steel, round: 10, taper: 0.7 }); const b = line[i + 1]; if (b) for (const h of [0.8, 5.1, 9.4]) B.beam([a[0], a[1] + h, a[2]], [b[0], b[1] + h, b[2]], 0.05, 0.05, '#9aa3ab', steel) })
+  }
+}
+/** Sponsor boards along the lower slope and round the out-run. */
+export function slopeBoards(site: HillSite): BufferGeometry[] {
+  const { hill, p } = site, out: BufferGeometry[] = []
+  for (const s of SIDES) { const low: V3[] = []; for (let u = hill.xL + 4; u <= hill.xEnd - 14; u += 4) low.push(edge(site, u, s, 0.45)); out.push(bannerBand(low, 0.95, 5.1, s > 0 ? 0 : 3)) }
+  const w = landHalf(p, hill.xEnd - 14) + 0.45, arc = Array.from({ length: 17 }, (_, i): V3 => { const a = (i / 16) * Math.PI; return [Math.cos(a) * w, hill.landY(hill.xEnd - 4), hill.xEnd - 14 + Math.sin(a) * 14.6] })
+  return [...out, bannerBand(arc, 1.05, 5.1, 5)]
+}
+export function buildSlope(site: HillSite) {
+  const { hill, side } = site; guards(site); workers(site); lights(site); field(site); screens(site)
+  const high = edge(site, hill.xK * 0.3, -side, 7), low = edge(site, hill.xL + 10, -side, 6); cameraTower(site, high[0], high[2], high[1] + 3); cameraTower(site, low[0], low[2], low[1] + 3.5)
+}
