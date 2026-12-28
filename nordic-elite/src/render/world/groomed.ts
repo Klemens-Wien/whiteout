@@ -1,0 +1,52 @@
+import * as THREE from 'three'
+import type { WorldTex } from './textures.ts'
+
+/** Prepared snow. guv = (metres across, metres along). HILL adds distance lines, COURSE adds the direction of the groomer. */
+export interface GroomedUniforms { uK: { value: number }; uHS: { value: number }; uBeat: { value: number }; uHalf: { value: number }; uFresh: { value: number } }
+export function groomedMaterial(tex: WorldTex, kind: 'hill' | 'course'): THREE.MeshStandardMaterial & { u: GroomedUniforms } {
+  const m = new THREE.MeshStandardMaterial({ color: kind === 'hill' ? '#e6edf4' : '#dde6ef', roughness: 0.74, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }) as THREE.MeshStandardMaterial & { u: GroomedUniforms }
+  m.u = { uK: { value: -50 }, uHS: { value: -50 }, uBeat: { value: -50 }, uHalf: { value: 4 }, uFresh: { value: 0 } }
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, m.u, { tSnow: { value: tex.snow } })
+    s.defines = { ...s.defines, ...(kind === 'hill' ? { HILL: 1 } : { COURSE: 1 }) }
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 guv; varying vec4 vG; varying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG = guv; vWp = (modelMatrix * vec4(position, 1.0)).xyz;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec4 vG; varying vec3 vWp; uniform sampler2D tSnow; uniform float uK, uHS, uBeat, uHalf, uFresh; vec2 nAdd;
+      float line(float x, float at, float w) { float aa = max(fwidth(x), 0.004); return smoothstep(w * 0.5 + aa, w * 0.5 - aa * 0.2, abs(x - at)); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float dist = length(vWp - cameraPosition), nf = 1.0 - smoothstep(10.0, 60.0, dist); vec3 a = texture2D(tSnow, vWp.xz * 0.41).rgb, b = texture2D(tSnow, vWp.xz * 0.037).rgb;
+        float fw = fwidth(vG.x) + fwidth(vG.y) * 0.3, cf = 1.0 - smoothstep(0.006, 0.02, fw), kEdge = vG.z;
+        nAdd = (a.xy - 0.5) * 0.32 * nf + (b.xy - 0.5) * 0.24; float ridge = 0.0;
+        #ifdef COURSE
+          float pass = vG.x / 3.6 + 20.0, seam = smoothstep(0.03, 0.0, abs(fract(pass) - 0.5) - 0.485) ; ridge = sin(vG.x * 190.0) * cf * (1.0 - uFresh * 0.7);
+          float skate = smoothstep(0.55, 0.72, texture2D(tSnow, vec2(vG.y * 0.06, vG.x * 0.16)).b) * smoothstep(uHalf, uHalf * 0.3, abs(vG.x)); ridge *= 1.0 - skate * 0.85; nAdd += (a.yx - 0.5) * skate * 0.5 * nf;
+          nAdd.x += ridge * 0.16; diffuseColor.rgb *= 1.0 - seam * 0.045 - skate * 0.03 + ridge * 0.02 - 0.018 * step(0.5, fract(pass * 0.5));
+        #else
+          ridge = sin(vG.y * 170.0) * (1.0 - smoothstep(0.006, 0.02, fwidth(vG.y))); nAdd.y += ridge * 0.12; float step_ = sin(vG.y * 7.0 + (b.b - 0.5) * 5.0); nAdd.y += step_ * 0.03; diffuseColor.rgb *= 1.0 - 0.02 * step_ - 0.03 * smoothstep(0.4, 0.7, b.b);
+          float on = 1.0 - kEdge; float tick = max(line(mod(vG.y + 5.0, 10.0), 5.0, 0.16) * step(uHalf - 2.4, abs(vG.x)), line(mod(vG.y + 2.5, 5.0), 2.5, 0.1) * step(uHalf - 1.1, abs(vG.x))) * step(uK * 0.55, vG.y) * step(vG.y, uHS + 12.0);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.14, 0.33), tick * on * 0.9);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.035, 0.05), line(vG.y, uK, 0.5) * on * 0.93); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.16, 0.5), max(line(vG.y, uHS, 0.5), line(vG.y, uHS + 1.0, 0.16)) * on * 0.93);
+        #endif`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { vec3 wN = normalize((vec4(normal, 0.0) * viewMatrix).xyz); wN = normalize(wN + vec3(nAdd.x, 0.0, -nAdd.y)); normal = normalize((viewMatrix * vec4(wN, 0.0)).xyz); }`)
+      .replace('#include <emissivemap_fragment>', `#ifdef HILL
+        totalEmissiveRadiance += vec3(0.05, 0.85, 0.28) * line(vG.y, uBeat, 0.45) * (1.0 - kEdge) * 0.75;
+      #endif`)
+  }
+  return m
+}
+
+/** Ribbon with rounded snow banks along the edges. rows: centre, right vector, half width, along coordinate. */
+export function ribbon(rows: { x: number; y: number; z: number; rx: number; rz: number; half: number; s: number; bank?: number }[], cols = 8, bankW = 1.1, bankDrop = 0.7): THREE.BufferGeometry {
+  const lat: [number, number, number][] = []                     // [unit offset, metre offset, drop]
+  lat.push([-1, -bankW, -bankDrop], [-1, -bankW * 0.35, 0.10]); for (let i = 0; i <= cols; i++) lat.push([(i / cols) * 2 - 1, 0, 0]); lat.push([1, bankW * 0.35, 0.10], [1, bankW, -bankDrop])
+  const m = lat.length, pos = new Float32Array(rows.length * m * 3), guv = new Float32Array(rows.length * m * 4), idx: number[] = []
+  rows.forEach((r, j) => lat.forEach(([u, o, dy], i) => {
+    const d = u * r.half + o, n = j * m + i
+    pos[n * 3] = r.x + r.rx * d; pos[n * 3 + 1] = r.y + dy * (r.bank ?? 1); pos[n * 3 + 2] = r.z + r.rz * d; guv[n * 4] = d; guv[n * 4 + 1] = r.s; guv[n * 4 + 2] = o !== 0 ? 1 : 0; guv[n * 4 + 3] = 0
+    if (j < rows.length - 1 && i < m - 1) idx.push(n, n + 1, n + m, n + 1, n + m + 1, n + m)
+  }))
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('guv', new THREE.BufferAttribute(guv, 4)); g.setIndex(idx); g.computeVertexNormals()
+  const nn = g.getAttribute('normal'); if (nn.getY(Math.floor(nn.count / 2)) < 0) { const a = g.index!.array as Uint16Array | Uint32Array; for (let i = 0; i < a.length; i += 3) { const t = a[i]!; a[i] = a[i + 1]!; a[i + 1] = t } g.computeVertexNormals() }
+  return g
+}

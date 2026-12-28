@@ -34,31 +34,72 @@ def fbm(n, oct_, seed, ridge=0.0, warp=0.0, base=2.0, gain=.5, sharp=1.0):
         if ridge: s = np.clip(1 - np.abs(s) * 1.6, 0, 1) ** (1 + sharp); s = s * prev; prev = np.clip(s * 1.6, 0, 1)
         v += a * s; a *= gain; f *= 2.03
     return v
-def erode(h, cell, it, rain=.012, cap=.55, seed=1):
-    """Grid based hydraulic + thermal erosion; carves gullies and fans."""
-    r = np.random.default_rng(seed); w = np.zeros_like(h); s = np.zeros_like(h); n = h.shape[0]; D = [(0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1)]; L = [1, 1, 1, 1, 1.414, 1.414, 1.414, 1.414]
-    sh = lambda a, d: np.roll(np.roll(a, -d[0], 0), -d[1], 1)
-    for i in range(it):
-        w += rain * (.6 + .8 * r.random(h.shape)); t = h + w; dh = np.stack([np.maximum(0, (t - sh(t, d))) / l for d, l in zip(D, L)]); tot = dh.sum(0) + 1e-9; mx = dh.max(0); out = np.minimum(w, mx * .5 * 4); fr = out / tot
-        c = cap * out * np.minimum(mx / cell, 1.6) * 60; ero = np.where(c > s, (c - s) * .16, (c - s) * .3); ero = np.clip(ero, -s, mx * .35); h = h - ero; s = s + ero
-        nw = w - out; ns = s * (1 - np.where(w > 0, out / np.maximum(w, 1e-9), 0)); cs = s / np.maximum(w, 1e-9)
-        for d, k in zip(D, dh): f = fr * k; back = (-d[0], -d[1]); nw += sh(f, back); ns += sh(f * cs, back)
-        w = nw * .93; s = ns
-        if i % 3 == 0:                                                     # talus
-            dh = np.stack([np.maximum(0, h - sh(h, d) - cell * 1.05 * l) for d, l in zip(D, L)]); m = dh.max(0); tt = dh.sum(0) + 1e-9; mv = m * .22; h = h - mv
-            for d, k in zip(D, dh): h += sh(mv * k / tt, (-d[0], -d[1]))
-    return h + s * .5
+def fluvial(h0, uplift, cell, it, K, dt, kd, smax, seed):
+    """Stream power erosion on a D8 graph with an implicit solver (method of Braun & Willett 2013), hillslope diffusion and a slope limit."""
+    import numba as nb
+    @nb.njit(cache=False)
+    def run(h, U, cell, it, K, dt, kd, smax, jit):
+        n = h.shape[0]; N = n * n; h = h.copy().ravel(); U = U.ravel(); rec = np.zeros(N, nb.int32); ln = np.ones(N); nd = np.zeros(N + 1, nb.int32); don = np.zeros(N, nb.int32); stack = np.zeros(N, nb.int32); A = np.ones(N)
+        for t in range(it):
+            for i in range(N):
+                y = i // n; x = i % n; rec[i] = i; best = 0.0
+                if U[i] <= 0: continue
+                for dy in (-1, 0, 1):
+                    for dx in (-1, 0, 1):
+                        if (dx == 0 and dy == 0) or x + dx < 0 or x + dx >= n or y + dy < 0 or y + dy >= n: continue
+                        j = i + dy * n + dx; l = cell * (1.41421356 if dx and dy else 1.0); s = (h[i] - h[j]) / l * jit[(i * 7 + dy * 3 + dx + t * 131) % N]
+                        if s > best: best = s; rec[i] = j; ln[i] = l
+            nd[:] = 0
+            for i in range(N): nd[rec[i] + 1] += 1
+            for i in range(N): nd[i + 1] += nd[i]
+            fill = nd[:-1].copy()
+            for i in range(N): r = rec[i]; don[fill[r]] = i; fill[r] += 1
+            k = 0; st = np.zeros(N, nb.int32)
+            for b in range(N):
+                if rec[b] != b: continue
+                sp = 1; st[0] = b
+                while sp:
+                    sp -= 1; c = st[sp]; stack[k] = c; k += 1
+                    for q in range(nd[c], nd[c + 1]):
+                        d = don[q]
+                        if d != c: st[sp] = d; sp += 1
+            A[:] = cell * cell
+            for q in range(N - 1, -1, -1):
+                i = stack[q]
+                if rec[i] != i: A[rec[i]] += A[i]
+            for q in range(N):
+                i = stack[q]; r = rec[i]
+                if r == i:
+                    y = i // n; x = i % n
+                    if U[i] <= 0: continue
+                    m = 1e9                                                    # pit: fill towards the lowest neighbour
+                    for dy in (-1, 0, 1):
+                        for dx in (-1, 0, 1):
+                            if (dx or dy) and 0 <= x + dx < n and 0 <= y + dy < n: m = min(m, h[i + dy * n + dx])
+                    h[i] = m + 0.02 * cell * jit[i]; continue
+                f = K * dt * A[i] ** 0.5 / ln[i]; v = (h[i] + U[i] * dt + f * h[r]) / (1 + f); h[i] = min(v, h[r] + smax[i] * ln[i])
+            g = h.copy()
+            for y in range(1, n - 1):
+                for x in range(1, n - 1): i = y * n + x; h[i] += kd * (g[i - 1] + g[i + 1] + g[i - n] + g[i + n] - 4 * g[i])
+        return h.reshape((n, n)), A.reshape((n, n))
+    r = np.random.default_rng(seed); return run(h0.astype('f8'), uplift.astype('f8'), cell, it, K, dt, kd, smax.astype('f8').ravel(), 1 + .25 * (r.random(h0.size) - .5))
 if 'mountains' in PARTS:
-    n, cell = 512, 14000 / 512
-    defs = dict(
-        alps=dict(h=lambda: 1500 * fbm(n, 7, 21, ridge=1, warp=.035, base=3.2, gain=.5, sharp=1.1) / 1.6 + 260 * fbm(n, 4, 5, base=2), it=110, cap=.5),
-        fjell=dict(h=lambda: 520 * (fbm(n, 5, 33, warp=.05, base=2.6, gain=.46) * .5 + .55) + 190 * fbm(n, 5, 34, ridge=1, base=4, sharp=.4), it=60, cap=.35),
-        mid=dict(h=lambda: 430 * (fbm(n, 5, 43, warp=.06, base=3.1, gain=.45) * .55 + .5) + 60 * fbm(n, 5, 44, ridge=1, base=6, sharp=.3), it=70, cap=.4),
-        karst=dict(h=lambda: 1250 * np.clip(fbm(n, 7, 57, ridge=1, warp=.05, base=2.6, gain=.52, sharp=.7) / 1.5, 0, 2) ** .85 + 150 * fbm(n, 4, 58, base=3), it=80, cap=.45))
-    prev = []
-    for k, d in defs.items():
-        h = erode(d['h'](), cell, d['it'], cap=d['cap']); h -= np.percentile(h, 1); h = np.clip(h, 0, None); q = np.clip(h / 2400 * 65535, 0, 65535).astype(int)
-        im = np.zeros((n, n, 3), 'uint8'); im[..., 0] = q >> 8; im[..., 1] = q & 255; Image.fromarray(im).save(f'{OUT}/textures/mtn_{k}.png', optimize=True); print(k, round(h.max()), os.path.getsize(f'{OUT}/textures/mtn_{k}.png') // 1024, 'KB')
+    n, cell = 512, 14000 / 512; yy, xx = np.mgrid[0:n, 0:n] / (n - 1) * 2 - 1; rim = np.clip((1 - np.maximum(abs(xx), abs(yy))) * 9, 0, 1)
+    nz = lambda b, o, s, g=.5: (lambda v: (v - v.min()) / (v.max() - v.min()))(fbm(n, o, s, base=b, gain=g, warp=.05))
+    prev = []; wob = lambda b, o, sd: fbm(n, o, sd, base=b, gain=.5)
+    river = np.abs(yy + .16 * wob(1.4, 2, 9) - .02) * 7000                                                            # the venue valley runs along x through the centre
+    side = np.minimum(np.abs(xx - .42 - .2 * wob(1.6, 2, 13)) + (yy > 0) * 9, np.abs(xx + .36 - .2 * wob(1.7, 2, 14)) + (yy < 0) * 9) * 7000   # two side valleys
+    base = np.minimum(np.clip((river - 230) / 60, 0, 1), np.clip((side - 90) / 60, 0, 1)); wx, wy = 9 * wob(4, 3, 61), 9 * wob(4, 3, 62)
+    for k, (rel, U, kd, smax, rock) in dict(                                # rel = U/K: channel steepness
+        alps=(300, .35 + nz(3, 3, 21) ** 1.2 * 1.3, .02, .74 + .5 * nz(9, 3, 4), 30),
+        fjell=(95, .5 + .8 * nz(2.2, 3, 33), .16, .3 + .5 * nz(5, 2, 34) ** 2, 10),
+        mid=(66, .55 + .7 * nz(2.4, 3, 43), .16, .34 + .1 * nz(5, 2, 44), 4),
+        karst=(250, .25 + nz(2.6, 3, 57) ** 2 * 1.9, .02, .6 + 1.2 * nz(8, 3, 58) ** 1.5, 32)).items():
+        h, A = fluvial(nz(4.5, 6, 7) * rel * 3.2 * base, U * base, cell, 46, 1 / rel, 28, kd, smax, 3)
+        yi, xi = np.mgrid[0:n, 0:n].astype(float); h = map_coordinates(h, [yi + wy, xi + wx], order=3, mode='nearest'); h = gaussian_filter(h, dict(fjell=1.8, mid=2.2).get(k, .35))
+        gy, gx = np.gradient(h, cell); sl = np.hypot(gx, gy)
+        h += rock * np.clip(sl - .3, 0, 1) * (fbm(n, 5, 77, ridge=1, base=26, gain=.6, sharp=.3) - .6) * 1.6; h = np.clip(h, 0, None); q = np.clip(h / 2400 * 65535, 0, 65535).astype(int)
+        im = np.zeros((n, n, 3), 'uint8'); im[..., 0] = q >> 8; im[..., 1] = q & 255; Image.fromarray(im).save(f'{OUT}/textures/mtn_{k}.png', optimize=True); print(k, round(h.max()), 'mean', round(h.mean()), 'slope', np.percentile(sl, [50, 90, 99]).round(2), os.path.getsize(f'{OUT}/textures/mtn_{k}.png') // 1024, 'KB')
         gx, gy = np.gradient(h, cell); prev.append(np.clip(.5 + (gx * .6 + gy * .5) / np.sqrt(1 + gx ** 2 + gy ** 2), 0, 1))
     Image.fromarray((np.hstack(prev) * 255).astype('uint8')).save('/tmp/w/mtn.png')
 
@@ -101,16 +142,21 @@ if 'trees' in PARTS:
         for i in range(2):
             pass
         ring = [(math.cos(k / seg * 6.283), math.sin(k / seg * 6.283)) for k in range(seg + 1)]; b = len(V)
-        for y, rr in ((-.6, .024 * H), (H * .98, .003 * H)):
-            for k, (c, s) in enumerate(ring): V.append((c * rr, y, s * rr)); U.append((.249 + .002 * k / seg, .50 + .3 * (y > 0))); Nn.append((c, 0, s))
+        for y, rr in ((-.6, .019 * H), (H * .98, .002 * H)):
+            for k, (c, s) in enumerate(ring): V.append((c * rr, y, s * rr)); U.append((.7499 + .0002 * k / seg, .022 + .004 * (y > 0))); Nn.append((c, 0, s))
         for k in range(seg): T.extend([(b + k, b + k + seg + 1, b + k + 1), (b + k + 1, b + k + seg + 1, b + k + seg + 2)])
         for w in range(whorls):
-            q = (w + r.uniform(-.25, .25)) / whorls; q = np.clip(q, 0, 1); y = H * (.07 + .9 * q ** .92); L = R * (1 - q) ** .82 * (1 - .25 * max(0, .12 - q) / .12) + .16; n = max(3, int(round(per * (1 - .45 * q)))); off = r.uniform(0, 6.28)
+            q = (w + r.uniform(-.25, .25)) / whorls; q = np.clip(q, 0, 1); y = H * (.07 + .915 * (1 - (1 - q) ** 1.35)); L = R * (1 - q) ** .9 * (1 - .25 * max(0, .12 - q) / .12) + .16; n = max(4, int(round(per * (1 - .3 * q)))); off = r.uniform(0, 6.28)
             for k in range(n):
-                az = off + k / n * 6.283 + r.uniform(-.25, .25); l = L * r.uniform(.8, 1.12); up = .38 * q - .1 + r.uniform(-.08, .08); d = np.array([math.cos(az), 0, math.sin(az)]); sd = np.array([-math.sin(az), 0, math.cos(az)]); wd = l * .5 * r.uniform(.85, 1.1); card = int(r.choice(4, p=card_bias)); u0, v0 = (card % 2) * .5, .5 - (card // 2) * .5; roll = r.uniform(-.35, .35); pts, uv, nn = [], [], []
+                az = off + k / n * 6.283 + r.uniform(-.25, .25); l = L * r.uniform(.8, 1.12); up = .55 * q ** 1.5 - .1 + r.uniform(-.08, .08); d = np.array([math.cos(az), 0, math.sin(az)]); sd = np.array([-math.sin(az), 0, math.cos(az)]); wd = l * .56 * r.uniform(.85, 1.15); card = int(r.choice(4, p=card_bias)); u0, v0 = (card % 2) * .5, .5 - (card // 2) * .5; roll = r.uniform(-.35, .35); pts, uv, nn = [], [], []
                 for j in range(4):
                     t = j / 3; c = d * l * t + np.array([0, y + l * (up * t - droop * t * t + .10 * droop * t ** 4), 0]); wj = wd * (1 if j else .55); sdr = sd * math.cos(roll) + np.array([0, math.sin(roll), 0]); sag = np.array([0, -.16 * wj * (1 - .4 * t), 0])
                     pts += [tuple(c - sdr * wj + sag), tuple(c + sdr * wj + sag)]; uv += [(u0 + .012, v0 + .008 + .484 * t), (u0 + .488, v0 + .008 + .484 * t)]; o = d * (.35 + .5 * t) + np.array([0, .75, 0]); nn += [tuple(o - sdr * .45), tuple(o + sdr * .45)]
+                quadstrip(pts, uv, nn); pts, uv, nn = [], [], []                                     # hanging twigs below the branch: half a card, vertical
+                hang = l * r.uniform(.3, .46); half = r.integers(0, 2); tw = r.uniform(-.25, .25)
+                for j in range(3):
+                    t = .06 + .94 * j / 2; c = d * l * t + np.array([0, y + l * (up * t - droop * t * t + .10 * droop * t ** 4) + .01, 0]); dn = np.array([0, -hang * (1 - .45 * t), 0]) + sd * tw * hang + d * .1 * hang
+                    pts += [tuple(c), tuple(c + dn)]; uv += [(u0 + .25, v0 + .008 + .484 * t), (u0 + (.02 if half else .48), v0 + .008 + .484 * t)]; o = d * .8 + np.array([0, .3, 0]); nn += [tuple(o), tuple(o - np.array([0, .25, 0]))]
                 quadstrip(pts, uv, nn)
         return np.array(V), np.array(U), np.array(T), np.array(Nn)
     def birch(seed, H):
@@ -157,12 +203,12 @@ if 'trees' in PARTS:
         for n in (0, 1):
             me.materials.clear(); me.materials.append(MATS[(kind, n)]); sc.render.filepath = '/tmp/w/_r.png'; bpy.ops.render.render(write_still=True); res.append(np.asarray(Image.open('/tmp/w/_r.png')).astype(float) / 255)
         bpy.data.objects.remove(ob); return res, cam.ortho_scale
-    specs = [(3, 17, 3.1, 24, 7, .42, [.35, .45, .15, .05]), (5, 21, 3.4, 28, 7, .5, [.25, .6, .1, .05]), (8, 13, 2.9, 19, 7, .3, [.4, .3, .25, .05]), (9, 19, 2.5, 27, 6, .55, [.3, .5, .15, .05])]
+    specs = [(3, 17, 3.0, 34, 8, .5, [.2, .1, .4, .3]), (5, 21, 3.3, 40, 8, .56, [.3, .15, .35, .2]), (8, 13, 2.7, 27, 8, .4, [.15, .05, .4, .4]), (9, 19, 2.35, 38, 7, .6, [.25, .15, .35, .25])]
     alb, nor = [], []; from glb_tree import write_tree
     meta = []
     for i, s in enumerate(specs):
         V, U, T, Nn = spruce(*s); Nn = Nn / np.linalg.norm(Nn, axis=1, keepdims=True); (a, n), sc_ = render(V, T, U, Nn, 'nn', 'spruce', s[1], s[2] * 2.3); alb.append(a); nor.append(n); meta.append((s[1], sc_, len(T)))
-        V, U, T, Nn = spruce(s[0], s[1], s[2], int(s[3] * .62), 6, s[5], s[6]); Nn = Nn / np.linalg.norm(Nn, axis=1, keepdims=True); write_tree(f'{OUT}/models/spruce_{i}.glb', V, U, T, Nn)
+        V, U, T, Nn = spruce(s[0], s[1], s[2] * 1.04, int(s[3] * .66), 6, s[5], s[6]); Nn = Nn / np.linalg.norm(Nn, axis=1, keepdims=True); write_tree(f'{OUT}/models/spruce_{i}.glb', V, U, T, Nn)
     for sd, H in ((2, 13), (6, 11)):
         V, T, C = birch(sd, H); r = np.random.default_rng(1); mk = (np.sin(V[:, 1] * 9 + np.sin(V[:, 0] * 40) * 2) > .72) & (C < 1); up = r.random(len(V)); c = np.where((C < 1)[:, None], np.array([[.72, .72, .7]]), np.where((C < 2)[:, None], np.array([[.36, .31, .29]]), np.array([[.62, .64, .68]]))); c[mk] = [.12, .11, .11]; c = np.c_[c, np.ones(len(c))]
         (a, n), sc_ = render(V, T, None, c, 'cc', 'birch', H * 1.05, H * .8); alb.append(a); nor.append(n); meta.append((H, sc_, len(T)))

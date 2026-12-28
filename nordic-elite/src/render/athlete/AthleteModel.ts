@@ -7,7 +7,7 @@ import { blend, copyPose, pose, type Pose } from './pose.ts'
 import { Rig } from './Rig.ts'
 
 export type Outfit = 'jump' | 'xc' | 'podium'
-export interface AthleteOptions { gender: Gender; outfit: Outfit; kit: Kit; look: Look; bib?: number | string; bibColor?: string; bibInk?: string; hair?: number; brand?: string }
+export interface AthleteOptions { gender: Gender; outfit: Outfit; kit: Kit; look: Look; bib?: number | string; bibColor?: string; bibInk?: string; hair?: number; brand?: string; hat?: boolean }
 
 /** Skinned athlete with three detail levels. `update` eases the skeleton towards the requested pose. */
 export class AthleteModel extends THREE.Group {
@@ -52,8 +52,8 @@ export class AthleteModel extends THREE.Group {
     if (opts.bib !== undefined) add(G.bib, bib, this.near)
     if (!jump) {
       const hair = opts.hair ?? (gender === 'w' ? 2 : look.hair % 2)
-      const beanie = opts.outfit === 'xc' && look.hair % 3 === 2 && gender === 'm'
-      if (opts.outfit === 'xc') add(beanie ? G.beanie : G.headband, gear, this.near)
+      const beanie = opts.hat ?? (opts.outfit === 'xc' && look.hair % 3 === 2 && gender === 'm')
+      if (opts.outfit === 'xc' || beanie) add(beanie ? G.beanie : G.headband, gear, this.near)
       if (!beanie) add(G['hair' + (hair + 1)], gear, this.near)
     }
     this.add(this.near)
