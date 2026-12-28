@@ -191,12 +191,14 @@ function touchdown(s: JumpState, env: JumpEnv, j: JumperParams) {
   s.vn = Math.max(0, -(s.vx * Math.sin(ang) + s.vy * Math.cos(ang)))
   s.distance = Math.round((env.hill.landDist(s.x) - 0.1) * 2) / 2
   s.y = env.hill.landY(s.x); s.hgt = 0
+  // set too late: there is no time for the split step any more, the landing becomes parallel
+  if (s.mode === 'telemark' && s.prep < TELEMARK_TIME * 0.6) s.mode = 'parallel'
   const T = s.mode === 'telemark' ? TELEMARK_TIME : PARALLEL_TIME
   s.landErr = s.mode === 'none' ? 1.6 : s.prep < T ? (T - s.prep) / T : clamp((s.prep - T - 0.3) / 0.7, 0, 1.2)
   // the impact becomes a balance impulse the athlete has to ride out
   const rng = makeRng(hashSeed(env.seed, 'land'))
   const hard = (s.vn / 4.4) ** 2
-  const imp = hard * (0.5 + 1.15 * s.landErr) * lerp(1.5, 0.72, land) * (s.mode === 'telemark' ? 1.12 : 0.8)
+  const imp = hard * (0.5 + 2.7 * s.landErr) * lerp(5.0, 2.6, land) * (s.mode === 'telemark' ? 1.12 : 0.8)
   const dir = rng.range(-1, 1)
   s.pd = s.pd * 0.4 + imp * (rng.chance(0.5) ? 1 : -1) * Math.sqrt(1 - dir * dir * 0.8) * 0.95
   s.rd = s.rd * 0.4 + imp * dir * 1.1
@@ -221,16 +223,19 @@ export function makePilot(env: JumpEnv, j: JumperParams, rng: Rng, pressure = 0)
   const { skills } = j
   const calm = sk(skills.consistency, 1.45, 0.72) * (1 + pressure * sk(skills.mental, 0.5, 0.02))
   const tErr = rng.gauss(0, sk(skills.jumpTech, 0.075, 0.02) * calm)
-  const lErr = rng.gauss(0.06, sk(skills.landing, 0.16, 0.05) * calm)
+  // now and then an athlete misreads the height above the slope and sets the landing too late
+  const lErr = rng.gauss(0.06, sk(skills.landing, 0.16, 0.05) * calm) - (rng.chance(sk(skills.landing, 0.16, 0.035) * calm) ? rng.range(0.22, 0.5) : 0)
   const gain = sk((skills.flight + skills.jumpTech) / 2, 0.75, 1.25), sway = sk(skills.flight, 0.4, 0.12) * calm
   const f1 = rng.range(0.6, 1.4), f2 = rng.range(0.6, 1.4), a1 = rng.range(0, 6), a2 = rng.range(0, 6)
-  const telemarkNerve = sk(skills.landing, 5.2, 6.4)
-  let land: LandMode = 'none'
+  const telemarkNerve = sk(skills.landing, 4.9, 6.2) * rng.range(0.9, 1.05)
+  let land: LandMode = 'none', shock = 0
+  const react = sk(skills.landing, 0.34, 0.16) * calm
   return {
     control(s) {
+      if (s.phase === 'outrun' && s.t < react) shock = Math.max(0, 1 - s.t / react); else shock = 0
       const n1 = Math.sin(s.clock * f1 * 5 + a1) * sway, n2 = Math.sin(s.clock * f2 * 5 + a2) * sway
-      const y = clamp(-(1.6 * s.p + 0.75 * s.pd) * gain + n1 + (s.phase === 'flight' ? 0.05 : 0), -1, 1)
-      const x = clamp(-(1.6 * s.r + 0.75 * s.rd) * gain + n2, -1, 1)
+      const y = clamp(-(1.6 * s.p + 0.75 * s.pd) * gain + n1 + (s.phase === 'flight' ? 0.05 : 0), -1, 1) * (1 - 0.85 * shock)
+      const x = clamp(-(1.6 * s.r + 0.75 * s.rd) * gain + n2, -1, 1) * (1 - 0.85 * shock)
       let jump = false
       if (s.phase === 'inrun') jump = s.dist / Math.max(1, s.v) <= TAKEOFF_TIME + tErr
       if (s.phase === 'flight' && land === 'none' && s.t > 1) {

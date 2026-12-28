@@ -123,8 +123,10 @@ export class HillModel extends THREE.Group {
       for (let i = 1; i < rail.length; i++) { const a = rail[i - 1]!, b = rail[i]!, h = 1.05; B.beam([s * W, a.y + h, a.z], [s * W, b.y + h, b.z], 0.06, 0.06, wood ? '#7d6243' : '#cfd5da', { metal: wood ? 0 : 0.7 }); B.beam([s * W, a.y + h * 0.5, a.z], [s * W, b.y + h * 0.5, b.z], 0.04, 0.04, wood ? '#7d6243' : '#cfd5da', { metal: wood ? 0 : 0.7 }); B.beam([s * W, a.y - 0.1, a.z], [s * W, a.y + h, a.z], 0.06, 0.06, wood ? '#7d6243' : '#aeb5bc', { metal: wood ? 0 : 0.6 }) }
       for (let q = 8; q < top - 1; q += 0.75) { const r = hill.inrun(q); B.box([s * 1.95, r.y + 0.02, r.x], [1.05, 0.1, 0.3], '#7f868d', { rough: 0.9 }) }
     }
-    // fir twigs mark the edge
-    for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, k = Math.floor(i / 2); B.beam([s * (0.62 + (k % 4) * 0.05), -0.02, -0.4 - k * 0.5], [s * (0.72 + (k % 3) * 0.08), 0.26, -0.55 - k * 0.5], 0.09, 0.03, '#1d3a26', { rough: 1 }) }
+    // fir twigs along the last metres of the table; the blue line shows where a textbook push starts (0.3 s before the edge)
+    const mark = { k70: 6.8, k90: 7.3, k120: 7.9, k140: 8.3 }[spec.id as 'k70'] ?? 7.6
+    for (let i = 0; i < 34; i++) { const s = i % 2 ? 1 : -1, k = Math.floor(i / 2), zz = -0.3 - (k / 16) * mark, y = hill.inrun(-zz).y; B.beam([s * (0.62 + (k % 4) * 0.05), y - 0.02, zz], [s * (0.72 + (k % 3) * 0.08), y + 0.28, zz - 0.15], 0.1, 0.03, '#1d3a26', { rough: 1 }) }
+    { const y = hill.inrun(mark).y; for (const [x, w] of [[-0.85, 0.9], [0.85, 0.9], [0, 0.14]] as const) B.box([x, y + 0.012, -mark], [w, 0.012, 0.16], '#1550b4', { rough: 0.6 }) }
     // front face of the table
     B.box([0, -spec.s * 0.5 - 0.1, -0.16], [W * 2 + 1.4, spec.s + 0.2, 0.3], wood ? '#8b7150' : '#c5cbd1', { rough: 0.8 })
 

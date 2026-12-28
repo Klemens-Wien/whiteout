@@ -1,0 +1,53 @@
+import * as THREE from 'three'
+import { AthleteModel, type AthleteOptions } from '../render/athlete/AthleteModel.ts'
+import * as P from '../render/athlete/pose.ts'
+import type { HillModel } from '../render/world/HillModel.ts'
+import type { Spray } from '../render/world/weather.ts'
+import { DEG, clamp01, damp, lerp, smooth, smoothstep } from '../sim/math.ts'
+import { PARALLEL_TIME, TELEMARK_TIME, type JumpState } from '../sim/jump.ts'
+
+/** Shows a jump state: places the athlete on the hill and picks the matching pose. Used by live jumps and replays. */
+export class JumpActor {
+  model: AthleteModel
+  pos = new THREE.Vector3(); vel = new THREE.Vector3(0, 0, 1)
+  private hill: HillModel; private pitch = 0; private t = 0; private crashT = 0; private spin = 0
+  constructor(hill: HillModel, opts: AthleteOptions) { this.hill = hill; this.model = new AthleteModel(opts); this.model.rotation.order = 'YXZ' }
+  reset() { this.crashT = 0; this.spin = 0; this.model.snap() }
+  /** a -> b with factor f are two neighbouring simulation states. */
+  update(a: JumpState, b: JumpState, f: number, dt: number, spray: Spray | null, cheer = 0) {
+    const H = this.hill.placed.hill, o = this.hill.position, m = this.model; this.t += dt
+    let y: number, z: number, x = 0, pitch: number, pose: P.Pose, rate = 14
+    if (b.phase === 'gate' || b.phase === 'inrun') {
+      const same = a.phase === b.phase, d = same ? lerp(a.dist, b.dist, f) : b.dist, r = H.inrun(d); y = r.y; z = r.x; pitch = r.angle
+      if (b.phase === 'gate') { pose = P.GATE; rate = 7 } else {
+        pose = P.mix(P.GATE, P.INRUN, smooth(b.clock / 0.9)); if (b.ext > 0) { pose = P.mix(P.INRUN, P.PUSH, smooth(b.ext)); rate = 45 }
+        pose = P.mix(pose, pose, 0); pose.pp += b.p * 0.12; pose.pz += b.p * 0.05; pose.px -= b.r * 0.05; pose.pr += b.r * 0.12
+      }
+    } else if (b.phase === 'flight') {
+      const same = a.phase === 'flight'; z = same ? lerp(a.x, b.x, f) : b.x; y = same ? lerp(a.y, b.y, f) : b.y; x = same ? lerp(a.drift, b.drift, f) : b.drift
+      const gamma = Math.atan2(b.vy, b.vx), up = smooth((b.t - 0.02) / 0.55), q = b.mode === 'none' ? 0 : smooth(clamp01(b.prep / (b.mode === 'telemark' ? TELEMARK_TIME : PARALLEL_TIME)))
+      const fly = -(gamma + b.aoa * DEG * (1 - 0.35 * q)); pitch = lerp(lerp(H.spec.alpha * DEG, fly, up), H.landAngle(Math.max(0, z)) * 0.96, q * q)
+      pose = P.mix(P.mix(P.PUSH, P.flight(0, 0, 0, b.t), smooth(b.t / 0.28)), P.flight(b.open, b.p, b.r, b.t), smooth((b.t - 0.1) / 0.45)); rate = 24
+      if (q > 0) { pose = P.mix(pose, P.REACH, q); if (b.mode === 'telemark') pose = P.mix(pose, P.telemark(0, b.r, b.p), q * 0.55) }
+    } else {
+      z = a.phase === 'outrun' ? lerp(a.x, b.x, f) : b.x; y = H.landY(z); x = b.drift; pitch = H.landAngle(z)
+      const tele = b.mode === 'telemark' && b.telemark < 1.05 && b.t < 1.3, dip = Math.sin(Math.min(1, b.t / 0.5) * Math.PI) * 0.9; rate = 16
+      if (b.t < 1.05) pose = tele ? P.telemark(0.25 + dip * 0.6, b.r, b.p) : P.squat(0.2 + dip, b.r, b.p)
+      else pose = P.mix(tele ? P.telemark(0.1, b.r, b.p) : P.squat(0.15, b.r, b.p), P.OUTRUN, smooth((b.t - 1.05) / 0.6))
+      if (z > H.xU + 4) { pose = P.mix(P.OUTRUN, P.PLOW, smoothstep(H.xU + 4, H.xU + 14, z)); if (spray && b.v > 3) spray.emit(o.x + x, o.y + y, o.z + z, 0, 1.2, b.v * 0.35, 3.4, 3, 0.4) }
+      if (b.phase === 'done' || b.v < 1.5) { pose = cheer > 0.5 ? P.mix(P.OUTRUN, P.CHEER(this.t), smooth(cheer)) : P.OUTRUN; rate = 6 }
+      if (spray && a.phase === 'flight') spray.emit(o.x + x, o.y + y + 0.05, o.z + z, 0, 2.4, b.v * 0.5, 5, 60, 0.5)
+      else if (spray && b.v > 6 && z < H.xU + 4 && Math.random() < 0.6) spray.emit(o.x + x, o.y + y, o.z + z - 1, 0, 0.5, b.v * 0.3, 1.2, 1, 0.28)
+    }
+    if (b.crashed && b.phase !== 'flight') {
+      this.crashT += dt; const k = Math.max(0, 1 - this.crashT / 3.4); this.spin += dt * (2.2 + b.v * 0.12) * k; pose = b.v > 1.5 ? P.tumble(this.crashT) : P.mix(P.tumble(this.crashT), P.OUTRUN, smooth((this.crashT - 3) / 1.4)); rate = 10
+      if (spray && b.v > 2) spray.emit(o.x + x, o.y + y, o.z + z, 0, 1.5, b.v * 0.4, 4, 5, 0.6)
+    } else if (!b.crashed) this.spin = 0
+    this.pitch = b.phase === 'flight' && a.phase === 'inrun' ? pitch : this.pitch + (pitch - this.pitch) * damp(0, 1, b.phase === 'flight' ? 14 : 22, dt)
+    m.position.set(o.x + x, o.y + y + 0.015, o.z + z); m.rotation.set(this.pitch, b.crashed && b.phase !== 'flight' ? this.spin * 0.7 : 0, b.phase === 'flight' ? -b.r * 0.16 : 0)
+    this.pos.copy(m.position)
+    if (b.phase === 'flight') this.vel.set(0, b.vy, b.vx).normalize(); else { const an = b.phase === 'inrun' || b.phase === 'gate' ? H.inrun(b.dist).angle : H.landAngle(z); this.vel.set(0, -Math.sin(an), Math.cos(an)) }
+    m.update(pose, dt, rate)
+  }
+  dispose() { this.model.removeFromParent(); this.model.dispose() }
+}

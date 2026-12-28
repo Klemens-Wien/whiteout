@@ -1,0 +1,127 @@
+import * as THREE from 'three'
+import { nationByCode } from '../data/nations.ts'
+import { paceState, readControls, setGameKeys } from '../input/input.ts'
+import { AthleteModel } from '../render/athlete/AthleteModel.ts'
+import * as P from '../render/athlete/pose.ts'
+import type { Stage } from '../render/Stage.ts'
+import { crowdState } from '../render/world/crowd.ts'
+import type { Course } from '../sim/course.ts'
+import { clamp, clamp01, damp, lerp, smooth, smoothstep, wrapAngle } from '../sim/math.ts'
+import { RACE_DT, gradeAt, idleInput, liveGap, stepRace, type Race, type RaceInput, type Racer } from '../sim/race.ts'
+import { quantRace, raceTape } from '../sim/replay.ts'
+import { emit } from './events.ts'
+
+export type RaceCam = 'chase' | 'close' | 'heli'
+export interface RaceSetup { race: Race; playerId: string | null; camera: RaceCam; bibs: Record<string, number | string>; bibColor?: Record<string, string>; pursuit: boolean; laps: number }
+export type RaceStageName = 'intro' | 'count' | 'run' | 'finish' | 'over'
+export interface RaceHud { stage: RaceStageName; count: number; t: number; me: Racer | null; rank: number; field: number; speed: number; dist: number; total: number; section: string; grade: number; reserve: number; fatigue: number; exhausted: boolean; gapA: number; gapB: number; nameA: string; nameB: string; beat: number; beatOn: boolean; tap: string; tapAt: number; combo: number; tuckable: boolean; off: boolean; draft: number; lap: number; laps: number; startIn: number; split: { label: string; gap: number; rank: number; at: number } | null; leg: number; skid: number }
+
+interface Actor { r: Racer; m: AthleteModel; x: number; y: number; z: number; px: number; py: number; pz: number; hd: number; lean: number; seen: number; ath: string; acc: number }
+
+export class RacePlay {
+  hud: RaceHud = { stage: 'intro', count: 3, t: 0, me: null, rank: 1, field: 1, speed: 0, dist: 0, total: 1, section: '', grade: 0, reserve: 1, fatigue: 0, exhausted: false, gapA: NaN, gapB: NaN, nameA: '', nameB: '', beat: 0, beatOn: false, tap: 'none', tapAt: -9, combo: 0, tuckable: false, off: false, draft: 0, lap: 1, laps: 1, startIn: 0, split: null, leg: 0, skid: 0 }
+  tape = raceTape()
+  onStage: ((s: RaceStageName) => void) | null = null
+  paused = false
+  readonly setup: RaceSetup; readonly race: Race; readonly course: Course
+  private stage: Stage; private actors: Actor[] = []; private acc = 0; private t = 0; private cut = true; private focusId: string; private lastRank = 0; private splits = 0; private camHd = 0; private input: RaceInput = idleInput(); private tmp = new THREE.Vector3(); private lastBeat = 0; private pick = 0
+  constructor(stage: Stage, setup: RaceSetup) {
+    this.stage = stage; this.setup = setup; this.race = setup.race; this.course = setup.race.spec.course; this.focusId = setup.playerId ?? setup.race.racers[0]!.id; paceState.level = 1; setGameKeys(true)
+    const scene = stage.venue!.scene
+    for (const r of this.race.racers) { const m = this.model(r); scene.add(m); this.actors.push({ r, m, x: 0, y: 0, z: 0, px: 0, py: 0, pz: 0, hd: 0, lean: 0, seen: 0, ath: r.athlete.id, acc: 0 }) }
+    for (const a of this.actors) this.place(a, true)
+    this.camHd = this.course.pos(-1, 0).heading; this.updateActors(0.016, 1, true)
+  }
+  private model(r: Racer) {
+    const a = r.athlete, n = nationByCode(a.nation), id = r.id
+    const m = new AthleteModel({ gender: a.gender, outfit: 'xc', kit: n.kit, look: a.look, bib: this.setup.bibs[id] ?? r.index + 1, bibColor: this.setup.bibColor?.[id] }); m.rotation.order = 'YXZ'; return m
+  }
+  private go(s: RaceStageName) { if (this.hud.stage !== s) { this.hud.stage = s; this.t = 0; this.cut = true; this.onStage?.(s) } }
+  get me(): Racer | null { return this.setup.playerId ? this.race.racers.find((r) => r.id === this.setup.playerId) ?? null : null }
+  get target(): Racer { return this.race.racers.find((r) => r.id === this.focusId) ?? this.race.order[0]! }
+  /** Spectators can switch between athletes. */
+  follow(step: number) { const o = this.race.order, i = o.findIndex((r) => r.id === this.focusId); this.focusId = o[(i + step + o.length) % o.length]!.id; this.cut = true }
+  skipIntro() { if (this.hud.stage === 'intro') this.go('count') }
+  update(dt: number) {
+    if (this.paused) dt = 0
+    const c = readControls(dt), h = this.hud, race = this.race, me = this.me, tgt = this.target; this.t += dt
+    if (h.stage === 'intro' && (this.t > 4.2 || (c.a && this.t > 0.5))) { this.go('count') }
+    if (h.stage === 'count') { const left = 3 - this.t; if (Math.ceil(left) !== h.count && left > 0) { h.count = Math.ceil(left); emit('beat', 0) } if (left <= 0) { h.count = 0; emit('gun'); this.go('run'); this.cut = false } }
+    if (h.stage === 'run' || h.stage === 'finish') {
+      const g = gradeAt(race, tgt.dist + 4), down = g < -0.028 && tgt.v > 6.5; h.tuckable = down || (tgt.v > 9.6 && g < 0.01)
+      if (me) this.input = quantRace({ steer: c.x, pace: c.pace, push: c.a && !h.tuckable, tuck: (c.a || c.b) && h.tuckable, brake: c.c })
+      this.acc += dt; let n = 0
+      while (this.acc >= RACE_DT && n < 12) {
+        this.acc -= RACE_DT; n++; for (const a of this.actors) { a.px = a.x; a.py = a.y; a.pz = a.z }
+        if (me && !me.finished) this.tape.push(this.input)
+        const wasTap = me?.tapAt ?? 0, fallen = me ? me.fallT > 0 : false; stepRace(race, me ? { [me.id]: me.finished ? idleInput() : this.input } : {}, RACE_DT)
+        for (const a of this.actors) this.place(a, false)
+        if (me) { if (me.tapAt !== wasTap) emit(me.lastTap === 'perfect' ? 'perfect' : 'pole', me.combo); if (!fallen && me.fallT > 0) { emit('fall'); this.stage.shake = 2 } }
+      }
+      if (n === 12) this.acc = 0
+      if (me?.finished && h.stage === 'run') { emit('finish', me.rank); this.go('finish') }
+      if (!me && race.done && h.stage === 'run') this.go('finish')
+      if (h.stage === 'finish' && this.t > (me ? 7 : 4)) this.go('over')
+    }
+    this.updateActors(Math.max(dt, 1e-4), clamp(this.acc / RACE_DT, 0, 1), dt > 0); this.fillHud(dt); this.camera(dt)
+    const near = Math.abs(((tgt.dist + 60) % this.course.length) - 60) < 120 ? 0.85 : 0.45; crowdState.excite.value = damp(crowdState.excite.value, h.stage === 'finish' ? 1 : h.stage === 'run' ? near : 0.2, 1.5, dt)
+  }
+  private place(a: Actor, both: boolean) { const p = this.course.pos(a.r.dist, a.r.d); a.x = p.x; a.y = p.h + 0.035; a.z = p.z; a.hd = p.heading; if (both) { a.px = a.x; a.py = a.y; a.pz = a.z } }
+  private updateActors(dt: number, f: number, live: boolean) {
+    const cam = this.stage.camera.position, [d0, d1] = this.stage.quality.lod, T = this.stage.t, spray = this.stage.venue!.spray, fwd = this.tmp
+    this.stage.camera.getWorldDirection(fwd)
+    for (const a of this.actors) {
+      const r = a.r, x = lerp(a.px, a.x, f), y = lerp(a.py, a.y, f), z = lerp(a.pz, a.z, f), dx = x - cam.x, dy = y - cam.y, dz = z - cam.z, dist = Math.hypot(dx, dy, dz), behind = dx * fwd.x + dy * fwd.y + dz * fwd.z < -4
+      if (r.athlete.id !== a.ath) { a.ath = r.athlete.id; const old = a.m; a.m = this.model(r); old.parent?.add(a.m); old.removeFromParent(); old.dispose() }
+      const gone = r.finished && r.v < 0.6 && T - a.seen > 9 && r.id !== this.focusId; if (!r.finished) a.seen = T
+      a.m.visible = !behind && dist < 420 && !gone; if (!a.m.visible) continue
+      a.m.setLevel(dist < d0 || r.id === this.focusId ? 0 : dist < d1 ? 1 : 2)
+      // far skiers move in coarser steps
+      a.acc += dt; if (dist > 70 && a.acc < 0.05) { a.m.position.set(x, y, z); continue } const adt = a.acc; a.acc = 0
+      const g = gradeAt(this.race, r.dist), kap = this.course.at(this.course.curv, r.dist), yaw = Math.atan2(-r.vd, Math.max(2, r.v)) * 0.8
+      a.lean = damp(a.lean, clamp(r.v * r.v * kap / 9.81, -0.6, 0.6) * 0.62, 6, adt)
+      a.m.position.set(x, y, z); a.m.rotation.set(-Math.atan(g), a.hd + yaw, -a.lean * 0.9)
+      const cyc = (r.side > 0 ? 0 : 0.5) + r.phase * 0.5, pw = clamp01((r.power / Math.max(1, r.body.cp) - 0.5) / 1.1); let pose: P.Pose, rate = 26
+      if (!r.started || (r.dist < 0.6 && r.v < 0.6 && !r.finished)) { pose = P.START; rate = 8 }
+      else if (r.tech === 'fall') { pose = r.fallT > 0.9 ? P.tumble(T + r.index) : P.mix(P.tumble(T), P.START, 0.7); rate = 12 }
+      else if (r.tech === 'finish') { pose = r.v > 2.2 ? P.glide(T + r.index) : r.rank <= 3 && r.techT < 6 ? P.CHEER(T + r.index) : P.SPENT(T + r.index); rate = 5 }
+      else if (r.tech === 'tuck') { pose = P.tuck(T + r.index, r.skid * 0.02); rate = 9 }
+      else if (r.tech === 'brake') { pose = P.PLOW; rate = 9 }
+      else if (r.tech === 'glide') { pose = Math.abs(kap) > 0.02 ? P.cornerStep(T * 1.4, Math.sign(kap)) : P.glide(T + r.index); rate = 10 }
+      else if (Math.abs(kap) > 0.03 && g < 0.03 && r.v > 6) { pose = P.cornerStep(cyc * 1.5, Math.sign(kap)); rate = 14 }
+      else if (r.tech === 'double') pose = P.doublePole(cyc, pw, r.v)
+      else if (r.tech === 'v1' || r.tech === 'start') pose = P.skateV1(cyc, pw, Math.max(g, r.tech === 'start' ? 0.05 : 0))
+      else pose = P.skateV2(cyc, pw, r.v)
+      if (r.exhausted && r.tech !== 'fall') { pose = P.mix(pose, pose, 0); pose.sp += 0.12; pose.hp += 0.14; pose.py -= 0.03 }
+      a.m.update(pose, adt, rate)
+      if (live && dist < 45) { const push = r.tech === 'v1' || r.tech === 'v2' || r.tech === 'start'; if (r.skid > 0.12 || r.tech === 'brake') spray.emit(x, y, z, 0, 0.8, 0, 2.4, 2, 0.4); else if (push && r.phase < 0.16 && Math.random() < 0.5) spray.emit(x - Math.cos(a.hd) * -r.side * 0.4, y, z + Math.sin(a.hd) * -r.side * 0.4, 0, 0.4, 0, 1.1, 1, 0.22); else if (r.tech === 'fall' && r.v > 2) spray.emit(x, y, z, 0, 1.4, 0, 3.4, 4, 0.5) }
+    }
+    const t = this.actors.find((a) => a.r.id === this.focusId)!; this.stage.focus.set(lerp(t.px, t.x, f), lerp(t.py, t.y, f) + 0.6, lerp(t.pz, t.z, f)); this.stage.shadowRadius = 21
+  }
+  private fillHud(dt: number) {
+    const h = this.hud, r = this.target, o = this.race.order, i = o.indexOf(r); h.t = this.race.t; h.me = r; h.rank = r.rank; h.field = o.length; h.speed = r.v * 3.6; h.dist = clamp(r.dist, 0, this.race.spec.distance); h.total = this.race.spec.distance
+    h.section = this.course.sectionAt(Math.max(0, r.dist)); h.grade = gradeAt(this.race, r.dist); h.reserve = r.body.reserve / r.body.reserveMax; h.fatigue = r.body.fatigue; h.exhausted = r.exhausted; h.draft = r.draft; h.off = r.off; h.skid = r.skid
+    const A = o[i - 1], B = o[i + 1]; const sm = (v: number, n: number) => (Number.isFinite(v) && Math.abs(v - n) < 6 ? damp(v, n, 3, dt) : n)
+    h.gapA = A && !A.finished && r.started ? sm(h.gapA, Math.max(0, liveGap(r, A))) : NaN; h.nameA = A ? A.athlete.last : ''; h.gapB = B && r.started ? sm(h.gapB, Math.max(0, B.started ? liveGap(B, r) : B.spec.startAt - this.race.t + r.dist / Math.max(3, r.v))) : NaN; h.nameB = B ? B.athlete.last : ''
+    const pushing = r.tech === 'v1' || r.tech === 'v2' || r.tech === 'double' || r.tech === 'start'; h.beatOn = pushing; h.beat = r.phase; h.tap = r.lastTap; h.tapAt = r.tapAt; h.combo = r.combo; h.lap = Math.min(this.setup.laps, Math.floor(Math.max(0, r.dist) / this.course.length) + 1); h.laps = this.setup.laps; h.leg = r.leg; h.startIn = r.started ? 0 : r.spec.startAt - this.race.t
+    if (pushing && r.phase < this.lastBeat - 0.5 && this.race.t > 0 && dt > 0) emit('stroke', r.v); this.lastBeat = r.phase
+    if (r.splits.length > this.splits) {
+      this.splits = r.splits.length; const k = this.splits - 1, t = r.splits[k]!, interval = this.race.racers.some((q) => q.spec.startAt > 0) && !this.setup.pursuit, val = (q: Racer) => q.splits[k]! - (interval ? q.spec.startAt : 0), done = this.race.racers.filter((q) => q.splits.length > k), best = Math.min(...done.filter((q) => q !== r).map(val), Infinity), mine = interval ? t - r.spec.startAt : t
+      h.split = { label: `${(this.race.splitDist[k]! / 1000).toFixed(1).replace('.', ',')} km`, gap: Number.isFinite(best) ? mine - best : 0, rank: done.filter((q) => val(q) < mine).length + 1, at: this.race.t }; emit('split')
+    }
+    if (this.lastRank && r.rank < this.lastRank && this.race.t > 5 && r.started) { this.pick++; emit('overtake', r.rank) } this.lastRank = r.rank
+  }
+  private camera(dt: number) {
+    const st = this.stage, F = st.focus, h = this.hud, a = this.actors.find((q) => q.r.id === this.focusId)!, r = a.r, pos = new THREE.Vector3(), look = new THREE.Vector3(); let fov = 54, rate = 8
+    const g = gradeAt(this.race, r.dist + 6), ahead = this.course.pos(r.dist + clamp(r.v * 0.9, 4, 11), r.d * 0.6); this.camHd += wrapAngle(Math.atan2(ahead.x - F.x, ahead.z - F.z) - this.camHd) * damp(0, 1, 5.5, dt)
+    const sx = Math.sin(this.camHd), sz = Math.cos(this.camHd), mode = this.setup.camera
+    if (h.stage === 'intro') { const q = smooth(this.t / 4.2), an = this.camHd + lerp(2.5, 3.6, q), R = lerp(17, 6.5, q); pos.set(F.x + Math.sin(an) * R, F.y + lerp(5.5, 1.1, q), F.z + Math.cos(an) * R); look.set(F.x, F.y + 0.3, F.z); fov = 40; rate = this.cut ? 0 : 20 }
+    else if (h.stage === 'finish' || h.stage === 'over') { const fz = 40, L = this.course.pos(0, 0); pos.set(L.x + 15, L.h + 2.3, fz - 3.4); look.set(F.x, F.y + 0.45, F.z); fov = clamp(150 / Math.max(5, Math.hypot(F.x - pos.x, F.z - pos.z)), 12, 44); rate = this.cut ? 0 : 6 }
+    else if (mode === 'heli') { pos.set(F.x - sx * 15, F.y + 11, F.z - sz * 15); look.set(F.x + sx * 7, F.y, F.z + sz * 7); fov = 46; rate = this.cut ? 0 : 5 }
+    else { const R = mode === 'close' ? 3.3 : 4.9 + r.v * 0.045, H = mode === 'close' ? 1.05 : 1.75; pos.set(F.x - sx * R, F.y + H - g * R * 0.9 + (g < -0.05 ? 0.35 : 0), F.z - sz * R); look.set(F.x + sx * 6, F.y + 0.42 + g * 6 * 0.8, F.z + sz * 6); fov = 56 + smoothstep(8, 16, r.v) * 9; rate = this.cut ? 0 : 11 }
+    st.aim({ pos, look, fov }, rate, dt); this.cut = false
+  }
+  /** Runs the rest of the field to the line without drawing it. */
+  finishField() { let n = 0; while (!this.race.done && n++ < 60000) stepRace(this.race, this.me && !this.me.finished ? { [this.me.id]: this.input } : {}, 0.05); return this.race }
+  dispose() { for (const a of this.actors) { a.m.removeFromParent(); a.m.dispose() } setGameKeys(false) }
+}

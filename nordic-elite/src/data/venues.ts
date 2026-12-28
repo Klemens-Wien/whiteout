@@ -52,7 +52,7 @@ export const VENUES: Venue[] = [
       [0, 40, 0], [90, 42, 0], [172, 28, 1.5], [222, -26, 8], [246, -96, 19], [292, -150, 30], [356, -132, 37], [380, -60, 38], [346, 14, 29], [372, 88, 21], [438, 142, 22], [458, 222, 30],
       [398, 286, 32], [314, 278, 23], [252, 226, 13], [190, 240, 11], [118, 296, 19], [36, 318, 23], [-54, 296, 16], [-116, 226, 8], [-176, 176, 9], [-240, 116, 13], [-258, 56, 7.5], [-206, 24, 1.6], [-120, 38, 0],
     ], [[0, 'Stadion'], [0.07, 'Adlerwand'], [0.26, 'Hochpunkt'], [0.31, 'Schussfahrt'], [0.4, 'Waldstufe'], [0.52, 'S-Kurven'], [0.62, 'Sägewerk'], [0.76, 'Almboden'], [0.9, 'Zielkurve']]), sprint('adlerjoch', 6)],
-    look: { mountains: 'alps', mountainScale: 1, mountainRot: 0.4, mountainLift: 60, roughness: 16, treeline: 330, forest: 0.8, birch: 0.05, lake: false, sunAz: 128, sunEl: 24, rock: '#8b8781', accent: '#b3202c', village: 26 },
+    look: { mountains: 'alps', mountainScale: 1, mountainRot: 0.4, mountainLift: 60, roughness: 16, treeline: 330, forest: 0.8, birch: 0.05, lake: false, sunAz: 62, sunEl: 25, rock: '#8b8781', accent: '#b3202c', village: 26 },
   },
   {
     id: 'skarvdal', name: 'Storåsen Skianlegg', place: 'Skarvdal', nation: 'NOR', altitude: 420,
@@ -74,7 +74,7 @@ export const VENUES: Venue[] = [
       [0, 40, 0], [88, 42, 0], [168, 34, 1], [214, -8, 5], [204, -70, 12], [250, -112, 19], [306, -82, 20], [298, -20, 14], [342, 30, 11], [404, 14, 17], [446, 62, 21], [418, 130, 15], [354, 158, 9],
       [342, 226, 13], [398, 280, 19], [352, 340, 21], [272, 318, 14], [224, 252, 8], [150, 236, 7], [96, 288, 13], [22, 270, 16], [-22, 214, 10], [-96, 224, 8], [-158, 268, 14], [-226, 232, 14], [-216, 162, 7], [-252, 104, 6], [-224, 44, 1.6], [-128, 38, 0],
     ], [[0, 'Stadion'], [0.08, 'Tannenstich'], [0.22, 'Hohlweg'], [0.32, 'Haarnadel'], [0.42, 'Schneise'], [0.56, 'Köhlerbogen'], [0.68, 'Waldwelle'], [0.82, 'Bachgrund'], [0.93, 'Zielkurve']], 7), sprint('oberwaldau', 5, -6)],
-    look: { mountains: 'mid', mountainScale: 0.9, mountainRot: 3.1, mountainLift: -10, roughness: 15, treeline: 900, forest: 1, birch: 0.08, lake: false, sunAz: 150, sunEl: 21, rock: '#746f66', accent: '#d9a521', village: 34 },
+    look: { mountains: 'mid', mountainScale: 0.9, mountainRot: 3.1, mountainLift: -10, roughness: 15, treeline: 900, forest: 1, birch: 0.08, lake: false, sunAz: -58, sunEl: 21, rock: '#746f66', accent: '#d9a521', village: 34 },
   },
   {
     id: 'lumivaara', name: 'Lumivaara Stadion', place: 'Kaukolahti', nation: 'FIN', altitude: 160,
@@ -96,7 +96,7 @@ export const VENUES: Venue[] = [
       [0, 40, 0], [94, 42, 0], [180, 26, 2], [248, -24, 9], [330, -44, 17], [398, 4, 21], [384, 78, 17], [440, 134, 13], [520, 160, 18], [544, 236, 26], [484, 292, 29], [402, 278, 21], [346, 330, 12],
       [262, 356, 8], [178, 326, 12], [104, 356, 20], [18, 366, 24], [-62, 324, 17], [-98, 250, 8], [-176, 222, 7], [-250, 190, 12], [-290, 122, 12], [-262, 58, 5], [-176, 34, 0.4],
     ], [[0, 'Stadion'], [0.1, 'Klanec'], [0.24, 'Waldrücken'], [0.34, 'Karstmulde'], [0.44, 'Doppelstich'], [0.54, 'Spust'], [0.68, 'Zweiter Anstieg'], [0.78, 'Schneckenkurve'], [0.93, 'Zielkurve']]), sprint('planjava', 5.5, 4)],
-    look: { mountains: 'karst', mountainScale: 1.05, mountainRot: 2.4, mountainLift: 50, roughness: 15, treeline: 420, forest: 0.85, birch: 0.1, lake: false, sunAz: 205, sunEl: 27, rock: '#9a958c', accent: '#1f7a5a', village: 12 },
+    look: { mountains: 'karst', mountainScale: 1.05, mountainRot: 2.4, mountainLift: 50, roughness: 15, treeline: 420, forest: 0.85, birch: 0.1, lake: false, sunAz: -72, sunEl: 27, rock: '#9a958c', accent: '#1f7a5a', village: 12 },
   },
   {
     id: 'yukigamine', name: 'Yukigamine Park', place: 'Kitanosawa', nation: 'JPN', altitude: 380,
@@ -107,7 +107,7 @@ export const VENUES: Venue[] = [
       [0, 40, 0], [90, 41, 0], [176, 36, 1], [240, 0, 6], [300, -52, 15], [374, -58, 24], [416, 4, 26], [380, 72, 19], [320, 122, 12], [334, 196, 10], [408, 236, 16], [420, 312, 23], [346, 352, 23],
       [264, 322, 15], [204, 256, 9], [130, 244, 8], [66, 292, 14], [-14, 316, 20], [-92, 290, 18], [-128, 224, 10], [-200, 200, 8], [-262, 148, 10], [-268, 78, 6], [-206, 32, 1], [-116, 38, 0],
     ], [[0, 'Stadion'], [0.09, 'Kitazaka'], [0.23, 'Plateau'], [0.28, 'Pulverhang'], [0.4, 'Birkenallee'], [0.5, 'Zweiter Stich'], [0.62, 'Talfahrt'], [0.75, 'Nordbogen'], [0.92, 'Zielkurve']]), sprint('yukigamine', 5, 2)],
-    look: { mountains: 'fjell', mountainScale: 0.8, mountainRot: 4.2, mountainLift: 0, roughness: 12, treeline: 380, forest: 0.7, birch: 0.6, lake: false, sunAz: 96, sunEl: 17, rock: '#5f5e60', accent: '#c4353a', village: 30 },
+    look: { mountains: 'fjell', mountainScale: 0.8, mountainRot: 4.2, mountainLift: 0, roughness: 12, treeline: 380, forest: 0.7, birch: 0.6, lake: false, sunAz: 78, sunEl: 18, rock: '#5f5e60', accent: '#c4353a', village: 30 },
   },
 ]
 export const venueById = (id: string) => VENUES.find((v) => v.id === id) ?? VENUES[0]!
