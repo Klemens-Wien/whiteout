@@ -3,10 +3,10 @@ import { createRoot } from 'react-dom/client'
 import { App } from './ui/App.tsx'
 import './ui/ui.css'
 
-/** Developer views stay available with ?lab=athlete|world|play|race and are loaded on demand. */
+/** Developer views stay available with ?lab=athlete|world|play|race|sky and are loaded on demand. */
 const LABS: Record<string, React.LazyExoticComponent<() => React.ReactNode>> = {
   athlete: lazy(() => import('./render/AthleteLab.tsx').then((m) => ({ default: m.AthleteLab }))), world: lazy(() => import('./render/WorldLab.tsx').then((m) => ({ default: m.WorldLab }))),
-  play: lazy(() => import('./render/PlayLab.tsx').then((m) => ({ default: m.PlayLab }))), race: lazy(() => import('./render/RaceLab.tsx').then((m) => ({ default: m.RaceLab }))),
+  play: lazy(() => import('./render/PlayLab.tsx').then((m) => ({ default: m.PlayLab }))), race: lazy(() => import('./render/RaceLab.tsx').then((m) => ({ default: m.RaceLab }))), sky: lazy(() => import('./render/SkyLab.tsx').then((m) => ({ default: m.SkyLab }))),
 }
 const Lab = LABS[new URLSearchParams(location.search).get('lab') ?? '']
 createRoot(document.getElementById('root')!).render(Lab ? <Suspense><Lab /></Suspense> : <App />)

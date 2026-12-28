@@ -9,7 +9,7 @@ export function WorldLab() {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => { void (async () => {
     const Q = new URLSearchParams(location.search), v = VENUES[Number(Q.get('v') ?? 0)] ?? VENUES.find((q) => q.id === Q.get('v'))!, q = QUALITY[(Q.get('q') as 'high') ?? 'high'], num = (k: string, d: string) => (Q.get(k) ?? d).split(',').map(Number) as [number, number, number]
-    const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); r.shadowMap.enabled = true; r.toneMapping = ({ agx: THREE.AgXToneMapping, aces: THREE.ACESFilmicToneMapping, neu: THREE.NeutralToneMapping } as const)[(Q.get('tm') as 'agx') ?? 'aces']; ref.current!.append(r.domElement)
+    const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); r.shadowMap.enabled = true; r.toneMapping = ({ agx: THREE.AgXToneMapping, aces: THREE.ACESFilmicToneMapping, neu: THREE.NeutralToneMapping, ne: THREE.CustomToneMapping } as const)[(Q.get('tm') as 'agx') ?? 'ne']; ref.current!.append(r.domElement)
     await loadAthleteAssets(); const c = rollConditions(v, 5); c.weather = (Q.get('w') as 'sun') ?? 'sun'; if (Q.has('hr')) c.hour = Number(Q.get('hr'))
     const t0 = performance.now(), s = await VenueScene.load(r, v, c, q, (Q.get('part') as 'jump') ?? 'race'); console.warn('load ms', Math.round(performance.now() - t0), 'trees', s.forest.count)
     const cam = new THREE.PerspectiveCamera(Number(Q.get('fov') ?? 45), innerWidth / innerHeight, 0.15, 11000); cam.position.set(...num('cam', '60,45,120')); const to = new THREE.Vector3(...num('to', '0,40,-120')); cam.lookAt(to); cam.updateMatrixWorld()

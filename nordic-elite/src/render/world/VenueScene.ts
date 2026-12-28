@@ -2,7 +2,10 @@ import * as THREE from 'three'
 import type { Venue } from '../../data/venues.ts'
 import type { Conditions } from '../../sim/wind.ts'
 import { bounce } from '../athlete/materials.ts'
-import { applyAtmosphere, bakeSky, installAtmosphere, makeAtmosphere, type Atmosphere } from './atmosphere.ts'
+import { installGrade } from '../grade.ts'
+import { installAtmosphere } from './air.ts'
+import { applyAtmosphere, makeAtmosphere, type Atmosphere } from './atmosphere.ts'
+import { bakeSky } from './sky/bake.ts'
 import { buildGlow, structureMaterial } from './Builder.ts'
 import { bakeCrowd, buildCrowd, buildFlags, crowdState, windState } from './crowd.ts'
 import { CourseModel } from './CourseModel.ts'
@@ -48,7 +51,7 @@ export class VenueScene {
   private r: THREE.WebGLRenderer; q: Quality
   private disposables: { dispose(): void }[] = []
   static async load(r: THREE.WebGLRenderer, venue: Venue, cond: Conditions, q: Quality, part: Part = 'race', progress: (f: number) => void = () => {}): Promise<VenueScene> {
-    installAtmosphere()
+    installAtmosphere(); installGrade()
     const pause = () => new Promise<void>((ok) => setTimeout(ok))
     const real = venue.real ? REAL[venue.id]! : null
     const [tex, geo] = await Promise.all([loadWorldTex(), real ? loadSite(real[part].site).then((m) => buildRealGeo(venue, part, m)) : loadHeightMap(venue.look.mountains).then((m) => buildGeo(venue, m))]); progress(0.3); await pause()
@@ -76,15 +79,15 @@ export class VenueScene {
     this.snow = new Snowfall(q.flakes); s.add(this.snow, this.spray, this.breath)
   }
   setConditions(c: Conditions) {
-    this.conditions = c; const { geo } = this, day = geo.venue.real?.day, sun = day === undefined || geo.bearing === null ? undefined : sunAt(geo.lat, day, c.hour), a = this.atm = makeAtmosphere(geo.venue.look, c, sun && { az: geo.bearing! - sun.az, el: Math.max(6, sun.el) }); a.fogBase = -10
+    this.conditions = c; const { geo } = this, day = geo.venue.real?.day, sun = day === undefined || geo.bearing === null ? undefined : sunAt(geo.lat, day, c.hour), a = this.atm = makeAtmosphere(geo.venue.look, c, sun && { az: geo.bearing! - sun.az, el: sun.el }); a.fogBase = -10
     applyAtmosphere(a); this.sky?.dispose(); this.sky = bakeSky(this.r, a, this.q.sky, c.hour + Math.round(c.tempC * 7) + 50)
     this.scene.background = this.sky.background; this.scene.environment = this.sky.env; this.scene.environmentIntensity = a.env
     this.sun.color.copy(a.sunColor); this.sun.intensity = a.sunIntensity; this.fill.color.set('#9fc0ff'); this.fill.intensity = a.night ? 0.55 : 0
-    buildGlow.value = a.night ? 3.2 : a.flood ? 1.6 : 0.1; this.halos.visible = a.flood; (this.halos.material as THREE.PointsMaterial).opacity = a.night ? 0.5 : 0.25
+    buildGlow.value = a.lamps; this.halos.visible = a.flood; (this.halos.material as THREE.PointsMaterial).opacity = a.night ? 0.5 : 0.25
     bounce.value.copy(a.ground).multiplyScalar(a.night ? 0.16 : 0.2)
-    const dust = a.ground.clone().lerp(new THREE.Color('#ffffff'), 0.5).multiplyScalar(a.night ? 0.8 : 1), sunlight = a.sunColor.clone().multiplyScalar(Math.min(1, a.sunIntensity / 5.4))
+    const dust = a.ground.clone().lerp(new THREE.Color('#ffffff'), 0.5).multiplyScalar(a.night ? 0.8 : 1), sunlight = a.sunColor.clone().multiplyScalar(a.sunlight)
     for (const cloud of [this.spray, this.breath]) cloud.setLight(a.sunDir, sunlight, dust)
-    this.snow.u.uAlpha.value = a.snowfall ? 0.85 : 0; this.snow.visible = a.snowfall > 0
+    this.snow.u.uAlpha.value = a.snowfall * 0.85; this.snow.visible = a.snowfall > 0
     const w = c.wind, m = Math.hypot(w.cross, w.mean); windState.dir.value.set(w.cross || 0.01, -w.mean || -0.01).normalize(); windState.power.value = Math.min(1, 0.18 + (m + w.gust * 0.6) * 0.32); this.snow.u.uWind.value.set(w.cross * 1.4 + 0.3, -1.5, -w.mean * 1.4)
   }
   /** Keeps the shadow frustum on the action and the snowfall on the camera. radius in metres. */

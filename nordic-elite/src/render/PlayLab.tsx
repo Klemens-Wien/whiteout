@@ -16,7 +16,7 @@ export function PlayLab() {
     const w = Math.floor(innerWidth / cols), h = Math.floor(innerHeight / rows), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(w, h)
     const cv = document.createElement('canvas'); cv.width = w * cols; cv.height = h * rows; cv.style.display = 'block'; ref.current!.append(cv); const g = cv.getContext('2d')!
     const cam = new THREE.PerspectiveCamera(50, w / h), st = new Stage(r, cam), c = rollConditions(v, Number(Q.get('seed') ?? 5)); c.weather = (Q.get('w') as 'sun') ?? 'sun'
-    await st.load(v, c, QUALITY[(Q.get('q') as 'high') ?? 'medium'], () => {}); st.resize(w, h)
+    await st.load(v, c, QUALITY[(Q.get('q') as 'high') ?? 'medium'], () => {}, 'jump'); st.resize(w, h)
     const hi = Number(Q.get('h') ?? 0), hill = st.venue!.geo.hills[hi]!.hill, sk = flatSkills(Number(Q.get('s') ?? 75)), n = nationByCode(Q.get('n') ?? 'AUT')
     const play = new JumpPlay(st, { hillIndex: hi, env: { hill, wind: makeWind(c.wind, 7), gate: juryGate(hill, c, 85), rho: airDensity(c), mu: snowFriction(c), seed: Number(Q.get('seed') ?? 5) }, params: { skills: sk, massKg: 63, form: 1, assist: 0 }, look: { gender: 'm', outfit: 'jump', kit: n.kit, look: { face: 1, skin: 1, hair: 0, hairColor: 1, build: 0.2, height: 1 }, bib: 24 }, control: 'ai', camera: (Q.get('cam') as JumpCam) ?? 'chase', beat: 0, scoring: { style: true, wind: true } })
     let t = 0

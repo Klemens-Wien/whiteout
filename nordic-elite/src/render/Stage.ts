@@ -1,8 +1,9 @@
-import { BlendFunction, BloomEffect, EffectComposer, EffectPass, RenderPass, SMAAEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect } from 'postprocessing'
+import { BlendFunction, BloomEffect, EffectComposer, EffectPass, RenderPass, SMAAEffect, VignetteEffect } from 'postprocessing'
 import * as THREE from 'three'
 import type { Venue } from '../data/venues.ts'
 import { clamp, damp } from '../sim/math.ts'
 import type { Conditions } from '../sim/wind.ts'
+import { GradeEffect } from './grade.ts'
 import { loadAthleteAssets } from './athlete/assets.ts'
 import type { Part } from './world/realgeo.ts'
 import { QUALITY, VenueScene, type Quality } from './world/VenueScene.ts'
@@ -24,7 +25,7 @@ export class Stage {
   /** Smoothed frame time and the resolution factor derived from it. */
   frameMs = 16; scale = 1
   private composer: EffectComposer | null = null
-  private pass: RenderPass | null = null; private tm: ToneMappingEffect | null = null
+  private pass: RenderPass | null = null; 
   private look = new THREE.Vector3()
   private cur: Shot = { pos: new THREE.Vector3(0, 5, 0), look: new THREE.Vector3(), fov: 45 }
   private slow = 0
@@ -32,7 +33,7 @@ export class Stage {
   private key = ''
   constructor(gl: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera) {
     this.gl = gl; this.camera = camera; camera.near = 0.12; camera.far = 11500
-    gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.info.autoReset = true
+    gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.toneMapping = THREE.CustomToneMapping; gl.info.autoReset = true
   }
   async load(v: Venue, c: Conditions, q: Quality, progress: (f: number) => void, part: Part = 'race') {
     const key = v.id + (v.real ? part : '') + q.id + q.shadow
@@ -51,9 +52,9 @@ export class Stage {
     this.composer?.dispose(); this.composer = null
     if (!this.quality.post || !this.venue) return
     const c = this.composer = new EffectComposer(this.gl, { frameBufferType: THREE.HalfFloatType, multisampling: Math.min(4, this.gl.capabilities.maxSamples) })
-    this.pass = new RenderPass(this.venue.scene, this.camera); this.tm = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC })
+    this.pass = new RenderPass(this.venue.scene, this.camera); 
     const bloom = new BloomEffect({ intensity: 0.32, luminanceThreshold: 1.25, luminanceSmoothing: 0.4, mipmapBlur: true, radius: 0.72 })
-    c.addPass(this.pass); c.addPass(new EffectPass(this.camera, bloom, this.tm, new VignetteEffect({ darkness: 0.36, offset: 0.32, blendFunction: BlendFunction.NORMAL }), new SMAAEffect()))
+    c.addPass(this.pass); c.addPass(new EffectPass(this.camera, bloom, new GradeEffect(), new VignetteEffect({ darkness: 0.36, offset: 0.32, blendFunction: BlendFunction.NORMAL }), new SMAAEffect()))
     const s = this.gl.getSize(new THREE.Vector2()); c.setSize(s.x, s.y)
   }
   resize(w: number, h: number) { this.height = h * this.gl.getPixelRatio(); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.composer?.setSize(w, h) }

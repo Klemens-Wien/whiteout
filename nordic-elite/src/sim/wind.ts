@@ -13,9 +13,11 @@ export function makeWind(spec: WindSpec, seed: number): WindField {
   return { spec, head: (t, x) => spec.mean + spec.gust * sum(a, t, x), cross: (t, x) => spec.cross * 0.35 + spec.gust * 0.55 * sum(b, t, x) }
 }
 
+/** Weather that the climate tables know. Dusk and flurry are looks of a clear or a snowy day. */
+export type ClimateWeather = Exclude<Conditions['weather'], 'dusk' | 'flurry'>
 /** Conditions of one session. Shared by every competitor, weather only drifts slowly between starts. */
 export interface Conditions {
-  weather: 'sun' | 'cloud' | 'snow' | 'fog' | 'night'
+  weather: 'sun' | 'cloud' | 'snow' | 'fog' | 'night' | 'dusk' | 'flurry'
   tempC: number
   altitude: number
   wind: WindSpec

@@ -1,6 +1,6 @@
 import type { CourseSpec } from '../sim/course.ts'
 import type { HillSpec } from '../sim/hill.ts'
-import type { Conditions } from '../sim/wind.ts'
+import type { ClimateWeather } from '../sim/wind.ts'
 import { HILLS } from './hills.ts'
 import { REAL } from './sites.ts'
 import type { TowerStyle, Venue, VenueHill } from './venues.ts'
@@ -20,7 +20,7 @@ const courses = (id: string, name: string, width = 7.5): CourseSpec[] => {
   return [{ id: id + '-l', name, length: 2500, width, points: r.loop, sections: r.sections.map(([at, n]) => ({ at, name: n })) },
     { id: id + '-s', name: 'Stadionrunde', length: 750, width: 8, points: r.short, sections: [{ at: 0, name: 'Stadion' }, { at: 0.2, name: 'Welle' }, { at: 0.5, name: 'Gegengerade' }, { at: 0.8, name: 'Zielkurve' }] }]
 }
-const P = (sun: number, cloud: number, snow: number, fog: number, night: number): Record<Conditions['weather'], number> => ({ sun, cloud, snow, fog, night })
+const P = (sun: number, cloud: number, snow: number, fog: number, night: number): Record<ClimateWeather, number> => ({ sun, cloud, snow, fog, night })
 const look = (rock: string, accent: string, birch: number, mountains: Venue['look']['mountains'], laden = 0.62): Venue['look'] => ({ laden, mountains, mountainScale: 1, mountainRot: 0, mountainLift: 0, roughness: 0, treeline: 9999, forest: 1, birch, lake: false, sunAz: 0, sunEl: 20, rock, accent, village: 0 })
 const fact = (label: string, value: string, ok = true): Fact => ({ label, value, ok })
 const TERRAIN = 'Geländeform, Wald und Gebäude aus offenen Geodaten', LOOP = 'Rennrunde auf kartierten Loipen gelegt, 2,5 km, einzelne Passagen von Hand ergänzt. Die amtliche Streckenführung kann abweichen.'

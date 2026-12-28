@@ -1,6 +1,6 @@
 import type { CoursePoint, CourseSpec } from '../sim/course.ts'
 import type { HillSpec } from '../sim/hill.ts'
-import type { Conditions } from '../sim/wind.ts'
+import type { ClimateWeather, Conditions } from '../sim/wind.ts'
 import { clamp } from '../sim/math.ts'
 import { makeRng } from '../sim/rng.ts'
 import { HILLS } from './hills.ts'
@@ -26,7 +26,7 @@ export interface VenueLook {
 export interface Venue {
   id: string; name: string; place: string; nation: string; blurb: string
   altitude: number
-  climate: { temp: number; tempSd: number; wind: number; gust: number; p: Record<Conditions['weather'], number> }
+  climate: { temp: number; tempSd: number; wind: number; gust: number; p: Record<ClimateWeather, number> }
   hills: VenueHill[]
   courses: CourseSpec[]        // [0] World Cup loop 2.5 km, [1] stadium loop 0.75 km
   look: VenueLook
@@ -124,10 +124,17 @@ export const venueById = (id: string) => VENUES.find((v) => v.id === id) ?? VENU
 export function rollConditions(v: Venue, seed: number, night?: boolean): Conditions {
   const r = makeRng(seed ^ 0x33c9)
   let q = r.next(), weather: Conditions['weather'] = 'sun'
-  for (const [k, p] of Object.entries(v.climate.p) as [Conditions['weather'], number][]) { if (q < p) { weather = k; break } q -= p }
+  for (const [k, p] of Object.entries(v.climate.p) as [ClimateWeather, number][]) { if (q < p) { weather = k; break } q -= p }
   if (night) weather = 'night'
   const tempC = Math.round(clamp(r.gauss(v.climate.temp + (weather === 'night' ? -3 : weather === 'snow' ? 1 : 0), v.climate.tempSd), -24, 6))
   const gust = clamp(r.gauss(v.climate.gust, 0.25) * (weather === 'fog' ? 0.5 : 1), 0.2, 2)
   const snow = weather === 'snow' ? 'fresh' : tempC > 0 ? 'wet' : tempC < -9 ? 'cold' : 'packed'
-  return { weather, tempC, altitude: v.altitude, wind: { mean: clamp(r.gauss(v.climate.wind, 0.5), -1.6, 1.8), gust, cross: r.range(-1, 1) * gust * 0.8 }, snow, hour: weather === 'night' ? 19 : r.pick([11, 12, 13, 14, 15]) }
+  return { tempC, altitude: v.altitude, wind: { mean: clamp(r.gauss(v.climate.wind, 0.5), -1.6, 1.8), gust, cross: r.range(-1, 1) * gust * 0.8 }, snow, ...timeOfDay(weather, r.pick([11, 12, 13, 14, 15]), makeRng(seed ^ 0x51f3).next()) }
+}
+/** Looks of the day. They change light and clouds only, never the sport. */
+function timeOfDay(weather: Conditions['weather'], hour: number, q: number): Pick<Conditions, 'weather' | 'hour'> {
+  if (weather === 'night') return { weather, hour: 19 }
+  if (weather === 'sun' && q < 0.3) return { weather: 'dusk', hour: 16 }
+  if (weather === 'sun' && q < 0.5) return { weather, hour: 9 }
+  return { weather: weather === 'snow' && q < 0.4 ? 'flurry' : weather, hour }
 }
