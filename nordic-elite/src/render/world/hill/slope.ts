@@ -53,7 +53,7 @@ function arcMast(B: Builder, foot: V3, top: number, to: V3): V3 {
 }
 const MASTS = { tube: tubeMast, arc: arcMast, lattice: floodMast }
 function lights(site: HillSite) {
-  const { B, hill, p } = site, spots: [number, number][] = [[-p.topU * 0.62, 11], [-p.topU * 0.22, 12], [hill.xK * 0.26, 15], [hill.xK * 0.72, 17], [hill.xU + 4, 22]]
+  const { B, hill, p } = site, spots: [number, number][] = [[-p.topU * 0.62, 11], [-p.topU * 0.22, 12], [hill.xK * 0.34, 15], [hill.xK * 0.72, 17], [hill.xU + 4, 22]]
   for (const [u, off] of spots) for (const s of SIDES) {
     let x = s * ((u > 0 ? landHalf(p, u) : 3) + off); for (let k = 0; k < 5 && site.blocked(x, u); k++) x += s * 7
     if (site.blocked(x, u)) continue
@@ -78,7 +78,7 @@ function screens(site: HillSite) {
   const { B, veil, hill, design } = site; if (design.screens === 'none') return
   const sides = design.screens === 'both' ? SIDES : ([site.side] as const)
   for (const s of sides) {
-    const line: V3[] = []; for (let u = -46; u <= hill.xK * 0.52; u += 7) { const x = s * (u < 0 ? 6.4 : landHalf(site.p, u) + 5.6); if (site.blocked(x, u, 2)) continue; line.push([x, Math.max(site.ground(x, u), u < 0 ? hill.inrun(-u).y - 3.4 : hill.landY(u) - 1), u]) }
+    const line: V3[] = []; for (let u = -46; u <= hill.xK * 0.52; u += 7) { const x = s * Math.max(u < 0 ? 6.4 : landHalf(site.p, u) + 5.6, s === -site.side && Math.abs(u - 6) < 15 ? 15.5 : 0); if (site.blocked(x, u, 2)) continue; line.push([x, Math.max(site.ground(x, u), u < 0 ? hill.inrun(-u).y - 3.4 : hill.landY(u) - 1), u]) }
     veil.band(line, 0.8, 9.4, { kind: SCREEN, color: '#3c5a78' })
     line.forEach((a, i) => { const g = site.ground(a[0], a[2]); B.beam([a[0], g - 1, a[2]], [a[0], a[1] + 9.8, a[2]], 0.28, 0.28, '#9aa3ab', { ...steel, round: 10, taper: 0.7 }); const b = line[i + 1]; if (b) for (const h of [0.8, 5.1, 9.4]) B.beam([a[0], a[1] + h, a[2]], [b[0], b[1] + h, b[2]], 0.05, 0.05, '#9aa3ab', steel) })
   }

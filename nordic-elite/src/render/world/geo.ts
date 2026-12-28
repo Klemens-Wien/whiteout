@@ -124,7 +124,7 @@ export function buildGeo(venue: Venue, map: HeightMap | null): VenueGeo {
     if (z > 8 && z < 66 && Math.abs(x) < 150) d = Math.min(d, 0)
     for (const p of hills) {
       const u = z - p.z0; if (u < -p.topU - 24 || z > 60) continue
-      const half = u >= -4 ? p.spec.trackWidth * (u > p.hill.xU - 20 ? 1.35 : 0.72) + 9 : 13
+      const half = u >= -4 ? p.spec.trackWidth * (u > p.hill.xU - 20 ? 1.5 : 0.72) + 17 : 25
       d = Math.min(d, Math.abs(x - p.x0) - half)
     }
     return d

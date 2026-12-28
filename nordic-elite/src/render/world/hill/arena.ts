@@ -40,11 +40,20 @@ function scaffold(site: HillSite, g: Stand) {
   for (let i = 0; i < line.length - 1; i++) { const h = yT + 0.9 - Math.max(line[i]![1], line[i + 1]![1]); if (h > 1.4) veil.band([line[i]!, line[i + 1]!], 0.3, h, { kind: SCREEN, color: '#24405f' }) }
   railing(B, Array.from({ length: 11 }, (_, i): V3 => [g.s * (wT - 0.2), yT, lerp(g.zA, g.zB, i / 10)]), 1.1)
 }
+/** Snow bank from the gallery down to the ground, the way a bowl is dug into a hillside. */
+function bank(site: HillSite, g: Stand, x0: number, y0: number) {
+  const pts: number[] = [], top = (z: number): V3 => [g.s * x0, y0 - 0.35, z], n = 14, z = (i: number) => lerp(g.zA, g.zB, i / n)
+  const foot = (z0: number, out: number, along: number): V3 => { let d = 1; const at = (): [number, number] => [g.s * (x0 + d * out), z0 + d * along]; while (d < 60 && y0 - 0.4 - d * 0.6 > site.ground(...at())) d += 1; const [x, zz] = at(); return [x, Math.min(y0 - 0.5, site.ground(x, zz) - 0.3), zz] }
+  const tri = (a: V3, b: V3, c: V3) => { for (const q of g.s > 0 ? [c, b, a] : [a, b, c]) pts.push(...q) }
+  for (let i = 0; i < n; i++) { const a = foot(z(i), 1, 0), b = foot(z(i + 1), 1, 0); tri(top(z(i)), a, b); tri(top(z(i)), b, top(z(i + 1))) }
+  for (const [z0, end] of [[g.zA, -1], [g.zB, 1]] as const) for (let k = 0; k < 4; k++) { const ray = (q: number) => foot(z0, Math.cos((q / 4) * 1.75), end * Math.sin((q / 4) * 1.75)); if (end > 0) tri(top(z0), ray(k), ray(k + 1)); else tri(top(z0), ray(k + 1), ray(k)) }
+  site.B.mesh(pts, '#e6ebef', { rough: 0.95 })
+}
 /** Solid rear with a gallery, used by the concrete bowl. */
 function promenade(site: HillSite, g: Stand) {
   const { B } = site, [wT, yT] = rowAt(g, g.rows), len = g.zB - g.zA, zm = (g.zA + g.zB) / 2, low = Math.min(...[0, 0.5, 1].map((f) => site.ground(g.s * (wT + 4), lerp(g.zA, g.zB, f)))) - 1
   B.box([g.s * (wT + 1.6), yT - 0.3, zm], [4, 0.6, len], '#bcbfc1', { rough: 0.9, kind: 2 }); B.box([g.s * (wT + 3.5), (yT + low) / 2 - 0.3, zm], [0.4, yT - low, len], '#b3b6b8', { rough: 0.9, kind: 2 }); railing(B, Array.from({ length: 11 }, (_, i): V3 => [g.s * (wT + 3.4), yT, lerp(g.zA, g.zB, i / 10)]), 1.1)
-  for (const f of [0.18, 0.5, 0.82]) { const z = lerp(g.zA, g.zB, f); B.within([g.s * (wT + 2.2), yT, z], (-g.s * Math.PI) / 2, () => { room(B, { x: 0, y: 0.16, z: 0, w: 7, d: 2.3, h: 2.5, glazed: 'front' }, site.design.judgesClad); flatRoof(B, { x: 0, y: 2.85, z: 0.2, w: 7.8, d: 3.4 }, site.design.judgesClad.roof, site.accent) }) }
+  bank(site, g, wT + 3.7, yT); for (const f of [0.18, 0.5, 0.82]) { const z = lerp(g.zA, g.zB, f); B.within([g.s * (wT + 2.2), yT, z], (-g.s * Math.PI) / 2, () => { room(B, { x: 0, y: 0.16, z: 0, w: 7, d: 2.3, h: 2.5, glazed: 'front' }, site.design.judgesClad); flatRoof(B, { x: 0, y: 2.85, z: 0.2, w: 7.8, d: 3.4 }, site.design.judgesClad.roof, site.accent) }) }
 }
 /** Clad rear, boxes with glass fronts and a roof on steel arms. */
 function covered(site: HillSite, g: Stand) {

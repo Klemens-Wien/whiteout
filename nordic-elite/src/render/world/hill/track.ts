@@ -12,8 +12,9 @@ const SURFACE = /* glsl */ `#include <color_fragment>
   { float ax = abs(vRun.x), aw = fwidth(vRun.x) * 0.7 + 0.002; kIce = edgeOf(abs(ax - ${LANE.toFixed(2)}), 0.066, aw); kFrame = edgeOf(ax, 0.42, aw) * (1.0 - kIce);
     vec3 streak = texture2D(tSnow, vec2(vRun.x * 2.3, vRun.y * 0.013)).rgb, fine = texture2D(tSnow, vec2(vRun.x * 9.0, vRun.y * 0.05)).rgb, grain = texture2D(tSnow, vRun * 0.7).rgb;
     float joint = 1.0 - smoothstep(0.0, 0.012 + fwidth(vRun.y), abs(fract(vRun.y / 1.5) - 0.5) * 1.5 - 0.0), rolled = 0.5 + 0.5 * sin(vRun.y * 41.0);
-    vec3 ice = mix(vec3(0.44, 0.57, 0.68), vec3(0.74, 0.83, 0.90), streak.b * 0.7 + fine.b * 0.3), frame = vec3(0.70, 0.76, 0.80) * (0.92 + 0.14 * grain.b) * (1.0 - joint * 0.35);
-    vec3 snow = vec3(0.86, 0.90, 0.94) * (0.93 + 0.12 * grain.b) * (1.0 - 0.05 * rolled * (1.0 - smoothstep(0.02, 0.12, fwidth(vRun.y))));
+    float wall = edgeOf(abs(abs(ax - 0.15) - 0.075), 0.009, aw);
+    vec3 ice = mix(vec3(0.30, 0.44, 0.57), vec3(0.62, 0.76, 0.86), streak.b * 0.75 + fine.b * 0.25), frame = mix(vec3(0.52, 0.60, 0.66), vec3(0.20, 0.27, 0.33), wall) * (0.92 + 0.14 * grain.b) * (1.0 - joint * 0.45);
+    vec3 snow = vec3(0.88, 0.91, 0.94) * (0.86 + 0.22 * grain.b) * (0.94 + 0.1 * streak.b) * (1.0 - 0.09 * rolled * (1.0 - smoothstep(0.02, 0.12, fwidth(vRun.y))));
     diffuseColor.rgb = ice * kIce + frame * kFrame + snow * (1.0 - kIce - kFrame); kTilt = vec2((streak.x - 0.5) * 0.5 + (fine.x - 0.5) * 0.4, 0.0) * kIce + (grain.xy - 0.5) * 0.9 * (1.0 - kIce) * (1.0 - kFrame * 0.6); }`
 function trackMaterial(tex: WorldTex): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })

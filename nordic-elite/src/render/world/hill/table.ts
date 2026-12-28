@@ -1,4 +1,4 @@
-import { CLEARED, type V3 } from '../Builder.ts'
+import { CLEARED, type Builder, type V3 } from '../Builder.ts'
 import { landHalf } from '../geo.ts'
 import { bannerBand } from '../signs.ts'
 import { railing } from '../stands.ts'
@@ -25,11 +25,20 @@ function service(site: HillSite) {
   const { B } = site, x = -site.side * (DECK_HALF + 0.56); if (site.ground(x * 1.3, -6) > -2.2) return
   B.box([x, station(site, 6).y - 1.55, -6], [0.1, 2.1, 1], '#5a646d', steel); B.box([x, station(site, 6).y - 0.35, -6], [0.3, 0.12, 1.4], '#dfe3e6', { rough: 0.5 }); for (const y of [-0.5, -0.72]) B.beam([x, station(site, 1).y + y, -1], [x, station(site, BACK).y + y, station(site, BACK).z], 0.1, 0.1, '#78818a', steel)
 }
+/** A small fir branch stuck into the snow: stem and pairs of needles that get shorter towards the tip. */
+function twig(B: Builder, p: V3, way: V3) {
+  const pts: number[] = [], n = 8, tri = (a: V3, b: V3, c: V3) => { pts.push(...a, ...b, ...c, ...a, ...c, ...b) }
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.6) / n, at: V3 = [p[0] + way[0] * t, p[1] + way[1] * t, p[2] + way[2] * t], l = 0.15 * (1.08 - t * 0.8), up = 0.07
+    for (const s of SIDES) { tri([at[0], at[1] - 0.02, at[2]], [at[0] + s * l, at[1] + up, at[2] + 0.02], [at[0], at[1] + 0.022, at[2]]); tri([at[0], at[1] - 0.02, at[2]], [at[0] + 0.01, at[1] + up, at[2] + s * l * 0.8], [at[0], at[1] + 0.022, at[2]]) }
+  }
+  B.mesh(pts, '#2c5a35', { rough: 1, glow: CLEARED }); B.beam(p, [p[0] + way[0], p[1] + way[1], p[2] + way[2]], 0.018, 0.018, '#4a3626', { rough: 1, glow: CLEARED })
+}
 /** Steel lip, lights, fir twigs and the marks an athlete looks for. */
 function lip(site: HillSite) {
   const { B, spec, hill } = site, mark = PUSH_MARK[spec.id] ?? 7.6
   B.box([0, -0.035, 0.03], [2.66, 0.09, 0.1], '#4a525a', steel); for (const s of SIDES) B.box([s * 2.0, 0.04, -0.5], [1.1, 0.05, 1], '#aeb5bb', { ...steel, glow: CLEARED })
-  for (let i = 0; i < 34; i++) { const s = i % 2 ? 1 : -1, k = Math.floor(i / 2), z = -0.3 - (k / 16) * mark, y = hill.inrun(-z).y; B.beam([s * (0.62 + (k % 4) * 0.05), y + 0.02, z], [s * (0.72 + (k % 3) * 0.08), y + 0.3, z - 0.15], 0.09, 0.03, '#1d3a26', { rough: 1 }) }
+  for (let i = 0; i < 34; i++) { const s = i % 2 ? 1 : -1, k = Math.floor(i / 2), z = -0.3 - (k / 16) * mark; twig(B, [s * (0.72 + (k % 4) * 0.05), hill.inrun(-z).y + 0.04, z], [s * (0.05 + (k % 3) * 0.05), 0.3 + (k % 5) * 0.02, -0.1 + (k % 4) * 0.05]) }
   const y = hill.inrun(mark).y; for (const [x, w] of [[-0.85, 0.88], [0.85, 0.88], [0, 0.13]] as const) B.box([x, y + 0.058, -mark], [w, 0.012, 0.16], '#1550b4', { rough: 0.6, glow: CLEARED })
   for (const q of [8, 18]) { const t = station(site, q); for (const s of SIDES) { B.beam([s * 1.45, t.y + 0.5, t.z], [s * 1.45, t.y + 1.0, t.z], 0.06, 0.06, '#2b3138', steel); B.box([s * 1.43, t.y + 0.92, t.z], [0.16, 0.2, 0.14], '#e8a020', { rough: 0.5 }) } }
 }

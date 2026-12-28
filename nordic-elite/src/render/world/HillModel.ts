@@ -31,13 +31,14 @@ export class HillModel extends THREE.Group {
   wall: VideoWall | null = null
   private snow: ReturnType<typeof groomedMaterial>
   private gate = new THREE.Group()
+  private posts = new THREE.Group()
   private lights: THREE.MeshStandardMaterial[] = []
   private own: { dispose(): void }[] = []
   constructor(p: PlacedHill, cx: HillContext) {
     super()
     this.placed = p; this.position.set(p.x0, p.y0, p.z0); this.rotation.y = p.yaw ?? 0
     const site = this.site(p, cx), { hill, spec } = p; this.seats = site.seats; this.coaches = site.coaches; this.flags = site.flags; this.lamps = site.lamps
-    this.snow = groomedMaterial(cx.tex, 'hill'); this.snow.u.uK.value = spec.k; this.snow.u.uHS.value = spec.hs; this.snow.u.uHalf.value = spec.trackWidth * 0.52; this.own.push(this.snow)
+    this.snow = groomedMaterial(cx.tex, 'hill'); this.snow.u.uK.value = spec.k; this.snow.u.uHS.value = spec.hs; this.snow.u.uStop.value = hill.landDist(hill.xEnd - 22); this.snow.u.uHalf.value = spec.trackWidth * 0.52; this.own.push(this.snow)
     this.put(landing(site), this.snow); this.put(numberBoards(this.distances(site)), this.numbers(site))
     const track = buildTrack([...stations(site, 0, 45, 1.5), ...stations(site, 45, inrunTop(site), 2.5).slice(1)], cx.tex); this.add(track); this.own.push(track.geometry, track.material as THREE.Material)
     buildInrun(site); buildPiers(site); buildIncline(site); buildTower(site); buildJudges(site); buildSlope(site); buildRopeway(site)
@@ -79,16 +80,16 @@ export class HillModel extends THREE.Group {
     })
   }
   private buildGate(cx: HillContext) {
-    const B = new Builder(); B.beam([-1.75, 0.42, 0], [1.75, 0.42, 0], 0.2, 0.08, '#d9a441', { rough: 0.5, kind: 6 }); B.beam([-1.75, 0.35, 0], [1.75, 0.35, 0], 0.1, 0.07, '#aab2b9', steel)
-    for (const s of SIDES) { B.box([s * 1.62, 0.2, 0], [0.12, 0.44, 0.3], '#59616a', steel); B.beam([s * 2.2, 0.1, 5], [s * 2.2, 2.1, 5], 0.09, 0.09, '#3a4047', { ...steel, round: 8 }); B.box([s * 2.2, 2.1, 5], [0.34, 1.0, 0.2], '#14181c', { rough: 0.4 }) }
-    const m = B.build(cx.structure); if (m) { this.gate.add(m); this.own.push(m.geometry) }
+    const B = new Builder(), P = new Builder(); B.beam([-1.75, 0.42, 0], [1.75, 0.42, 0], 0.2, 0.08, '#d9a441', { rough: 0.5, kind: 6 }); B.beam([-1.75, 0.35, 0], [1.75, 0.35, 0], 0.1, 0.07, '#aab2b9', steel)
+    for (const s of SIDES) { B.box([s * 1.62, 0.2, 0], [0.12, 0.44, 0.3], '#59616a', steel); P.beam([s * 2.45, -0.4, 5], [s * 2.45, 2.1, 5], 0.09, 0.09, '#3a4047', { ...steel, round: 8 }); P.box([s * 2.45, 2.1, 5], [0.34, 1.0, 0.2], '#14181c', { rough: 0.4 }) }
+    for (const [group, b] of [[this.gate, B], [this.posts, P]] as const) { const m = b.build(cx.structure); if (m) { group.add(m); this.own.push(m.geometry) } }
     for (const [i, c] of ['#ff2a1e', '#ffb01e', '#2bff63'].entries()) {
       const lens = new THREE.MeshStandardMaterial({ color: '#111', emissive: c, emissiveIntensity: 0.05 }), g = new THREE.CircleGeometry(0.12, 18); this.lights.push(lens); this.own.push(lens, g)
-      for (const s of SIDES) { const o = new THREE.Mesh(g, lens); o.position.set(s * 2.2, 2.42 - i * 0.31, 4.89); o.rotation.y = Math.PI; this.gate.add(o) }
+      for (const s of SIDES) { const o = new THREE.Mesh(g, lens); o.position.set(s * 2.45, 2.42 - i * 0.31, 4.89); o.rotation.y = Math.PI; this.posts.add(o) }
     }
-    this.add(this.gate)
+    this.gate.add(this.posts); this.add(this.gate)
   }
-  setGate(dist: number) { const r = this.placed.hill.inrun(dist); this.gate.position.set(0, r.y, r.x - 0.12) }
+  setGate(dist: number) { const r = this.placed.hill.inrun(dist); this.gate.position.set(0, r.y, r.x - 0.12); this.posts.position.y = this.placed.hill.inrun(dist - 5).y - r.y }
   setLight(n: 0 | 1 | 2) { this.lights.forEach((l, i) => { l.emissiveIntensity = i === n ? 3.2 : 0.05 }) }
   setBeat(d: number) { this.snow.u.uBeat.value = d }
   dispose() { for (const o of this.own) o.dispose(); this.wall?.dispose() }

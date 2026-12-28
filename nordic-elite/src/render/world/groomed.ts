@@ -1,18 +1,18 @@
 import * as THREE from 'three'
-import { COURSE, GROOMED_BASE, GROOMED_NORMAL, GROOMED_PARS, HILL } from './groomedShader.ts'
+import { COURSE, GROOMED_BASE, GROOMED_NORMAL, GROOMED_PARS, HILL, LANDED } from './groomedShader.ts'
 import { patchSnow } from './snow.ts'
 import type { WorldTex } from './textures.ts'
 
 /** Prepared snow. guv = (metres across, metres along). HILL adds distance lines, COURSE adds the direction of the groomer. */
-export interface GroomedUniforms { uK: { value: number }; uHS: { value: number }; uBeat: { value: number }; uHalf: { value: number }; uFresh: { value: number } }
+export interface GroomedUniforms { uK: { value: number }; uHS: { value: number }; uBeat: { value: number }; uHalf: { value: number }; uFresh: { value: number }; uStop: { value: number } }
 export function groomedMaterial(tex: WorldTex, kind: 'hill' | 'course'): THREE.MeshStandardMaterial & { u: GroomedUniforms } {
   const m = new THREE.MeshStandardMaterial({ color: kind === 'hill' ? '#eaf0f5' : '#e6ecf2', roughness: 0.74, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }) as THREE.MeshStandardMaterial & { u: GroomedUniforms }
-  m.u = { uK: { value: -50 }, uHS: { value: -50 }, uBeat: { value: -50 }, uHalf: { value: 4 }, uFresh: { value: 0 } }
+  m.u = { uK: { value: -50 }, uHS: { value: -50 }, uBeat: { value: -50 }, uHalf: { value: 4 }, uFresh: { value: 0 }, uStop: { value: -50 } }
   m.customProgramCacheKey = () => 'groomed-' + kind          // same callback source for both kinds, so Three.js would share one program
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, m.u, { tSnow: { value: tex.snow }, tPrints: { value: tex.prints } })
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 guv; varying vec4 vG; varying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG = guv; vWp = (modelMatrix * vec4(position, 1.0)).xyz;')
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + GROOMED_PARS).replace('#include <color_fragment>', '#include <color_fragment>' + GROOMED_BASE + (kind === 'hill' ? HILL : COURSE))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + GROOMED_PARS + (kind === 'hill' ? LANDED : '')).replace('#include <color_fragment>', '#include <color_fragment>' + GROOMED_BASE + (kind === 'hill' ? HILL : COURSE))
       .replace('#include <normal_fragment_maps>', GROOMED_NORMAL)
     if (kind === 'hill') s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(0.05, 0.85, 0.28) * line(vG.y, uBeat, 0.45) * on * 0.75;')
     patchSnow(s)

@@ -64,10 +64,20 @@ function lattice(site: HillSite, t: Top): Sign {
   if (clad.kind === 1) gableRoof(B, { x: 0, y: t.y + 3.6, z: z - 0.4, w: 8.8, d: 7 }, clad.roof, clad); else { room(B, { x: 0, y: t.y + 3.95, z: z - 1.4, w: 6.4, d: 4.6, h: 2.5, glazed: 'front' }, clad); flatRoof(B, { x: 0, y: t.y + 6.6, z: z - 1.2, w: 7.8, d: 6.2 }, clad.roof, clad.frame) }
   return { p: [0, clad.kind === 1 ? t.y + 3.1 : t.y + 4.6, clad.kind === 1 ? z + 3.35 : z + 3.4], w: clad.kind === 1 ? 5.6 : 7.4, yaw: 0 }
 }
+/** Timber frame with a clad stair shaft for a house high above the ground. */
+function stilts(site: HillSite, t: Top, z: number) {
+  const { B, design: { skin, clad } } = site, H = t.y - t.foot, n = Math.max(2, Math.round(H / 4.2)), y = (i: number) => lerp(t.foot, t.y - 0.4, i / n), w = (i: number) => lerp(5.6, 4.4, i / n), d = (i: number) => lerp(4.4, 3.4, i / n)
+  B.box([0, t.foot - 0.2, z], [13, 1.6, 10.6], '#b0b2b1', { rough: 0.9, kind: 2 }); B.box([0, t.y - 0.25, z], [10.2, 0.5, 8], skin, { rough: 0.85, kind: 1 }); B.box([0, (t.foot + t.y) / 2, z - 0.6], [2.8, H, 2.8], clad.wall, { rough: 0.85, kind: clad.kind })
+  for (let i = 0; i < n; i++) for (const s of SIDES) {
+    for (const f of SIDES) { B.beam([s * w(i), y(i), z + f * d(i)], [s * w(i + 1), y(i + 1), z + f * d(i + 1)], 0.42, 0.42, skin, { rough: 0.85, kind: 1 }); B.beam([s * w(i), y(i), z + f * d(i)], [-s * w(i + 1), y(i + 1), z + f * d(i + 1)], 0.2, 0.24, skin, { rough: 0.85, kind: 1 }); B.beam([s * w(i), y(i), z + f * d(i)], [s * w(i + 1), y(i + 1), z - f * d(i + 1)], 0.2, 0.24, skin, { rough: 0.85, kind: 1 }) }
+    B.beam([s * w(i + 1), y(i + 1), z - d(i + 1)], [s * w(i + 1), y(i + 1), z + d(i + 1)], 0.26, 0.3, skin, { rough: 0.85, kind: 1 }); B.beam([-w(i + 1), y(i + 1), z + s * d(i + 1)], [w(i + 1), y(i + 1), z + s * d(i + 1)], 0.26, 0.3, skin, { rough: 0.85, kind: 1 })
+  }
+}
 /** House that stands on the slope itself. */
 function lodge(site: HillSite, t: Top): Sign {
   const { B, design: { clad } } = site, z = t.z - 4.6, gable = clad.kind !== 2, foot = Math.min(t.foot, t.y - 1.5)
-  B.box([0, (foot + t.y) / 2 - 0.1, z], [10.2, t.y - foot, 8], '#b0b2b1', { rough: 0.9, kind: 2 }); room(B, { x: 0, y: t.y + 0.05, z, w: 9.6, d: 7.2, h: 3.2, glazed: 'wrap' }, clad); terrace(B, { x: 0, y: t.y + 0.02, z: t.z + 0.2, w: 9.8, d: 2.2 })
+  if (t.y - foot > 7) stilts(site, t, z); else B.box([0, (foot + t.y) / 2 - 0.1, z], [10.2, t.y - foot, 8], '#b0b2b1', { rough: 0.9, kind: 2 })
+  room(B, { x: 0, y: t.y + 0.05, z, w: 9.6, d: 7.2, h: 3.2, glazed: 'wrap' }, clad); terrace(B, { x: 0, y: t.y + 0.02, z: t.z + 0.2, w: 9.8, d: 2.2 })
   if (gable) gableRoof(B, { x: 0, y: t.y + 3.4, z, w: 9.6, d: 7.2 }, clad.roof, clad)
   else { room(B, { x: -1.6, y: t.y + 3.7, z: z - 0.6, w: 6.2, d: 5.6, h: 2.7, glazed: 'wrap' }, clad); wingRoof(B, { x: -1.6, y: t.y + 6.5, z: z - 0.2, w: 7.8, d: 8.2 }, clad.roof, clad.frame); B.box([3.3, t.y + 3.6, z], [3.6, 0.3, 7.8], clad.roof, { rough: 0.6 }) }
   const gx = 9.4, g = site.ground(gx, z); wall(B, [gx - 2.6, g - 0.5, z + 2.4], [gx + 2.6, g - 0.5, z + 2.4], 3.3, clad); B.box([gx, g + 1.1, z], [5.2, 3.3, 4.8], clad.wall, { rough: 0.85, kind: clad.kind }); B.box([gx, g + 2.95, z], [6, 0.35, 5.8], clad.roof, { rough: 0.6 })

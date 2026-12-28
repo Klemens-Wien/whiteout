@@ -45,5 +45,6 @@ const KINDS: Record<JudgesKind, (site: HillSite, plot: Plot) => void> = { steps,
 /** Judges' tower beside the lower part of the landing slope, with its outside stair. */
 export function buildJudges(site: HillSite) {
   const { B, hill, side, p } = site, u = hill.xK * 0.76, x = side * (landHalf(p, u) + JUDGES), near = Math.max(...[-5, 0, 5].map((d) => site.ground(x + side * 1.5, u + d))), foot = Math.max(near, hill.landY(u) - 7) - 1.2
-  B.within([x, 0, u], Math.atan2(-side, -0.16), () => { KINDS[site.design.judges](site, { foot, down: side }); zigzag(B, { x: 0, z: -5.6, foot: foot - 1, top: foot + 13.2 }, 3.6) })
+  const low = Math.min(...[-6, 6].flatMap((d) => [-5, 5].map((o) => site.ground(x + o, u + d)))) - 1.5
+  B.within([x, 0, u], Math.atan2(-side, -0.16), () => { B.box([0, (foot + low) / 2 + 0.3, -0.9], [8.4, foot - low + 0.6, 5.6], '#aeb2b5', { rough: 0.9, kind: 2 }); KINDS[site.design.judges](site, { foot, down: side }); zigzag(B, { x: 0, z: -5.6, foot: foot - 1, top: foot + 13.2 }, 3.6) })
 }
