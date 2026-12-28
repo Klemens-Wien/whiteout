@@ -2,6 +2,7 @@ import type { Athlete, Gender, RaceStyle, Skills } from '../sim/athlete.ts'
 import { SKILL_KEYS, jumpRating, overall, xcRating } from '../sim/athlete.ts'
 import { clamp } from '../sim/math.ts'
 import { hashSeed, makeRng, type Rng } from '../sim/rng.ts'
+import { REAL_ATHLETES, activeField } from './athletes/index.ts'
 import { NATIONS } from './nations.ts'
 
 /** Invented people. First names are common, family names are composed or rare; combinations are checked against a block list. */
@@ -39,9 +40,24 @@ export function makeAthlete(r: Rng, id: string, nation: string, gender: Gender, 
   const style: RaceStyle = skills.sprint > skills.endurance + 5 ? 'closer' : r.pick(['front', 'pack', 'pack', 'climber', 'closer'] as RaceStyle[])
   return { id, first: f, last, nation, gender, birthYear, massKg: Math.round(gender === 'm' ? r.gauss(65, 3) : r.gauss(54, 3)), skills, potential: 0, style, look: { face: r.int(0, 4), skin: nation === 'JPN' ? 3 : r.int(0, 3), hair: r.int(0, 9), hairColor: nation === 'JPN' ? 4 : r.int(0, 6), build: r.next() * 0.8, height: gender === 'm' ? r.range(0.97, 1.05) : r.range(0.92, 1.0) } }
 }
+/** Each real athlete takes the place of the invented senior who is closest in strength, so the field keeps its size and balance. */
+function seatRealAthletes(invented: Athlete[], year: number): Athlete[] {
+  const field = [...invented]
+  const real = activeField().sort(strongFirst)
+  for (const athlete of real) {
+    const strength = overall(athlete.skills)
+    let seat = -1
+    field.forEach((other, i) => {
+      if (other.gender !== athlete.gender || year - other.birthYear <= 20) return
+      if (seat < 0 || Math.abs(overall(other.skills) - strength) < Math.abs(overall(field[seat]!.skills) - strength)) seat = i
+    })
+    if (seat >= 0) field.splice(seat, 1)
+  }
+  return [...real, ...field]
+}
 /** World field for a season. Strength follows a smooth curve from the best to the last starter. */
-export function makeRoster(seed: number, year: number): Athlete[] {
-  const out: Athlete[] = [], taken = new Set<string>()
+export function makeRoster(seed: number, year: number, { real = true } = {}): Athlete[] {
+  const out: Athlete[] = [], taken = new Set(REAL_ATHLETES.map((a) => a.first + a.last))
   const group = (g: Gender, count: number, top: number, drop: number, jun: boolean) => {
     for (let i = 0; i < count; i++) {
       const r = makeRng(hashSeed(seed, g, jun ? 'j' : 's', i)), q = i / (count - 1), base = top - drop * q ** 0.82, nation = i < 6 ? NATIONS[(i + r.int(0, 1)) % 6]!.code : pickNation(r).code
@@ -50,7 +66,7 @@ export function makeRoster(seed: number, year: number): Athlete[] {
     }
   }
   group('m', 64, 87, 27, false); group('w', 48, 84, 28, false); group('m', 40, 66, 18, true); group('w', 34, 64, 18, true)
-  return out
+  return real ? seatRealAthletes(out, year) : out
 }
 /** Development between two seasons: growth towards the potential, decline after thirty. */
 export function ageAthlete(a: Athlete, year: number, r: Rng): Athlete {

@@ -32,9 +32,14 @@ export const useGame = create<State>()((set, get) => ({
 }))
 if (typeof window !== 'undefined') window.addEventListener('pagehide', () => { writeSave(useGame.getState().save) })
 export const game = () => useGame.getState()
-let cache: { k: string; r: Athlete[] } | null = null
-/** World field outside the career. */
-export function roster(): Athlete[] { const s = game().save, k = `${s.rosterSeed}-${s.year}`; if (cache?.k !== k) cache = { k, r: makeRoster(s.rosterSeed, s.year) }; return cache.r }
+const rosters = new Map<string, Athlete[]>()
+/** World field outside the career. Series that were started before the real athletes joined keep their invented field. */
+export function roster(real = true): Athlete[] {
+  const { rosterSeed, year } = game().save, key = `${rosterSeed}-${year}-${real}`
+  let field = rosters.get(key)
+  if (!field) { field = makeRoster(rosterSeed, year, { real }); rosters.clear(); rosters.set(key, field) }
+  return field
+}
 export const addStats = (d: Partial<Record<keyof Stats, number>>, max: Partial<Pick<Stats, 'longest' | 'longestHill' | 'bestTotal' | 'topSpeed'>> = {}) => game().patch((s) => { const t = { ...s.stats }; for (const [k, v] of Object.entries(d)) (t as unknown as Record<string, number>)[k]! += v as number; if ((max.longest ?? 0) > t.longest) { t.longest = max.longest!; t.longestHill = max.longestHill ?? '' } t.bestTotal = Math.max(t.bestTotal, max.bestTotal ?? 0); t.topSpeed = Math.max(t.topSpeed, max.topSpeed ?? 0); return { stats: t } })
 /** Keeps the ten best local results per board and returns the rank of the new one (0 = not in the list). */
 export function addScore(e: LocalScore): { rank: number; best: number | null } {

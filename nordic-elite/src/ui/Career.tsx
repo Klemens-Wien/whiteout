@@ -43,7 +43,7 @@ const Turn = ({ v, set }: { v: number; set: (n: number) => void }) => <div class
 
 /** Career events: personal number outside the World Cup, form and fatigue as multipliers. */
 export function careerComp(c: Career, id: string) {
-  const e = c.events.find((q) => q.id === id)!, st = game().save.settings, comp = eventCompetition(e, { year: c.year, roster: c.roster, gender: c.athlete.gender, player: c.athlete, length: c.length, ranking: c.cups[e.cup === 'tour' || e.cup === 'champ' ? 'world' : e.cup], shape: { me: shapeOf(c) }, assist: { balance: st.balance, corner: st.corner } })
+  const e = c.events.find((q) => q.id === id)!, st = game().save.settings, comp = eventCompetition(e, { year: c.year, roster: c.roster, gender: c.athlete.gender, player: c.athlete, length: c.length, ranking: c.cups[e.cup === 'tour' || e.cup === 'champ' ? 'world' : e.cup], trophies: ['world', 'tour', 'champ'].includes(e.cup) ? c.trophies : undefined, shape: { me: shapeOf(c) }, assist: { balance: st.balance, corner: st.corner } })
   if (!['world', 'tour', 'champ'].includes(e.cup)) { const me = comp.spec.entries.find((q) => q.isPlayer), other = comp.spec.entries.find((q) => q.bib === c.bib); if (me && other && me !== other) { other.bib = me.bib; me.bib = c.bib } }
   return comp
 }

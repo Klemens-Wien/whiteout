@@ -25,8 +25,9 @@ import { makeRoster } from '../src/data/roster.ts'
 import { FORMATS, type FormatId, type LengthId } from '../src/data/rules.ts'
 import { VENUES, rollConditions } from '../src/data/venues.ts'
 import { overall } from '../src/sim/athlete.ts'
+import { isJunior } from '../src/sim/season.ts'
 import { Competition, individualEntries, teamEntries } from '../src/sim/competition.ts'
-export const ROSTER = makeRoster(1, 2026), SENIORS = ROSTER.filter((a) => !a.id.includes('j')), MEN = SENIORS.filter((a) => a.gender === 'm').sort((a, b) => overall(b.skills) - overall(a.skills))
+export const ROSTER = makeRoster(1, 2026), SENIORS = ROSTER.filter((a) => !isJunior(a, 2026)), MEN = SENIORS.filter((a) => a.gender === 'm').sort((a, b) => overall(b.skills) - overall(a.skills))
 export function makeComp(f: FormatId, seed = 100, o: { player?: string; length?: LengthId; venue?: number; size?: number } = {}): Competition {
   const d = FORMATS[f], v = VENUES[(o.venue ?? Object.keys(FORMATS).indexOf(f)) % VENUES.length]!
   const entries = d.team > 1 ? teamEntries(SENIORS, d.team, d.genders ?? ['m', 'm', 'm', 'm'], d.field) : individualEntries(MEN.slice(0, o.size ?? d.field), o.player)

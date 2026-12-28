@@ -1,3 +1,4 @@
+import { originOf } from '../data/athletes/index.ts'
 import { ageAthlete, makeAthlete, makeRoster, strongFirst } from '../data/roster.ts'
 import { FORMATS, pointsFor, type FormatId, type LengthId } from '../data/rules.ts'
 import { HOME_VENUES, REAL_VENUES, VENUES, rollConditions, venueById } from '../data/venues.ts'
@@ -37,7 +38,7 @@ export const tableOf = (p: Points) => Object.entries(p).sort((a, b) => b[1] - a[
 /** Who starts where. The player is always part of the field of their own events. */
 export function fieldFor(cup: CupId, roster: Athlete[], gender: Gender, year: number, size: number, player?: Athlete, nation?: string): Athlete[] {
   const g = roster.filter((a) => a.gender === gender), srt = [...g].sort(strongFirst), sen = srt.filter((a) => !isJunior(a, year)); let l: Athlete[]
-  if (cup === 'junior' || cup === 'jchamp') l = srt.filter((a) => isJunior(a, year)).slice(0, size)
+  if (cup === 'junior' || cup === 'jchamp') l = srt.filter((a) => isJunior(a, year) && originOf(a.id) === 'fictional').slice(0, size)
   else if (cup === 'nation') { l = srt.filter((a) => a.nation === nation).slice(0, 24); const r = makeRng(hashSeed(year, nation ?? '', 'locals')); const taken = new Set(l.map((a) => a.first + a.last)); while (l.length < 24) l.push(makeAthlete(r, `loc-${nation}-${l.length}`, nation!, gender, 58 - l.length * 0.7, year - 22, taken)) }
   else if (cup === 'conti') { const top = Math.min(24, Math.max(0, srt.length - size)); l = srt.slice(top, top + size) } else l = [...sen, ...srt.filter((a) => isJunior(a, year))].sort(strongFirst).slice(0, size)
   if (player && player.gender === gender) l = [player, ...l.filter((a) => a.id !== player.id)].slice(0, Math.max(l.length, 1))
@@ -73,12 +74,12 @@ export function addPoints(p: Points, nations: Points, res: Standing[], team: boo
 }
 
 /** A run of events with one table: World Cup season, championships, tour or a tournament put together by the player. */
-export interface Series { id: string; name: string; kind: 'world' | 'champ' | 'tour' | 'custom'; year: number; seed: number; gender: Gender; athleteId: string; events: SeasonEvent[]; points: Points; nations: Points; trophies?: Trophies; medals: Record<string, [number, number, number]>; index: number; length: LengthId; results: { event: string; rank: number }[] }
+export interface Series { id: string; name: string; kind: 'world' | 'champ' | 'tour' | 'custom'; year: number; seed: number; gender: Gender; athleteId: string; events: SeasonEvent[]; points: Points; nations: Points; trophies?: Trophies; medals: Record<string, [number, number, number]>; index: number; length: LengthId; results: { event: string; rank: number }[]; realField?: boolean }
 export function makeSeries(kind: Series['kind'], o: { seed: number; year: number; athlete: Athlete; length: LengthId; events?: { venue: string; hill: number; format: FormatId }[]; name?: string }): Series {
   const { seed, year, athlete } = o
   const champ = (): SeasonEvent[] => { const v = champVenue(hashSeed(seed)); return [ev(seed, 1, 'champ', v, 1, 'gundersen', 'WM Normalschanze'), ev(seed, 2, 'champ', v, 1, 'mass', 'WM Massenstart'), ev(seed, 3, 'champ', v, 1, 'mixed', 'WM Mixed Team'), ev(seed, 4, 'champ', v, 0, 'gundersen', 'WM Großschanze'), ev(seed, 5, 'champ', v, 0, 'team', 'WM Team')] }
   const events = kind === 'world' ? worldCalendar(seed, year) : kind === 'champ' ? champ() : kind === 'tour' ? worldCalendar(seed, year).filter((e) => e.cup === 'tour') : (o.events ?? []).map((e, i) => ({ ...ev(seed, i + 1, 'custom', e.venue, e.hill, e.format, `${i + 1}. Wettbewerb, ${venueById(e.venue).place}`), id: `custom-${i}` }))
-  return { id: `${kind}-${seed.toString(36)}`, name: o.name ?? ({ world: `Weltcup ${year}/${String(year + 1).slice(2)}`, champ: 'Weltmeisterschaft', tour: 'Seefeld-Triple', custom: 'Eigenes Turnier' })[kind], kind, year, seed, gender: athlete.gender, athleteId: athlete.id, events, points: {}, nations: {}, trophies: newTrophies(), medals: {}, index: 0, length: o.length, results: [] }
+  return { id: `${kind}-${seed.toString(36)}`, name: o.name ?? ({ world: `Weltcup ${year}/${String(year + 1).slice(2)}`, champ: 'Weltmeisterschaft', tour: 'Seefeld-Triple', custom: 'Eigenes Turnier' })[kind], kind, year, seed, gender: athlete.gender, athleteId: athlete.id, events, points: {}, nations: {}, trophies: newTrophies(), medals: {}, index: 0, length: o.length, results: [], realField: true }
 }
 export function bookSeries(s: Series, comp: Competition): Series {
   const n: Series = structuredClone(s), e = n.events[n.index]!, res = comp.final, team = comp.def.team > 1
@@ -86,7 +87,7 @@ export function bookSeries(s: Series, comp: Competition): Series {
   if (me) n.results.push({ event: e.id, rank: me.rank }); if (e.cup === 'champ') res.slice(0, 3).forEach((r, i) => { const m = (n.medals[r.entry.nation] ??= [0, 0, 0]); m[i]!++ }); n.index++; return n
 }
 export function nextRoster(roster: Athlete[], year: number, seed: number, keep?: string): Athlete[] {
-  const out: Athlete[] = [], fresh = makeRoster(hashSeed(seed, year), year)
+  const out: Athlete[] = [], fresh = makeRoster(hashSeed(seed, year), year, { real: false })
   for (const a of roster) { if (a.id === keep) { out.push(a); continue } const r = makeRng(hashSeed(seed, year, a.id)), age = year - a.birthYear; if (age > 30 && r.chance((age - 30) * 0.16)) { const j = fresh.find((q) => q.gender === a.gender && isJunior(q, year) && !out.some((o) => o.first === q.first && o.last === q.last) && !roster.some((o) => o.first === q.first && o.last === q.last)); if (j) { out.push({ ...j, id: `${a.id.split('~')[0]}~${year}` }); continue } } out.push(ageAthlete(a, year, r)) }
   return out
 }

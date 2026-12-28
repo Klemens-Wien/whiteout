@@ -1,5 +1,6 @@
 import { startSession } from '../game/flow.ts'
 import { FORMATS } from '../data/rules.ts'
+import { legends } from '../data/athletes/index.ts'
 import { nationByCode } from '../data/nations.ts'
 import { venueById } from '../data/venues.ts'
 import type { Athlete } from '../sim/athlete.ts'
@@ -10,13 +11,13 @@ import { NewSeries } from './Setup.tsx'
 
 export const nameIndex = (list: Athlete[]) => new Map(list.map((a) => [a.id, a]))
 export function seriesComp(s: Series) {
-  const st = game().save.settings, all = roster(), player = s.athleteId === 'me' ? game().save.career?.athlete : all.find((a) => a.id === s.athleteId)
-  return eventCompetition(s.events[s.index]!, { year: s.year, roster: all, gender: s.gender, player, length: s.length, ranking: s.points, assist: { balance: st.balance, corner: st.corner }, level: st.level })
+  const st = game().save.settings, all = roster(!!s.realField), player = s.athleteId === 'me' ? game().save.career?.athlete : [...all, ...legends()].find((a) => a.id === s.athleteId)
+  return eventCompetition(s.events[s.index]!, { year: s.year, roster: all, gender: s.gender, player, length: s.length, ranking: s.points, trophies: s.trophies, assist: { balance: st.balance, corner: st.corner }, level: st.level })
 }
 export function SeriesHub() {
   const raw = useGame((s) => s.tab), go = useGame((s) => s.go), [slotRaw, tabRaw] = raw.split(':'), slot = slotRaw === 'cup' ? 'cup' : 'series', s = useGame((q) => q.save[slot]), patch = useGame((q) => q.patch), tab = tabRaw || 'cal'
   if (!s) return <Page title="Weltcup"><NewSeries slot="series" replace={false} kinds={[['world', `Weltcupsaison ${game().save.year}/${String(game().save.year + 1).slice(2)}`, '13 Stationen von Kaukolahti bis Skarvdal, dazu die Seefeld-Triple und in geraden Jahren die Weltmeisterschaft.']]} /></Page>
-  const done = s.index >= s.events.length, idx = nameIndex([...roster(), ...(game().save.career ? [game().save.career!.athlete] : [])]), me = tableOf(s.points).find((t) => t.id === s.athleteId)
+  const done = s.index >= s.events.length, idx = nameIndex([...roster(!!s.realField), ...legends(), ...(game().save.career ? [game().save.career!.athlete] : [])]), me = tableOf(s.points).find((t) => t.id === s.athleteId)
   const simOne = () => { const c = seriesComp(s); c.simulateAll(); patch(() => ({ [slot]: bookSeries(s, c) })) }
   const table = tableOf(s.points), champ = Object.keys(s.medals).length > 0, nat = tableOf(s.nations), med = Object.entries(s.medals).sort((a, b) => b[1][0] - a[1][0] || b[1][1] - a[1][1] || b[1][2] - a[1][2])
   const items: [string, string][] = [['cal', 'Kalender'], ['table', 'Gesamtwertung'], ['nations', 'Nationen'], ...(champ ? [['medals', 'Medaillen'] as [string, string]] : [])]
