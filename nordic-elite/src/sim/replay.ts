@@ -1,16 +1,17 @@
 import type { JumpInput, LandMode } from './jump.ts'
 import type { RaceInput } from './race.ts'
+import type { PushScheme } from './stroke.ts'
 
 /**
  * Input recordings. The simulation is deterministic, so a recording of the quantised inputs is a complete ghost:
  * replays, friends and the server re-run it instead of trusting a result.
  */
 const q8 = (v: number) => Math.max(-64, Math.min(64, Math.round(v * 64)))
-export const quantJump = (i: JumpInput): JumpInput => ({ x: q8(i.x) / 64, y: q8(i.y) / 64, jump: i.jump, land: i.land })
+export const quantJump = (i: JumpInput): JumpInput => ({ x: q8(i.x) / 64, y: q8(i.y) / 64, jump: i.jump, land: i.land, high: !!i.high })
 export const quantRace = (i: RaceInput): RaceInput => ({ steer: q8(i.steer) / 64, pace: Math.max(0, Math.min(1, Math.round(i.pace * 64) / 64)), push: i.push, tuck: i.tuck, brake: i.brake })
 const LM: LandMode[] = ['none', 'telemark', 'parallel']
-const packJ = (i: JumpInput) => (q8(i.x) + 64) | ((q8(i.y) + 64) << 8) | ((i.jump ? 1 : 0) << 16) | (LM.indexOf(i.land) << 17)
-const unpackJ = (n: number): JumpInput => ({ x: ((n & 255) - 64) / 64, y: (((n >> 8) & 255) - 64) / 64, jump: !!((n >> 16) & 1), land: LM[(n >> 17) & 3] ?? 'none' })
+const packJ = (i: JumpInput) => (q8(i.x) + 64) | ((q8(i.y) + 64) << 8) | ((i.jump ? 1 : 0) << 16) | (LM.indexOf(i.land) << 17) | ((i.high ? 1 : 0) << 19)
+const unpackJ = (n: number): JumpInput => ({ x: ((n & 255) - 64) / 64, y: (((n >> 8) & 255) - 64) / 64, jump: !!((n >> 16) & 1), land: LM[(n >> 17) & 3] ?? 'none', high: !!((n >> 19) & 1) })
 const packR = (i: RaceInput) => (q8(i.steer) + 64) | (Math.round(i.pace * 64) << 8) | ((i.push ? 1 : 0) << 16) | ((i.tuck ? 1 : 0) << 17) | ((i.brake ? 1 : 0) << 18)
 const unpackR = (n: number): RaceInput => ({ steer: ((n & 255) - 64) / 64, pace: ((n >> 8) & 255) / 64, push: !!((n >> 16) & 1), tuck: !!((n >> 17) & 1), brake: !!((n >> 18) & 1) })
 
@@ -27,4 +28,12 @@ class Tape<T> {
 export const jumpTape = () => new Tape<JumpInput>(packJ, unpackJ)
 export const raceTape = () => new Tape<RaceInput>(packR, unpackR)
 export type JumpTape = ReturnType<typeof jumpTape>
+const SCHEME_MARK: Record<string, PushScheme> = { s: 'stroke', l: 'load' }
+/** A race tape names its push scheme in front ("s!..."). Without a mark it was recorded with the former beat scheme. */
+export const markTape = (scheme: PushScheme, data: string) => { const mark = Object.keys(SCHEME_MARK).find((k) => SCHEME_MARK[k] === scheme); return mark ? `${mark}!${data}` : data }
+export function splitTape(tape: string): { scheme: PushScheme; data: string } {
+  const scheme = tape[1] === '!' ? SCHEME_MARK[tape[0]!] : undefined
+  if (tape[1] === '!' && !scheme) throw new Error('bad tape')
+  return scheme ? { scheme, data: tape.slice(2) } : { scheme: 'beat', data: tape }
+}
 export type RaceTape = ReturnType<typeof raceTape>

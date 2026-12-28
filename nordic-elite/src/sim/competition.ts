@@ -1,5 +1,6 @@
 import { COMPACT_GAPS, ELIM_DEDUCT, FORMATS, RACE_POINTS_PER_MIN, type FormatDef, type FormatId, type LengthId, type RaceDef } from '../data/rules.ts'
 import type { Venue } from '../data/venues.ts'
+import type { PlayerControl } from './assist.ts'
 import { overall, sk, type Athlete, type Gender } from './athlete.ts'
 import { buildCourse, type Course } from './course.ts'
 import { buildHill, type Hill } from './hill.ts'
@@ -23,7 +24,7 @@ export interface CompetitionSpec {
   id: string; name: string; venue: Venue; hillIndex: number; format: FormatId; gender: Gender | 'x'; length: LengthId; seed: number; cond: Conditions; entries: Entry[]
   pressure: number                                 // 0 training .. 1 championships
   shape?: Record<string, { jump: number; xc: number }>   // fitness multipliers from the career
-  assist?: { balance: number; corner: number }
+  assist?: PlayerControl
 }
 export interface JumpRow { entry: Entry; athlete: Athlete; score: JumpScore; order: number; gate: number; round: number; points: number }
 export interface StageInfo { kind: 'jump' | 'race'; index: number; label: string; race?: RaceDef; round: number }
@@ -139,10 +140,10 @@ export class Competition {
     const st = this.current!, rd = st.race!, s = this.spec, course = this.courseOf(rd), legs = rd.legs?.[s.length], distance = this.distanceOf(rd)
     const entries: EntrySpec[] = this.raceField().map(({ entry, startAt, grid }) => {
       const list = legs ? legs.map((dist, i) => ({ athlete: entry.athletes[i % entry.athletes.length]!, dist })) : [{ athlete: entry.athletes[0]!, dist: distance }], f = list.reduce((n, l) => n + this.dayForm(l.athlete).xc, 0) / list.length
-      return { id: entry.id, legs: list, startAt, grid, form: f, wax: waxFactor(this.wax[entry.id] ?? 'universal', s.cond), isPlayer: playerDrives && entry.isPlayer }
+      return { id: entry.id, legs: list, startAt, grid, form: f, wax: waxFactor(this.wax[entry.id] ?? 'universal', s.cond), isPlayer: playerDrives && entry.isPlayer, scheme: s.assist?.scheme }
     })
     const legLen = legs ? legs[0]! : distance
-    return makeRace({ course, entries, distance, mu: snowFriction(s.cond), rho: airDensity(s.cond), wind: s.cond.wind.mean * 0.7, seed: hashSeed(s.seed, 'race', st.index), gridCols: rd.start === 'order' ? 1 : rd.start === 'mass' ? 5 : 3, reserveScale: clamp((legLen / 10000) ** 0.45, 0.4, 1), assist: { corner: s.assist?.corner ?? 0 } })
+    return makeRace({ course, entries, distance, mu: snowFriction(s.cond), rho: airDensity(s.cond), wind: s.cond.wind.mean * 0.7, seed: hashSeed(s.seed, 'race', st.index), gridCols: rd.start === 'order' ? 1 : rd.start === 'mass' ? 5 : 3, reserveScale: clamp((legLen / 10000) ** 0.45, 0.4, 1), assist: { corner: s.assist?.corner ?? 0, rhythm: s.assist?.rhythm, carry: s.assist?.carry } })
   }
   simulateRace(): Race { const r = runRace(this.buildRace(false)); this.recordRace(r); return r }
   recordRace(race: Race) {

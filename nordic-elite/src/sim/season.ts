@@ -2,6 +2,7 @@ import { originOf } from '../data/athletes/index.ts'
 import { ageAthlete, makeAthlete, makeRoster, strongFirst } from '../data/roster.ts'
 import { FORMATS, pointsFor, type FormatId, type LengthId } from '../data/rules.ts'
 import { HOME_VENUES, REAL_VENUES, VENUES, rollConditions, venueById } from '../data/venues.ts'
+import type { PlayerControl } from './assist.ts'
 import { type Athlete, type Gender } from './athlete.ts'
 import { Competition, individualEntries, teamEntries, type BibRole, type Standing } from './competition.ts'
 import { hashSeed, makeRng } from './rng.ts'
@@ -58,7 +59,7 @@ export function bibRoles(ranking?: Points, t?: Trophies): Record<string, BibRole
   const out: Record<string, BibRole> = {}, first = (p: Points | undefined, role: BibRole) => { const x = p && tableOf(p).find((q) => !out[q.id]); if (x) out[x.id] = role }
   first(ranking, 'leader'); first(t?.jump, 'jumper'); first(t?.ski, 'skier'); return out
 }
-export interface EventContext { year: number; roster: Athlete[]; gender: Gender; player?: Athlete; length: LengthId; ranking?: Points; trophies?: Trophies; shape?: Record<string, { jump: number; xc: number }>; assist?: { balance: number; corner: number }; size?: number; level?: number }
+export interface EventContext { year: number; roster: Athlete[]; gender: Gender; player?: Athlete; length: LengthId; ranking?: Points; trophies?: Trophies; shape?: Record<string, { jump: number; xc: number }>; assist?: PlayerControl; size?: number; level?: number }
 export function eventCompetition(e: SeasonEvent, cx: EventContext): Competition {
   const v = venueById(e.venue), d = FORMATS[e.format], rk: Points = {}; if (cx.ranking) tableOf(cx.ranking).forEach((x) => { rk[x.id] = x.rank })
   const lift = (a: Athlete): Athlete => (!cx.level || a.id === cx.player?.id ? a : { ...a, skills: Object.fromEntries(Object.entries(a.skills).map(([k, x]) => [k, Math.max(10, Math.min(99, x + cx.level!))])) as unknown as Athlete['skills'] })

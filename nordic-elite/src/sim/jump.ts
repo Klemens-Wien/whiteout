@@ -12,7 +12,8 @@ import { hashSeed, makeRng, type Rng } from './rng.ts'
  */
 export const JUMP_DT = 1 / 120
 export type LandMode = 'none' | 'telemark' | 'parallel'
-export interface JumpInput { x: number; y: number; jump: boolean; land: LandMode }
+/** `high`: the athlete sits up in the in-run instead of holding the deep crouch, or stands up out of the telemark. */
+export interface JumpInput { x: number; y: number; jump: boolean; land: LandMode; high?: boolean }
 export type JumpPhase = 'gate' | 'inrun' | 'flight' | 'outrun' | 'done'
 
 export interface JumpEnv { hill: Hill; wind: WindField; gate: number; rho: number; mu: number; seed: number }
@@ -30,6 +31,7 @@ export interface JumpState {
   p: number; pd: number // fore-aft balance: + forward, 0 = ideal
   r: number; rd: number // lateral balance
   ext: number          // leg extension 0 crouch .. 1 tall
+  rise: number         // 0 deep crouch .. 1 sitting up, costs in-run speed
   push: number         // take-off velocity built up normal to the table
   pressed: boolean
   pressErr: number     // s, + early / - late. NaN until take-off
@@ -50,7 +52,7 @@ export interface JumpState {
 
 export const newJump = (env: JumpEnv): JumpState => ({
   phase: 'gate', t: 0, clock: 0, dist: env.hill.gateDist(env.gate), v: 0, x: 0, y: 0, vx: 0, vy: 0, drift: 0,
-  p: 0, pd: 0, r: 0, rd: 0, ext: 0, push: 0, pressed: false, pressErr: NaN, aoa: 14, open: 0, prep: 0, mode: 'none', vn: 0,
+  p: 0, pd: 0, r: 0, rd: 0, ext: 0, rise: 0, push: 0, pressed: false, pressErr: NaN, aoa: 14, open: 0, prep: 0, mode: 'none', vn: 0,
   telemark: 0, crashed: false, crashWhere: '', distance: 0, takeoffV: 0, windSum: 0, windN: 0, devFlight: 0, devN: 0, devPeak: 0,
   landErr: 0, devOut: 0, hgt: 0,
 })
@@ -101,7 +103,8 @@ export function stepJump(s: JumpState, inp: JumpInput, env: JumpEnv, j: JumperPa
       if (s.ext < 1 || before < 1) s.push = vPush * smooth(s.ext)
       else if (s.t > TAKEOFF_TIME + lerp(0.008, 0.035, tech)) s.push *= Math.exp(-dt / 0.13)
     }
-    const cda = lerp(0.15, 0.125, tech) * (1 + 0.8 * s.p * s.p + 0.4 * s.r * s.r) + s.ext * s.ext * 0.32
+    s.rise = clamp01(s.rise + (inp.high ? 2.2 : -3.2) * dt)
+    const cda = lerp(0.15, 0.125, tech) * (1 + 0.4 * s.rise) * (1 + 0.8 * s.p * s.p + 0.4 * s.r * s.r) + s.ext * s.ext * 0.32
     const head = env.wind.head(s.clock, -s.dist) * 0.6
     const rel = s.v + head
     const normal = G * Math.cos(tr.angle) + tr.curv * s.v * s.v
@@ -172,7 +175,7 @@ export function stepJump(s: JumpState, inp: JumpInput, env: JumpEnv, j: JumperPa
     s.vx = s.v * Math.cos(ang); s.vy = -s.v * Math.sin(ang)
     const danger = s.x < env.hill.xU
     if (!s.crashed) {
-      const tele = s.mode === 'telemark' && s.telemark < 1.05
+      const tele = s.mode === 'telemark' && s.telemark < 1.05 && !inp.high
       if (tele) s.telemark += dt
       const inst = danger ? (tele ? lerp(4.6, 2.6, land) : lerp(3.2, 1.7, land)) : 0.2
       const dampK = danger ? 2.6 : 5

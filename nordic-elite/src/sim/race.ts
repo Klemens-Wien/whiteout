@@ -3,6 +3,7 @@ import { sk } from './athlete.ts'
 import type { Course } from './course.ts'
 import { G, clamp, clamp01, lerp, smoothstep } from './math.ts'
 import { hashSeed, makeRng, type Rng } from './rng.ts'
+import { drive, naturalLength, newStroke, paceOf, pulse, stepStroke, strokePhase, type PushQuality, type PushScheme, type Stroke } from './stroke.ts'
 
 /**
  * Cross-country simulation. Every skier, player or opponent, is moved by the same power balance:
@@ -24,6 +25,7 @@ export interface EntrySpec {
   form: number
   wax: number              // glide multiplier, 1 = neutral, lower = faster
   isPlayer?: boolean
+  scheme?: PushScheme      // how the pushes of a player are read, default "beat"
 }
 export interface RaceSpec {
   course: Course
@@ -35,7 +37,7 @@ export interface RaceSpec {
   seed: number
   gridCols: number
   reserveScale: number     // short races use proportionally smaller reserves
-  assist: { corner: number }
+  assist: { corner: number; rhythm?: number; carry?: number }
 }
 
 export interface Body { cp: number; reserveMax: number; reserve: number; fatigue: number; pMax: number; rec: number; eff: number; grip: number; mass: number }
@@ -47,13 +49,14 @@ export interface Racer {
   power: number; phase: number; cadence: number; side: number
   tech: Technique; techT: number
   rhythm: number           // -1..1, quality of the current stroke chain
-  lastTap: 'none' | 'perfect' | 'good' | 'off'; tapAt: number; tapped: boolean; pushHeld: boolean; combo: number
+  lastTap: PushQuality; tapAt: number; tapped: boolean; pushHeld: boolean; combo: number
   draft: number; blockedBy: number; skid: number; fallT: number; off: boolean
   started: boolean; finished: boolean; finishTime: number; time: number
   rank: number; gap: number
   splits: number[]
   input: RaceInput
   brain: Brain | null
+  stroke: Stroke | null    // set for players who push by themselves
   exhausted: boolean
 }
 export interface Race { spec: RaceSpec; t: number; racers: Racer[]; order: Racer[]; splitDist: number[]; done: boolean; tick: number }
@@ -88,7 +91,7 @@ export function makeRace(spec: RaceSpec): Race {
       dist: -row * 3.2 - 1, s: 0, d: spec.gridCols > 1 ? lerp(-w / 2 + 0.9, w / 2 - 0.9, col / (spec.gridCols - 1)) : 0, v: 0, vd: 0,
       power: 0, phase: rng.next(), cadence: 1, side: 1, tech: 'start', techT: 0, rhythm: 0, lastTap: 'none', tapAt: -9, tapped: false, pushHeld: false, combo: 0,
       draft: 0, blockedBy: -1, skid: 0, fallT: 0, off: false, started: false, finished: false, finishTime: NaN, time: 0, rank: index + 1, gap: 0,
-      splits: [], input: idleInput(), exhausted: false,
+      splits: [], input: idleInput(), exhausted: false, stroke: e.isPlayer && e.scheme && e.scheme !== 'beat' ? newStroke() : null,
       brain: e.isPlayer ? null : {
         rng, think: rng.next() * 0.2, pace: 0.5, dTarget: 0, side: rng.chance(0.5) ? 1 : -1, attackT: 0, duel: 0,
         aggression: ({ front: 0.75, pack: 0.45, closer: 0.25, climber: 0.6 })[athlete.style] + rng.gauss(0, 0.1),
@@ -120,6 +123,37 @@ export function stepRace(r: Race, player: Record<string, RaceInput>, dt = RACE_D
     move(r, a, i, dt)
   }
   r.done = r.racers.every((a) => a.finished)
+}
+
+const RHYTHM_CHANGE: Record<PushQuality, number> = { none: 0, perfect: 0.16, good: 0.06, off: -0.14, hasty: -0.2 }
+
+/** The pushes of the player drive the skier: phase, side and rhythm follow them. */
+function playerStroke(r: Race, a: Racer, allowed: boolean, natural: number, dt: number) {
+  const st = a.stroke!, assist = r.spec.assist
+  const verdict = stepStroke(st, { down: a.input.push, scheme: a.spec.scheme!, allowed }, natural, { window: assist.rhythm ?? 0.4, carry: assist.carry ?? 0 }, dt)
+  a.phase = strokePhase(st); a.cadence = 1 / st.length
+  if (st.pushed) a.side = -a.side
+  if (st.since > st.length * 1.6) a.rhythm *= Math.exp(-dt / 0.8)
+  if (st.pushed && st.carried > 0) a.rhythm *= 0.9
+  if (verdict === 'none') return
+  a.lastTap = verdict; a.tapAt = r.t; a.combo = verdict === 'perfect' ? a.combo + 1 : verdict === 'good' ? a.combo : 0
+  a.rhythm = clamp(a.rhythm + RHYTHM_CHANGE[verdict], -0.6, verdict === 'perfect' ? 1 : Math.max(0.6, a.rhythm))
+}
+
+/** Former scheme: the simulation sets the beat, the player taps on it. Opponents use the same clock. */
+function followBeat(r: Race, a: Racer, tech: Technique, pushing: boolean, paceIn: number, dt: number) {
+  a.cadence = tech === 'v1' ? lerp(0.95, 1.35, paceIn) : tech === 'double' ? lerp(0.62, 0.95, paceIn) : lerp(0.66, 1.05, paceIn)
+  const before = a.phase
+  a.phase += a.cadence * dt * (pushing ? 1 : 0.35)
+  if (a.phase >= 1) { a.phase -= 1; a.side = -a.side; if (!a.tapped) { a.combo = 0; if (!a.brain) a.rhythm += (0 - a.rhythm) * 0.6 } a.tapped = false }
+  if (a.input.push && !a.pushHeld && pushing && !a.brain) {
+    const err = Math.min(before, 1 - before) / a.cadence            // seconds from the beat
+    a.tapAt = r.t; a.tapped = true
+    if (err < 0.075) { a.lastTap = 'perfect'; a.combo++; a.rhythm = Math.min(1, Math.max(a.rhythm, 0.45) + 0.12) }
+    else if (err < 0.15) { a.lastTap = 'good'; a.rhythm = clamp(a.rhythm + 0.08, 0, 0.6) }
+    else { a.lastTap = 'off'; a.combo = 0; a.rhythm = Math.max(-0.6, a.rhythm - 0.35) }
+  }
+  a.pushHeld = a.input.push
 }
 
 function move(r: Race, a: Racer, oi: number, dt: number) {
@@ -160,28 +194,19 @@ function move(r: Race, a: Racer, oi: number, dt: number) {
   else if (inp.brake) tech = 'brake'
   else if (a.techT < 2.6 && a.dist < 26) tech = 'start'
   else if (inp.tuck && (down || a.v > 8)) tech = 'tuck'
-  else if (!canPush) tech = 'glide'
+  else if (!canPush || (a.stroke && a.started && a.stroke.since > a.stroke.length * 1.9 && a.v > 1.5)) tech = 'glide'
   else if (grade > 0.052 || a.v < 3.6) tech = 'v1'
   else if (grade < -0.012 || a.v > 9.4) tech = 'double'
   else tech = 'v2'
   if (tech !== a.tech) { a.tech = tech; if (tech !== 'finish') a.techT = Math.max(a.techT, 3) }
 
-  // --- rhythm: tapping on the push-off beat ------------------------------------------------------
+  // --- rhythm ----------------------------------------------------------------------------------
+  const natural = naturalLength(grade)
+  if (a.stroke) playerStroke(r, a, canPush, natural, dt)
   const pushing = tech === 'v1' || tech === 'v2' || tech === 'double' || tech === 'start'
-  const paceIn = clamp01(inp.pace)
-  a.cadence = tech === 'v1' ? lerp(0.95, 1.35, paceIn) : tech === 'double' ? lerp(0.62, 0.95, paceIn) : lerp(0.66, 1.05, paceIn)
-  const before = a.phase
-  a.phase += a.cadence * dt * (pushing ? 1 : 0.35)
-  if (a.phase >= 1) { a.phase -= 1; a.side = -a.side; if (!a.tapped) { a.combo = 0; if (!a.brain) a.rhythm += (0 - a.rhythm) * 0.6 } a.tapped = false }
-  if (inp.push && !a.pushHeld && pushing && !a.brain) {
-    const err = Math.min(before, 1 - before) / a.cadence            // seconds from the beat
-    a.tapAt = r.t; a.tapped = true
-    if (err < 0.075) { a.lastTap = 'perfect'; a.combo++; a.rhythm = Math.min(1, Math.max(a.rhythm, 0.45) + 0.12) }
-    else if (err < 0.15) { a.lastTap = 'good'; a.rhythm = clamp(a.rhythm + 0.08, 0, 0.6) }
-    else { a.lastTap = 'off'; a.combo = 0; a.rhythm = Math.max(-0.6, a.rhythm - 0.35) }
-  }
-  a.pushHeld = inp.push
-  const rhythmGain = 1 + a.rhythm * (a.rhythm > 0 ? 0.055 : 0.07)
+  const paceIn = a.stroke ? paceOf(a.stroke, natural) : clamp01(inp.pace)
+  if (!a.stroke) followBeat(r, a, tech, pushing, paceIn, dt)
+  const rhythmGain = (1 + a.rhythm * (a.rhythm > 0 ? 0.055 : 0.07))
 
   // --- metabolism -----------------------------------------------------------------------------
   const cp = b.cp * (1 - 0.16 * b.fatigue)
@@ -190,6 +215,7 @@ function move(r: Race, a: Racer, oi: number, dt: number) {
   const left = b.reserve / b.reserveMax
   if (a.exhausted && left > 0.14) a.exhausted = false
   if (left <= 0.002) a.exhausted = true
+  if (a.stroke && pushing) want *= drive(a.stroke, natural)
   if (a.exhausted) want = Math.min(want, cp * 0.84)
   else want = Math.min(want, cp * lerp(1.02, b.pMax, smoothstep(0, 0.22, left)))
   if (a.finished) want = 0
@@ -207,7 +233,7 @@ function move(r: Race, a: Racer, oi: number, dt: number) {
   const offTrack = Math.abs(a.d) > half - 0.2
   a.off = offTrack
   const glide = mu * a.spec.wax * (offTrack ? 3.4 : 1)
-  const thrust = Math.min(175, a.power * b.eff * rhythmGain / Math.max(1.1, a.v))
+  const thrust = Math.min(175, a.power * b.eff * rhythmGain / Math.max(1.1, a.v)) * (a.stroke ? pulse(a.phase) : 1)
   let f = thrust - b.mass * G * Math.sin(theta) - glide * b.mass * G * Math.cos(theta) - 0.5 * rho * cda * rel * Math.abs(rel)
   if (inp.brake) f -= b.mass * 3.4 * smoothstep(0.5, 4, a.v)
   if (a.finished) f -= b.mass * 1.5

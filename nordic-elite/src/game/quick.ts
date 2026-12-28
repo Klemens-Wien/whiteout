@@ -8,6 +8,7 @@ import { eventCompetition, isJunior, type CupId, type SeasonEvent } from '../sim
 import type { Conditions } from '../sim/wind.ts'
 import { game, roster } from '../state/store.ts'
 import { startSession } from './flow.ts'
+import { playerControl } from '../input/levels.ts'
 
 /** Athlete the player starts with outside the career. */
 export function myAthlete(gender?: Gender): Athlete {
@@ -20,7 +21,7 @@ export function startQuick(o: QuickOptions) {
   const st = game().save.settings, g = game().save.quick.gender, v = venueById(o.venue), d = FORMATS[o.format], seed = o.seed ?? hashSeed(Date.now(), o.venue, o.format), a = myAthlete(g), year = game().save.year
   const e: SeasonEvent = { id: 'quick', week: 1, cup: o.cup, venue: o.venue, hill: o.hill, format: o.format, seed, name: `${d.name} ${v.place}` }
   let player: Athlete | undefined = a; if (o.cup === 'junior' && !isJunior(a, year)) player = roster().filter((q) => q.gender === a.gender && isJunior(q, year)).sort((x, y) => Number(y.nation === a.nation) - Number(x.nation === a.nation) || overall(y.skills) - overall(x.skills))[0]
-  const c = eventCompetition(e, { year, roster: roster(), gender: g, player, length: st.length, assist: { balance: st.balance, corner: st.corner }, size: st.field, level: st.level })
+  const c = eventCompetition(e, { year, roster: roster(), gender: g, player, length: st.length, assist: playerControl(st), size: st.field, level: st.level })
   if (o.weather === 'auto') return startSession(c, { kind: 'quick' })
   const k = rollConditions(v, seed), w = o.weather
   return startSession(new Competition({ ...c.spec, cond: { ...k, weather: w, hour: w === 'night' ? 19 : 12, snow: w === 'snow' ? 'fresh' : k.snow === 'fresh' ? 'packed' : k.snow } }), { kind: 'quick' })

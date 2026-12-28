@@ -20,7 +20,7 @@ export class JumpActor {
     if (b.phase === 'gate' || b.phase === 'inrun') {
       const same = a.phase === b.phase, d = same ? lerp(a.dist, b.dist, f) : b.dist, r = H.inrun(d); y = r.y; z = r.x; pitch = r.angle
       if (b.phase === 'gate') { pose = P.GATE; rate = 7 } else {
-        pose = P.mix(P.GATE, P.INRUN, smooth(b.clock / 0.9)); if (b.ext > 0) { pose = P.mix(P.INRUN, P.PUSH, smooth(b.ext)); rate = 45 }
+        pose = P.mix(P.GATE, P.INRUN, smooth(b.clock / 0.9)); if (b.rise > 0.01) pose = P.mix(pose, P.PUSH, b.rise * 0.3); if (b.ext > 0) { pose = P.mix(P.INRUN, P.PUSH, smooth(b.ext)); rate = 45 }
         pose = P.mix(pose, pose, 0); pose.pp += b.p * 0.12; pose.pz += b.p * 0.05; pose.px -= b.r * 0.05; pose.pr += b.r * 0.12
       }
     } else if (b.phase === 'flight') {

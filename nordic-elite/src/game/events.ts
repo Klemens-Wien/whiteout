@@ -1,5 +1,5 @@
 /** Small typed event bus between scenes, audio and interface. */
-export type GameEvent = 'green' | 'start' | 'push' | 'edge' | 'land' | 'crash' | 'score' | 'gun' | 'beat' | 'pole' | 'stroke' | 'finish' | 'split' | 'overtake' | 'fall' | 'perfect' | 'click' | 'lap' | 'ceremony'
+export type GameEvent = 'green' | 'start' | 'push' | 'edge' | 'land' | 'crash' | 'score' | 'gun' | 'beat' | 'pole' | 'stroke' | 'finish' | 'split' | 'overtake' | 'fall' | 'perfect' | 'hasty' | 'click' | 'lap' | 'ceremony'
 type Fn = (e: GameEvent, v?: number) => void
 const subs = new Set<Fn>()
 export const emit = (e: GameEvent, v?: number) => { for (const f of subs) f(e, v) }

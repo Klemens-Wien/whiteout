@@ -6,8 +6,9 @@ import { newJump, startJump, stepJump, type JumpEnv, type JumperParams } from '.
 import { scoreJump, type JumpScore } from './judge.ts'
 import { flatSkills, juryGate } from './jury.ts'
 import { makeRace, stepRace, RACE_DT, type Race } from './race.ts'
-import { jumpTape, raceTape } from './replay.ts'
+import { jumpTape, raceTape, splitTape } from './replay.ts'
 import { hashSeed } from './rng.ts'
+import type { PushScheme } from './stroke.ts'
 import { airDensity, makeWind, snowFriction, type Conditions } from './wind.ts'
 
 /**
@@ -18,7 +19,7 @@ import { airDensity, makeWind, snowFriction, type Conditions } from './wind.ts'
  * Results are never trusted as numbers. `verify` re-runs the recorded inputs and returns what really happened.
  */
 export interface BoardInfo { id: string; kind: 'jump' | 'race'; venue: string; index: number; week: string | null; cup: string | null; name: string; unit: 'pts' | 's'; better: 'high' | 'low' }
-export const TRIAL_ASSIST = { balance: 0.35, corner: 0.5 }
+export const TRIAL_ASSIST = { balance: 0.35, corner: 0.5, rhythm: 0.4 }
 export const TRIAL_ATHLETE: Athlete = { id: 'trial', first: 'Test', last: 'Athlet', nation: 'AUT', gender: 'm', birthYear: 2002, massKg: 64, skills: flatSkills(78), potential: 78, style: 'pack', look: { face: 1, skin: 0, hair: 0, hairColor: 1, build: 0.3, height: 1 } }
 /** ISO week of a date, for example "2026-52". */
 export function weekId(d: Date): string {
@@ -41,9 +42,9 @@ export function jumpTrial(b: BoardInfo): { env: JumpEnv; params: JumperParams } 
   const hill = buildHill(venueById(b.venue).hills[b.index]!), c = trialConditions(b), seed = hashSeed(b.id)
   return { env: { hill, wind: makeWind(c.wind, seed), gate: juryGate(hill, c, 80), rho: airDensity(c), mu: snowFriction(c), seed }, params: { skills: TRIAL_ATHLETE.skills, massKg: TRIAL_ATHLETE.massKg, form: 1, assist: TRIAL_ASSIST.balance } }
 }
-export function raceTrial(b: BoardInfo, course: Course = buildCourse(venueById(b.venue).courses[b.index]!)): Race {
+export function raceTrial(b: BoardInfo, scheme: PushScheme = 'beat', course: Course = buildCourse(venueById(b.venue).courses[b.index]!)): Race {
   const c = trialConditions(b), distance = course.length
-  return makeRace({ course, entries: [{ id: 'me', legs: [{ athlete: TRIAL_ATHLETE, dist: distance }], startAt: 0, grid: 0, form: 1, wax: 0.96, isPlayer: true }], distance, mu: snowFriction(c), rho: airDensity(c), wind: c.wind.mean * 0.7, seed: hashSeed(b.id), gridCols: 1, reserveScale: Math.max(0.4, (distance / 10000) ** 0.45), assist: { corner: TRIAL_ASSIST.corner } })
+  return makeRace({ course, entries: [{ id: 'me', legs: [{ athlete: TRIAL_ATHLETE, dist: distance }], startAt: 0, grid: 0, form: 1, wax: 0.96, isPlayer: true, scheme }], distance, mu: snowFriction(c), rho: airDensity(c), wind: c.wind.mean * 0.7, seed: hashSeed(b.id), gridCols: 1, reserveScale: Math.max(0.4, (distance / 10000) ** 0.45), assist: { corner: TRIAL_ASSIST.corner, rhythm: TRIAL_ASSIST.rhythm } })
 }
 export interface TrialResult { value: number; distance?: number; score?: JumpScore }
 /** Steps granted after the recorded inputs end: another engine may round differently and cross the line a moment later. */
@@ -55,7 +56,7 @@ export function verify(b: BoardInfo, tape: string, course?: Course): TrialResult
     for (let i = 0, last = read(); i < t.steps + GRACE && s.phase !== 'done'; i++) { stepJump(s, last, env, params); if (i + 1 < t.steps) last = read() }
     if (s.phase !== 'done') throw new Error('jump not finished'); const score = scoreJump(s, env.hill.spec, env.seed, env.gate); return { value: score.total, distance: score.distance, score }
   }
-  const r = raceTrial(b, course), t = raceTape().load(tape), read = t.reader(), me = r.racers[0]!; if (t.steps > 60 * 1800) throw new Error('tape too long')
+  const { scheme, data } = splitTape(tape), r = raceTrial(b, scheme, course), t = raceTape().load(data), read = t.reader(), me = r.racers[0]!; if (t.steps > 60 * 1800) throw new Error('tape too long')
   for (let i = 0, last = read(); i < t.steps + GRACE && !me.finished; i++) { stepRace(r, { me: last }, RACE_DT); if (i + 1 < t.steps) last = read() }
   if (!me.finished) throw new Error('race not finished'); return { value: Math.round(me.time * 100) / 100 }
 }

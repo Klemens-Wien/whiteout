@@ -11,6 +11,7 @@ import { fmtValue, parseBoard, weekId, weeklyBoards } from '../sim/trial.ts'
 import type { Conditions } from '../sim/wind.ts'
 import { BOARDS, game, useGame } from '../state/store.ts'
 import { Btn, Flag, Page, Rows, Seg, WEATHER } from './kit.tsx'
+import { playerControl } from '../input/levels.ts'
 
 const F = Object.values(FORMATS)
 export const LENGTHS: [LengthId, string][] = [['short', 'Kurz'], ['half', 'Halb'], ['full', 'Original']]
@@ -66,7 +67,7 @@ function Own() {
 }
 export const WEEK = weekId(new Date())
 export function Training() {
-  const tab = useGame((s) => s.tab) || 'jump', go = useGame((s) => s.go), scores = useGame((s) => s.save.scores), quick = useGame((s) => s.save.quick), [v, setV] = useState('adlerjoch'), [h, setH] = useState(0), [w, setW] = useState<'calm' | 'real' | 'storm'>('calm'), [g, setG] = useState(0), best = useMemo(() => new Map(BOARDS.map((b) => [b.id, scores.filter((s) => s.board === b.id).sort((x, y) => (b.better === 'high' ? y.value - x.value : x.value - y.value))[0]])), [scores]), ven = venueById(v), weekly = weeklyBoards(WEEK).map(parseBoard)
+  const tab = useGame((s) => s.tab) || 'jump', go = useGame((s) => s.go), scores = useGame((s) => s.save.scores), quick = useGame((s) => s.save.quick), [v, setV] = useState('ramsau'), [h, setH] = useState(0), [w, setW] = useState<'calm' | 'real' | 'storm'>('calm'), [g, setG] = useState(0), best = useMemo(() => new Map(BOARDS.map((b) => [b.id, scores.filter((s) => s.board === b.id).sort((x, y) => (b.better === 'high' ? y.value - x.value : x.value - y.value))[0]])), [scores]), ven = venueById(v), weekly = weeklyBoards(WEEK).map(parseBoard)
   const line = (b: (typeof BOARDS)[number], sub: string) => <button type="button" key={b.id} onClick={() => void startTrial(b)}><span><b>{b.name}</b><span className="mute small">{sub}</span></span><span className="num">{best.get(b.id) ? fmtValue(b, best.get(b.id)!.value) : <span className="mute">offen</span>}</span></button>
   return <Page title="Training" tabs={{ v: tab, items: [['jump', 'Sprungtraining'], ['trial', 'Bestenjagd Sprung'], ['race', 'Zeitfahren'], ['week', 'Wochenaufgabe']], set: (t) => go('training', t) }} foot={tab === 'jump' ? <><span className="mute small grow">Beliebig viele Sprünge, jeder mit neuem Wind.</span><Btn pri id="start" on={() => startPractice(myAthlete(quick.gender), v, h, w, g)}>Auf die Schanze</Btn></> : undefined}>
     {tab === 'jump' ? <div className="cols"><section className="stack"><Seg label="Ort" v={v} set={(q) => { setV(q); setH(0) }} items={VENUES.map((q) => [q.id, q.place] as const)} /><Seg label="Schanze" v={h} set={setH} items={ven.hills.map((q, i) => [i, `${q.name}, K${q.k}`] as const)} /></section><section className="stack"><AthletePick g={quick.gender} /><Seg label="Wind" v={w} set={setW} items={[['calm', 'Ruhig'], ['real', 'Wie im Bewerb'], ['storm', 'Böig']]} /><Seg label="Anlauf" v={g} set={setG} items={[[-3, 'Kürzer'], [0, 'Jury-Gate'], [2, 'Länger']]} /></section></div>
@@ -76,6 +77,6 @@ export function Training() {
 }
 export function startPractice(a: Athlete, venue: string, hill: number, wind: 'calm' | 'real' | 'storm', gate: number) {
   const v = venueById(venue), seed = hashSeed(Date.now(), 'practice'), k = rollConditions(v, seed), cond: Conditions = { ...k, weather: k.weather === 'fog' ? 'cloud' : k.weather, wind: wind === 'calm' ? { mean: 0.1, gust: 0.25, cross: 0.1 } : wind === 'storm' ? { mean: k.wind.mean, gust: 2, cross: 1.5 } : k.wind }, s = game().save.settings
-  const c = new Competition({ id: 'practice', name: 'Training', venue: v, hillIndex: hill, format: 'gundersen', gender: a.gender, length: 'short', seed, cond, entries: individualEntries([a], a.id), pressure: 0, assist: { balance: s.balance, corner: s.corner } }); c.gate = Math.max(0, Math.min(c.hill.spec.gates - 1, c.gate + gate)); void practice(c)
+  const c = new Competition({ id: 'practice', name: 'Training', venue: v, hillIndex: hill, format: 'gundersen', gender: a.gender, length: 'short', seed, cond, entries: individualEntries([a], a.id), pressure: 0, assist: playerControl(s) }); c.gate = Math.max(0, Math.min(c.hill.spec.gates - 1, c.gate + gate)); void practice(c)
 }
 export { Rows, fieldFor }

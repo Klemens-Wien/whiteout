@@ -9,11 +9,12 @@ import { game, roster, useGame } from '../state/store.ts'
 import { Btn, Page, Rows, Scroll } from './kit.tsx'
 import { NewSeries } from './Setup.tsx'
 import { SpecialStandings } from './SpecialStandings.tsx'
+import { playerControl } from '../input/levels.ts'
 
 export const nameIndex = (list: Athlete[]) => new Map(list.map((a) => [a.id, a]))
 export function seriesComp(s: Series) {
   const st = game().save.settings, all = roster(!!s.realField), player = s.athleteId === 'me' ? game().save.career?.athlete : [...all, ...legends()].find((a) => a.id === s.athleteId)
-  return eventCompetition(s.events[s.index]!, { year: s.year, roster: all, gender: s.gender, player, length: s.length, ranking: s.points, trophies: s.trophies, assist: { balance: st.balance, corner: st.corner }, level: st.level })
+  return eventCompetition(s.events[s.index]!, { year: s.year, roster: all, gender: s.gender, player, length: s.length, ranking: s.points, trophies: s.trophies, assist: playerControl(st), level: st.level })
 }
 export function SeriesHub() {
   const raw = useGame((s) => s.tab), go = useGame((s) => s.go), [slotRaw, tabRaw] = raw.split(':'), slot = slotRaw === 'cup' ? 'cup' : 'series', s = useGame((q) => q.save[slot]), patch = useGame((q) => q.patch), tab = tabRaw || 'cal'
