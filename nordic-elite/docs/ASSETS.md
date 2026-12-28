@@ -5,12 +5,28 @@ Keine gekauften oder fremden Modelle, Texturen und Klänge außer den genannten.
 | Teil | Herkunft | Lizenz |
 |---|---|---|
 | Körperform der Athleten | Grundnetz von [MakeHuman](http://www.makehumancommunity.org/), umgeformt und neu aufgebaut mit `tools/assets/build_athletes.py` | CC0 |
-| Anzüge, Helme, Brillen, Ski, Gesichter, Nummern | mit `tools/assets/build_suit_textures.py` und im Spiel erzeugt | eigenes Werk |
+| Nationale Anzüge | eigene Entwürfe, `tools/assets/build_national_suits.py` | eigenes Werk |
+| Helme, Brillen, Ski, Gesichter, Nummern | mit `tools/assets/build_suit_textures.py` und im Spiel erzeugt | eigenes Werk |
 | Schnee, Fels, Berge, Bäume | berechnet mit `tools/assets/build_nature.py` | eigenes Werk |
-| Schanzen, Stadien, Publikum, Strecken | im Spiel aus Daten erzeugt | eigenes Werk |
+| Schanzen, Stadien, Publikum, Loipen | im Spiel aus Daten erzeugt | eigenes Werk |
+| Höhenraster der neun Orte | Terrain Tiles auf AWS (Mapzen, Tilezen) | nach Ländern verschieden, Nennung vorgeschrieben |
+| Waldflächen | ESA WorldCover 2021 v200 | CC BY 4.0 |
+| Gebäude, Lage der Schanzen, Verlauf der Loipen | Overture Maps 2026-12-16.0, abgeleitet aus OpenStreetMap | ODbL 1.0 |
 | Klänge und Musik | berechnet mit `tools/audio.py`, keine Aufnahmen | eigenes Werk |
+| Stadionsprecher | Sprachausgabe des Geräts (Web Speech API), keine mitgelieferte Stimme | gehört zum Betriebssystem oder Browser |
 | Schrift Archivo | über Fontsource | SIL Open Font License 1.1 |
 | three.js, React, React Three Fiber, Zustand, Howler | npm | MIT |
 | postprocessing | npm | Zlib |
 
-Athleten, Orte, Vereine und Marken sind erfunden. Ähnlichkeiten mit echten Namen sind nicht beabsichtigt.
+Der vorgeschriebene Wortlaut der Kartenquellen steht in `src/data/credits.ts` und erscheint im Spiel unter Orte und in der Hilfe. Einzelheiten: [VENUES.md](VENUES.md).
+
+Manche Browser schicken den Text der Durchsagen an einen Dienst des Herstellers, wenn keine deutsche Stimme auf dem Gerät liegt. Übertragen würden Namen und Weiten aus dem Spiel. Abschalten lässt sich der Sprecher unter Einstellungen, Ton.
+
+## Echte Namen, erfundene Bilder
+
+- **Echt:** Namen, Nationen, Lebensdaten, Vereine und Erfolge der 48 gekennzeichneten Athleten, jeweils mit Quelle. Namen und Maße der neun Weltcuporte.
+- **Erfunden:** Aussehen aller Athleten, Spielstärken, alle Ergebnisse im Spiel, alle Werbepartner und ihre Logos, die Entwürfe der Anzüge, sechs weitere Orte.
+- Es wurden keine Fotos von Personen verwendet, auch die drei Referenzbilder nicht.
+- Offizielle Logos, Anzüge und Startnummern der FIS, der Verbände und der Sponsoren sind nicht nachgebildet. Übernommen ist nur die Bedeutung der Leibchen, zum Beispiel Gelb für die Führung.
+
+**Vor einer kommerziellen Veröffentlichung zu klären:** Für die Verwendung echter Athletennamen in einem Spiel liegt keine Zustimmung der Personen oder Verbände vor. Dasselbe gilt für Schanzennamen, die Marken enthalten oder sein können. Diese Rechte hat bisher niemand geprüft.

@@ -2,7 +2,7 @@
  * Records screenshots and video of the running game in a visible browser window on a real graphics card.
  *   npm run dev            (first terminal)
  *   npm run film           (second terminal)  results: wip/film/
- * Options: BASE=http://localhost:5173/ QUALITY=ultra CHANNEL=chrome
+ * Options: BASE=http://localhost:5190/ QUALITY=ultra CHANNEL=chrome
  */
 import { mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { install } from './bot.mjs'
 
 const { chromium } = createRequire(import.meta.url)('@playwright/test')
-const BASE = process.env.BASE ?? 'http://localhost:5173/', QUALITY = process.env.QUALITY ?? 'high', CHANNEL = process.env.CHANNEL ?? 'chrome'
+const BASE = process.env.BASE ?? 'http://localhost:5190/', QUALITY = process.env.QUALITY ?? 'high', CHANNEL = process.env.CHANNEL ?? 'chrome'
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'wip', 'film'), SIZE = { width: 1280, height: 720 }
 const LOAD_TIMEOUT = 90_000
 

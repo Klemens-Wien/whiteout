@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { DEFAULT_KEYS, DEFAULT_PAD, PAD_BUTTON_NAME, completeBindings, keyName, type Action } from '../input/actions.ts'
 import { game, useGame } from '../state/store.ts'
 import { Btn, Page } from './kit.tsx'
+import { MapCredits } from './MapCredits.tsx'
 
 const TOUCH: Partial<Record<Action, string>> = { left: 'Lenkdaumen', push: 'Andere Bildschirmhälfte', second: 'Taste Parallel', brake: 'Taste Bremse oder nach unten wischen', lookLeft: 'Oben auf der Abstoßseite ziehen', camera: 'Kamerasymbol' }
 
@@ -28,5 +29,8 @@ export function Help() {
     </div>
     <h2 style={{ margin: '20px 0 8px' }}>Belegung</h2>
     <ControlTable rows={[['left', 'Lenken, Gleichgewicht'], ['push', 'Abstoß, Hocke, Absprung, Telemark'], ['second', 'Parallele Landung'], ['brake', 'Bremsen'], ['lookLeft', 'Umsehen'], ['camera', 'Kamera wechseln']]} />
+    <h2 style={{ margin: '20px 0 8px' }}>Quellen und Rechte</h2>
+    <p className="mute small">Namen und Ergebnisse echter Athleten stammen aus den Quellen in der Athletenansicht. Aussehen, Spielstärken und Karriereverläufe sind erfunden. Das Spiel gehört zu keinem Verband und keinem Veranstalter.</p>
+    <MapCredits />
   </Page>
 }

@@ -44,7 +44,7 @@ function Pause() {
   const set = useGame((s) => s.set), ses = useGame((s) => s.session), s = useGame((q) => q.save.settings), setting = useGame((q) => q.setting), [sure, setSure] = useState(false), resume = () => { set({ paused: false }); if (director.play) director.play.paused = false }
   return <div className="modal" role="dialog" aria-label="Pause"><div><h1>Pause</h1><Btn pri id="resume" on={resume}>Weiter</Btn><Btn on={() => setting({ tips: !s.tips })}>Hinweise {s.tips ? 'ausblenden' : 'einblenden'}</Btn><Btn on={() => setting({ master: s.master > 0 ? 0 : 0.9 })}>Ton {s.master > 0 ? 'aus' : 'ein'}</Btn><Btn bad on={() => { if (!sure && ses?.ctx.kind !== 'practice' && ses?.ctx.kind !== 'trial' && ses?.ctx.kind !== 'lesson') { setSure(true); return } leave() }}>{sure ? 'Ohne Ergebnis beenden' : 'Beenden'}</Btn>{sure && <p className="mute small">Der Wettbewerb wird abgebrochen und nicht gewertet.</p>}</div></div>
 }
-const UI = () => {
+export const Screens = () => {
   const screen = useGame((s) => s.screen), ses = useGame((s) => s.session); useGame((s) => s.v)
   switch (screen) {
     case 'quick': return <Quick />; case 'comps': return <Comps />; case 'series': return <SeriesHub />; case 'training': return <Training />; case 'athletes': return <Athletes />; case 'ranks': return <Ranks />; case 'stats': return <StatsScreen />; case 'settings': return <SettingsScreen />
@@ -60,7 +60,7 @@ export function App() {
   useEffect(() => { if (screen === 'play') suggestLandscape() }, [screen])
   return <>
     <Canvas className="gl" style={{ position: 'fixed', inset: 0 }} dpr={1} gl={{ antialias: true, powerPreference: 'high-performance', alpha: false, stencil: false }} onCreated={({ gl }) => { gl.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); game().set({ error: 'Die Grafik wurde vom Gerät angehalten. Lade die Seite neu, dein Spielstand ist gesichert.' }) }) }} fallback={<p style={{ padding: 20 }}>Dieser Browser kann kein WebGL 2. NORDIC ELITE braucht es für die 3D-Darstellung.</p>}><Loop /></Canvas>
-    {(!load || load.beside) && <UI />}
+    {(!load || load.beside) && <Screens />}
     {load?.beside && <div className="loadbeside" role="status"><span>{load.text} wird geladen</span><i style={{ '--w': `${Math.round(load.f * 100)}%` } as never} /></div>}
     {load && !load.beside && <div className="load" role="status"><h1>{load.text}</h1><i style={{ '--w': `${Math.round(load.f * 100)}%` } as never} /></div>}
     {paused && !load && <Pause />}{toast && <div className="toast" role="status">{toast}</div>}

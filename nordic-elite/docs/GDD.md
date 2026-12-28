@@ -16,8 +16,8 @@ Ablauf: Balken, Ampel, Anlauf, Absprung, Flug, Landung, Ausfahrt, Wertung, Wiede
 
 | Phase | Was der Spieler tut | Was es bewirkt |
 |---|---|---|
-| Anlauf | losfahren, Hocke ruhig halten | Anlaufgeschwindigkeit |
-| Absprung | im richtigen Moment drücken | Absprungimpuls; zu früh oder zu spät kostet Weite |
+| Anlauf | bei Grün drücken und gedrückt halten, Hocke ruhig ausbalancieren | Anlaufgeschwindigkeit |
+| Absprung | an der Tischkante loslassen (umstellbar auf Tippen) | Absprungimpuls; zu früh oder zu spät kostet Weite |
 | Flug | Vorlage und seitliche Balance | Auftrieb gegen Widerstand; zu viel Vorlage führt zum Sturz |
 | Landung | Telemark oder parallel, rechtzeitig | Haltungsnoten; knapp gesetzter Telemark ist riskant |
 
@@ -27,8 +27,8 @@ Wind wirkt an mehreren Stellen des Hangs auf den Flug. Die Jury wählt das Gate 
 
 Grundlage ist ein Leistungsmodell: Dauerleistung, begrenzte Reserve, Ermüdung. Steigung, Schnee, Wachs, Luft, Windschatten und Kurven bestimmen, was aus der Leistung wird.
 
-- Vier Tempostufen von „Locker“ bis „Sprint“. Über der Dauerleistung leert sich die Reserve, darunter füllt sie sich.
-- Schub im Takt der Technik macht jeden Schritt wirksamer.
+- Jeder Druck ist ein Abstoß. Der Abstand zwischen den Abstößen bestimmt das Tempo, von „Locker“ bis „Sprint“. Über der Dauerleistung leert sich die Reserve, darunter füllt sie sich.
+- Gleichmäßige Abstöße in der zur Steigung passenden Länge machen jeden Schritt wirksamer. Schnelles Hämmern kostet Kraft und bringt kein Tempo. Vergleich der drei erprobten Steuerungen: [CONTROLS.md](CONTROLS.md).
 - Zu schnell in die Kurve heißt rutschen, im schlimmsten Fall stürzen. Hocke und Bremse sind Entscheidungen.
 - Gegner haben eigene Stärken und Taktiken: einteilen, Windschatten suchen, am Berg angreifen, spät sprinten. Sie weichen aus, überholen und reagieren auf Angriffe.
 
@@ -48,7 +48,13 @@ Athlet erstellen (Name, Nation, Gesicht, Haar, Statur, Verein, Nummer), dann Woc
 
 ## Schauplätze
 
-Sechs erfundene Orte in Österreich, Norwegen, Deutschland, Finnland, Slowenien und Japan mit je zwei Schanzen (K70 bis K140) und zwei Strecken. Athleten, Vereine und Werbepartner sind erfunden.
+Neun echte Weltcuporte auf gemessenem Gelände: Ruka, Trondheim, Lillehammer, Ramsau, Seefeld, Val di Fiemme, Oberstdorf, Schonach und Lake Placid, zusammen 14 Schanzen. Jeder Ort hat eine Rennrunde auf kartierten Loipen und eine Stadionrunde. Was belegt und was ergänzt ist, steht in [VENUES.md](VENUES.md).
+
+Dazu sechs erfundene Orte für Continental Cup, Juniorencup und nationale Bewerbe.
+
+## Athleten
+
+48 echte Athleten, 32 aktive und 16 ehemalige, mit Quellen. Die aktiven bilden den Kern des Weltcupfelds, die übrigen Startplätze füllen erfundene Athleten. Aussehen und Spielstärke sind auch bei echten Namen erfunden. Einzelheiten, Anzüge und Leibchen: [ATHLETES.md](ATHLETES.md).
 
 ## Online
 

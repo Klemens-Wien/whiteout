@@ -1,3 +1,4 @@
+import { MapCredits } from './MapCredits.tsx'
 import { useEffect } from 'react'
 import { nationByCode } from '../data/nations.ts'
 import { VENUES, venueById, type Venue } from '../data/venues.ts'
@@ -92,5 +93,6 @@ function FactPanel({ venue }: { venue: Venue }) {
     <h2>Belegt</h2>{list(known)}
     <h2>Näherung</h2>{list(adapted)}<p className="mute small">{real.note}</p>
     <h2>Quellen</h2><ul className="plain small">{real.sources.map(([name, url]) => <li key={url}><a href={url} target="_blank" rel="noreferrer">{name}</a></li>)}</ul>
+    <h2>Kartendaten</h2><MapCredits />
   </div>
 }

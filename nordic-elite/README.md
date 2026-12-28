@@ -1,6 +1,8 @@
 # NORDIC ELITE
 
-Nordische Kombination als 3D-Browserspiel: Skispringen und Langlauf mit aktiver Steuerung, neun Wettkampfformaten, Weltcupsaison, Karriere und Online-Wertung. Spielbar mit Touch (Hoch- und Querformat) und Tastatur.
+Nordische Kombination als 3D-Browserspiel: Skispringen und Langlauf mit aktiver Steuerung an neun echten Weltcuporten, neun Wettkampfformate, Weltcupsaison, Karriere und Online-Wertung. Spielbar mit Touch (Hoch- und Querformat), Tastatur und Gamepad.
+
+Das Spiel nennt echte Athleten und Orte mit Quellen. Aussehen, Spielstärken und Ergebnisse sind erfunden, eine Zustimmung der Athleten oder Verbände liegt nicht vor ([Assets und Lizenzen](docs/ASSETS.md)).
 
 ## Starten
 
@@ -17,26 +19,29 @@ Ohne Server funktioniert alles außer Weltrangliste, fremden Geistern, Freundest
 
 ## Steuerung
 
-| | Touch | Tastatur |
-|---|---|---|
-| Losfahren, Absprung, Telemark | große Taste im richtigen Moment | Leertaste |
-| Parallele Landung | Taste „Parallel“ | P oder Umschalt |
-| Balance im Flug, Lenken in der Loipe | Daumenstick auf der anderen Seite | Pfeiltasten oder WASD |
-| Schub im Takt, Abfahrtshocke | große Taste | Leertaste |
-| Tempo | Tempoleiste oder Wischen nach oben und unten | 1 bis 4 |
-| Bremsen | Taste „Bremse“ | B |
-| Pause | Symbol oben rechts | Esc |
+| | Touch | Tastatur | Gamepad |
+|---|---|---|---|
+| Lenken, Gleichgewicht | linke Bildschirmhälfte | Pfeiltasten oder WASD | linker Stick |
+| Abstoßen (jeder Druck ein Schritt), Abfahrtshocke | rechte Bildschirmhälfte | Leertaste | A oder rechter Trigger |
+| Anlauf halten, an der Kante loslassen, Telemark | rechte Bildschirmhälfte | Leertaste | A oder rechter Trigger |
+| Parallele Landung | Taste „Parallel“ | linke Umschalttaste oder P | B |
+| Bremsen | Taste oder nach unten wischen | Pfeil runter oder S | B oder linker Trigger |
+| Kamera | Kamerasymbol | C | Y |
+| Pause | Symbol oben rechts | Esc | Menü |
 
-Unter Einstellungen, Steuerung lassen sich Tasten verschieben und vergrößern, die Seiten tauschen und Hilfen abschalten.
+Unter Einstellungen, Steuerung: Stufe (Einfach, Standard, Profi), Tasten- und Gamepad-Belegung, Seitentausch, Größe und Lage der Touch-Flächen. Acht Lektionen gibt es unter Spielen, „Steuerung üben“. Hintergründe: [Steuerung](docs/CONTROLS.md).
 
 ## Prüfen
 
 ```bash
 npm run typecheck
-npm test                                  # 64 Tests: Simulation, Formate, Karriere, Speicher, Server
+npm test                                  # 122 Tests: Simulation, Steuerung, Orte, Athleten, Formate, Karriere, Seiten, Server
 npm run build && npm run e2e              # Browsertests gegen Build und echten Server
 npm run e2e -- --project=phone-portrait   # nur eine Bildschirmgröße
+npm run film                              # Bilder und Video aus dem laufenden Spiel (npm run dev muss laufen)
 ```
+
+Browsertests und `film` öffnen ein sichtbares Fenster und brauchen eine Grafikkarte. Was davon noch aussteht, steht in der [Qualitätssicherung](docs/QA.md).
 
 ## Online-Dienst betreiben
 
@@ -55,7 +60,11 @@ Für den öffentlichen Betrieb gehört ein Proxy mit HTTPS davor. Er darf die An
 - [Game Design](docs/GDD.md)
 - [Architektur](docs/ARCHITECTURE.md)
 - [Regeln und Quellen](docs/RULES.md)
+- [Weltcuporte und Kartendaten](docs/VENUES.md)
+- [Athleten, Anzüge, Startnummern](docs/ATHLETES.md)
+- [Steuerung](docs/CONTROLS.md)
 - [Oberfläche](docs/UI.md)
+- [Prüfung des Bestands und Ausbauplan](docs/AUDIT.md)
 - [Assets und Lizenzen](docs/ASSETS.md)
 - [Qualitätssicherung](docs/QA.md)
 - [Stand und nächste Schritte](docs/ROADMAP.md)
