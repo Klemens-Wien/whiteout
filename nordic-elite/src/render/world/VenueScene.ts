@@ -10,6 +10,7 @@ import { buildGlow, structureMaterial } from './Builder.ts'
 import { bakeCrowd, buildCrowd, buildFlags, crowdState, windState } from './crowd.ts'
 import { CourseModel } from './CourseModel.ts'
 import { makeForest, type Forest } from './forest.ts'
+import { loadModel } from './plants.ts'
 import { buildGeo, type VenueGeo } from './geo.ts'
 import { HillModel } from './HillModel.ts'
 import { bannerMaterial } from './signs.ts'
@@ -55,17 +56,17 @@ export class VenueScene {
     const pause = () => new Promise<void>((ok) => setTimeout(ok))
     const real = venue.real ? REAL[venue.id]! : null
     const [tex, geo] = await Promise.all([loadWorldTex(), real ? loadSite(real[part].site).then((m) => buildRealGeo(venue, part, m)) : loadHeightMap(venue.look.mountains).then((m) => buildGeo(venue, m))]); progress(0.3); await pause()
-    const forest = await makeForest(geo, tex, q.forest, q.nearTrees); progress(0.6); await pause()
-    const v = new VenueScene(r, geo, tex, forest, q); progress(0.9); await pause()
+    const [forest, clod] = await Promise.all([makeForest(geo, tex, q.forest, q.nearTrees), loadModel('clod_0')]); progress(0.6); await pause()
+    const v = new VenueScene(r, geo, tex, { forest, clod }, q); progress(0.9); await pause()
     v.setConditions(cond); return v
   }
-  private constructor(r: THREE.WebGLRenderer, geo: VenueGeo, tex: WorldTex, forest: Forest, q: Quality) {
+  private constructor(r: THREE.WebGLRenderer, geo: VenueGeo, tex: WorldTex, { forest, clod }: { forest: Forest; clod: THREE.BufferGeometry }, q: Quality) {
     this.r = r; this.q = q; this.geo = geo; this.part = geo.part; this.forest = forest; const s = this.scene, { look } = geo.venue
     s.fog = new THREE.Fog('#fff', 1, 2)
     const t = buildTerrain(geo, tex, q.terrain); s.add(t.near, t.far, forest.group); this.disposables.push(t.near.geometry, t.far.geometry, t.mat, forest)
     const structure = structureMaterial(tex.rock), banner = bannerMaterial(); this.disposables.push(structure, banner)
     geo.hills.forEach((p, i) => { const h = new HillModel(p, { geo, tex, structure, banner, accent: look.accent, main: i === 0 }); this.hills.push(h); s.add(h) })
-    if (geo.stadium) { this.course = new CourseModel(geo, { tex, structure, banner, accent: look.accent, lamps: true, chunks: q.chunks }); s.add(this.course) }
+    if (geo.stadium) { this.course = new CourseModel(geo, { tex, structure, banner, accent: look.accent, lamps: true, chunks: q.chunks, clod }); s.add(this.course) }
     const houses = buildHouses(geo); if (houses) { s.add(houses); this.disposables.push(houses.geometry, houses.material as THREE.Material) }
     const ct = bakeCrowd(r)
     for (const h of this.hills) { const c = buildCrowd(ct, h.seats, q.crowd * (h === this.hills[0] ? 1 : 0.35)); h.add(c); const co = buildCrowd(ct, h.coaches, 0.9, 0.25); h.add(co); this.disposables.push(c.geometry, co.geometry) }

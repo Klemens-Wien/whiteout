@@ -9,10 +9,11 @@ import type { VenueGeo } from './geo.ts'
 import { groomedMaterial, trail } from './groomed.ts'
 import type { Seat } from './HillModel.ts'
 import { bannerBand, finishTexture, laneBoards, laneBoardTexture, numberBoards, numberTexture, VideoWall } from './signs.ts'
+import { clodMaterial } from './rocks.ts'
 import type { WorldTex } from './textures.ts'
 
 const CLASSIC = 1.9
-interface Ctx { tex: WorldTex; structure: THREE.Material; banner: THREE.Material; accent: string; lamps: boolean; chunks: number }
+interface Ctx { tex: WorldTex; structure: THREE.Material; banner: THREE.Material; accent: string; lamps: boolean; chunks: number; clod: THREE.BufferGeometry }
 /** Loops, ski stadium and trackside people. Built in the frame of the stadium: finish line at (0, 40), finishing straight along +x. */
 export class CourseModel extends THREE.Group {
   seats: Seat[] = []
@@ -29,7 +30,7 @@ export class CourseModel extends THREE.Group {
     const gy = this.gy = (x, z) => geo.height(st.x + x * co + z * si, st.z - x * si + z * co) - st.y
     const B = new Builder(), rng = makeRng(21), bands: THREE.BufferGeometry[] = [], z0 = 40, half = this.cs[0]!.spec.width / 2
     this.cs.forEach((c, ci) => { this.trail(c, ci, cx); this.furnish(c, ci, B, bands, rng, cx) })
-    if (cx.chunks) this.clods(cx.chunks)
+    if (cx.chunks) this.clods(cx.chunks, cx)
 
     // --- where the grandstand fits: the side and the stretch that no loop crosses --------------------------------
     const free = (s: number) => { let a = -60, b = 58; const z1 = z0 + s * (half + 7), z2 = z0 + s * (half + 34); for (const c of this.cs) for (let i = 0; i < c.n; i += 2) { const x = c.x[i]!, z = c.z[i]!; if ((z - z1) * s > -4 && (z2 - z) * s > -6 && x > a - 7 && x < b + 7) { if (x < -2) a = x + 8; else b = x - 8 } } for (const h of geo.hills) { const [dx, dz] = [h.x0 - st.x, h.z0 - st.z], hx = dx * co - dz * si, hz = dx * si + dz * co; for (let u = -h.topU; u < h.hill.xEnd + 14; u += 10) { const yw = (h.yaw ?? 0) - st.yaw, x = hx + Math.sin(yw) * u, z = hz + Math.cos(yw) * u, r = h.spec.trackWidth * 0.9 + 6; if ((z - z1) * s > -r && (z2 - z) * s > -r && x > a - r && x < b + r) { if (x < -2) a = x + r; else b = x - r } } } let rough = 0; for (let x = a; x <= b; x += 12) rough = Math.max(rough, Math.abs(gy(x, z0 + s * (half + 24)))); return { a, b, w: Math.max(0, b - a) - Math.max(0, rough - 3) * 3 } }
@@ -99,10 +100,14 @@ export class CourseModel extends THREE.Group {
   }
   private edge: { L: number[]; R: number[]; C: number[] }[] = []
   /** Lumps of ploughed snow on the berms. */
-  private clods(count: number) {
-    const g = new THREE.IcosahedronGeometry(1, 0), m = new THREE.MeshStandardMaterial({ color: '#e4ebf3', roughness: 0.9, flatShading: true }), r = makeRng(8), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), list: THREE.Matrix4[] = [], c = this.cs[0]!, e = this.edge[0]!, w = c.spec.width / 2 + 0.7
-    for (let i = 0; i < count; i++) { const s = r.next() * c.length, k = Math.floor(s / c.step) % c.n, left = r.next() < 0.5, b = left ? e.L[k]! : e.R[k]!; if (b < 0.55) continue; const o = 0.15 + r.next() ** 1.4 * 3, d = left ? -(w + CLASSIC * e.C[k]! + o) : w + o, p = c.pos(s, d), z = (0.035 + r.next() ** 3 * 0.17) * (o < 0.4 ? 0.6 : 1), h = o < 1 ? 0.36 * o : o < 2 ? 0.36 : 0.36 - (o - 2) * 0.75; list.push(M.compose(new THREE.Vector3(p.x, p.h + h * b, p.z), Q.setFromEuler(E.set(r.next() * 6, r.next() * 6, 0)), new THREE.Vector3(z * r.range(0.8, 1.5), z * r.range(0.6, 1), z)).clone()) }
-    const o = new THREE.InstancedMesh(g, m, list.length); list.forEach((q, i) => o.setMatrixAt(i, q)); o.receiveShadow = true; o.castShadow = true; this.add(o); this.own.push(g, m, o)
+  private clods(count: number, cx: Ctx) {
+    const m = clodMaterial(cx.tex), r = makeRng(8), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), list: THREE.Matrix4[] = [], c = this.cs[0]!, e = this.edge[0]!, w = c.spec.width / 2 + 0.7
+    for (let i = 0; i < count; i++) {
+      const s = r.next() * c.length, k = Math.floor(s / c.step) % c.n, left = r.next() < 0.5, b = left ? e.L[k]! : e.R[k]!; if (b < 0.55) continue
+      const o = 0.2 + r.next() ** 1.3 * 2.9, d = left ? -(w + CLASSIC * e.C[k]! + o) : w + o, p = c.pos(s, d), z = (0.018 + r.next() ** 4 * 0.085) * (o < 0.4 ? 0.6 : 1), h = o < 1 ? 0.36 * o : o < 2 ? 0.36 : 0.36 - (o - 2) * 0.75
+      list.push(M.compose(new THREE.Vector3(p.x, p.h + h * b - z * 0.15, p.z), Q.setFromEuler(E.set(r.next() * 6, r.next() * 6, 0)), new THREE.Vector3(z * r.range(0.8, 1.4), z * r.range(0.6, 1), z)).clone())
+    }
+    const o = new THREE.InstancedMesh(cx.clod, m, list.length); list.forEach((q, i) => o.setMatrixAt(i, q)); o.receiveShadow = true; o.castShadow = true; this.add(o); this.own.push(m, o)
   }
   private furnish(c: Course, ci: number, B: Builder, bands: THREE.BufferGeometry[], rng: ReturnType<typeof makeRng>, cx: Ctx) {
     const gy = this.gy, at = (s: number, d: number, up = 0): V3 => { const p = c.pos(s, d); return [p.x, p.h + up, p.z] }, w = c.spec.width / 2 + 0.7, out = (d: number) => (d < 0 && !ci ? d - CLASSIC : d), near = (s: number) => Math.floor(s / c.step) % c.n, tooClose = (s: number, p: V3) => this.apart(c, near(s < 0 ? s + c.length : s), p[0], p[2]) < w + 1.7
