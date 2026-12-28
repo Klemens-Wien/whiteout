@@ -9,7 +9,7 @@ export const RIG = rigInfo as unknown as Record<Gender, RigInfo>
 
 export interface AthleteAssets {
   meshes: Record<Gender, Record<string, THREE.BufferGeometry>>
-  suitShade: THREE.Texture; suitNormal: THREE.Texture; headAlbedo: THREE.Texture; headMask: THREE.Texture
+  suitShade: THREE.Texture; folds: Record<'jump' | 'xc', THREE.Texture>; headAlbedo: THREE.Texture; headMask: THREE.Texture
 }
 /** Headwear sits outside the hair of every hairstyle. */
 function fit(M: Record<string, THREE.BufferGeometry>, g: Gender) {
@@ -56,9 +56,9 @@ async function geometries(path: string) {
 }
 export function loadAthleteAssets(): Promise<AthleteAssets> {
   cache ??= (async () => {
-    const [m, w, s0, n, a, k] = await Promise.all([geometries('athlete_m.glb'), geometries('athlete_w.glb'), tex('suit_shade.webp'), tex('suit_normal.webp'), tex('head_albedo.webp', false), tex('head_mask.webp')])
+    const [m, w, s0, fj, fx, a, k] = await Promise.all([geometries('athlete_m.glb'), geometries('athlete_w.glb'), tex('suit_shade.webp'), tex('suit_jump_folds.webp'), tex('suit_xc_folds.webp'), tex('head_albedo.webp', false), tex('head_mask.webp')])
     for (const g of ['m', 'w'] as const) fit({ m, w }[g], g)
-    ready = { meshes: { m, w }, suitShade: s0, suitNormal: n, headAlbedo: a, headMask: k }
+    ready = { meshes: { m, w }, suitShade: s0, folds: { jump: fj, xc: fx }, headAlbedo: a, headMask: k }
     return ready
   })()
   return cache

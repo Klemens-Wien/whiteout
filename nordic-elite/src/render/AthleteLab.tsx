@@ -1,12 +1,25 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
-import { AthleteModel } from './athlete/AthleteModel.ts'
+import { AthleteModel, type Outfit } from './athlete/AthleteModel.ts'
 import { loadAthleteAssets } from './athlete/assets.ts'
 import * as P from './athlete/pose.ts'
 import { NATIONS } from '../data/nations.ts'
 import { bibStyle } from '../game/bibs.ts'
 import { suitsReady } from './athlete/suits.ts'
+import { installGrade } from './grade.ts'
 
+interface CloseUp { r: THREE.WebGLRenderer; scene: THREE.Scene; list: [string, P.Pose][]; q: URLSearchParams }
+/** Large single figures: ?set=hero shows whole bodies, ?set=head portraits; o = jump | xc | podium. */
+function closeUp({ r, scene, list, q }: CloseUp) {
+  installGrade(); r.toneMapping = THREE.CustomToneMapping
+  const head = q.get('set') === 'head', wide = head ? 0.62 : 1.05, from = Number(q.get('from') ?? 0), shown = list.slice(from, from + (head ? 5 : 6)), outfits: Outfit[] = ['jump', 'xc', 'podium']
+  shown.forEach(([, p], n) => {
+    const i = n + from, outfit = (q.get('o') as Outfit | null) ?? outfits[i % 3]!, gender = (head ? i < 5 : i < 3) ? 'm' as const : 'w' as const
+    const m = new AthleteModel({ gender, outfit, kit: NATIONS[(i * 2) % 15]!.kit, look: { face: i % 5, skin: i % 4, hair: i, hairColor: (i * 3) % 7, build: (i % 3) / 2, height: 1 }, bib: outfit === 'podium' ? undefined : i + 1 })
+    m.position.x = (n - (shown.length - 1) / 2) * wide; m.rotation.y = Number(q.get('r') ?? 0.45); m.rig.skiL.visible = m.rig.skiR.visible = !head && q.has('skis'); m.update(p, 1); scene.add(m)
+  })
+  const cam = new THREE.PerspectiveCamera(head ? 12 : 20, innerWidth / innerHeight, 0.1, 100), y = head ? 1.72 : 0.98; cam.position.set(0, y + (head ? 0 : 0.35), head ? 7.6 : 10.4); cam.lookAt(0, y, 0); r.render(scene, cam); r.render(scene, cam)
+}
 /** Developer view: a contact sheet of poses. Open with ?lab=athlete&set=jump|xc|face|lod */
 export function AthleteLab() {
   const ref = useRef<HTMLDivElement>(null)
@@ -31,9 +44,12 @@ export function AthleteLab() {
         face: Array.from({ length: 10 }, (_, i) => ['f', P.stand(i)] as [string, P.Pose]),
         teamj: NATIONS.map((_, i) => ['jump', P.stand(i * 2)] as [string, P.Pose]),
         teamx: NATIONS.map((_, i) => ['xc', P.stand(i * 2)] as [string, P.Pose]),
+        hero: Array.from({ length: 6 }, (_, i) => ['hero', i % 3 === 0 ? P.stand(i + 2) : P.stand(i * 3)] as [string, P.Pose]),
+        head: Array.from({ length: 10 }, (_, i) => ['head', P.stand(0)] as [string, P.Pose]),
         lod: [0, 1, 2, 0, 1, 2].map((_, i) => ['l', i < 3 ? P.INRUN : P.skateV2(0.2, 0.5, 7)] as [string, P.Pose]),
       }
       const list = sets[set]!, cols = set === 'face' ? 5 : 5, gapX = set === 'face' ? 0.62 : set.startsWith('team') ? 1.35 : 3.1, gapZ = set === 'face' ? 0.62 : 2.6
+      if (set === 'hero' || set === 'head') { closeUp({ r, scene, list, q }); document.title = 'ready'; return }
       list.forEach(([, p], i) => {
         if (q.has('i') && Number(q.get('i')) !== i) return
         const jump = set === 'jump' || set === 'teamj' || (set === 'lod' && i < 3)

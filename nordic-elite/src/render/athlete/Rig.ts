@@ -23,6 +23,7 @@ function frame(out: THREE.Quaternion, dir: THREE.Vector3, up: THREE.Vector3) {
 
 interface Limb { rest: THREE.Quaternion; len: number; dir: THREE.Vector3 }
 export const BOOT_H = 0.085   // ankle joint above the ski
+const TOE = 0.135              // binding in front of the ankle
 
 /** Skeleton with identity rest rotations plus analytic IK for arms and legs. */
 export class Rig {
@@ -84,10 +85,24 @@ export class Rig {
     const low = end.sub(mid).normalize()
     this.set(b, frame(q1, low, bend).multiply(lb.rest))
   }
+  /** Where the ankle sits for a given ski and heel lift. */
+  private ankle(o: SidePose, m: number): THREE.Vector3 {
+    q2.setFromEuler(e1.set(-o.kp, o.ky * m, o.kr * m, 'YXZ')); const foot = q2.clone().multiply(q3.setFromAxisAngle(X, o.heel))
+    return new THREE.Vector3(0, BOOT_H, -TOE).applyQuaternion(foot).add(v1.set(0, 0.018, TOE).applyQuaternion(q2)).add(v1.set(o.fx * m, o.fy, o.fz))
+  }
+  /** How far the pelvis has to sink so that both legs reach their skis. */
+  private sink(p: Pose): number {
+    let down = 0
+    for (const [s, o, m] of [['L', p.L, 1], ['R', p.R, -1]] as const) {
+      const hip = this.at(`thigh${s}`, new THREE.Vector3()), a = this.ankle(o, m), max = this.limb['thigh' + s]!.len + this.limb['shin' + s]!.len - 0.004, flat = Math.hypot(hip.x - a.x, hip.z - a.z)
+      if (flat < max) down = Math.max(down, hip.y - a.y - Math.sqrt(max * max - flat * flat))
+    }
+    return down
+  }
   apply(p: Pose) {
     const { bones } = this
     bones.hips.position.set(p.px, p.py, p.pz)
-    q1.setFromEuler(e1.set(p.pp, p.pw, p.pr, 'YXZ')); this.set('hips', q1)
+    q1.setFromEuler(e1.set(p.pp, p.pw, p.pr, 'YXZ')); this.set('hips', q1); bones.hips.position.y -= this.sink(p)
     const n = 1 / 3
     let prev: BoneName = 'hips'
     for (const b of ['spine', 'spine2', 'chest'] as const) { q2.setFromEuler(e1.set(p.sp * n, p.sw * n, p.sr * n, 'YXZ')); q1.copy(this.W[prev]).multiply(q2); this.set(b, q1); prev = b }
@@ -101,10 +116,9 @@ export class Rig {
     // --- ski and leg
     ski.position.set(o.fx * m, o.fy, o.fz)
     ski.quaternion.setFromEuler(e1.set(-o.kp, o.ky * m, o.kr * m, 'YXZ'))
-    const toe = 0.135
     q2.copy(ski.quaternion).multiply(q3.setFromAxisAngle(X, o.heel))
     const footQ = q2.clone()
-    const ankle = new THREE.Vector3(0, BOOT_H, -toe).applyQuaternion(footQ).add(v1.set(0, 0.018, toe).applyQuaternion(ski.quaternion)).add(ski.position)
+    const ankle = this.ankle(o, m)
     const knee = new THREE.Vector3(o.kx * m + o.ky * m * 0.5, 0.1, 1)
     this.ik(`thigh${s}`, `shin${s}`, this.limb['thigh' + s]!, this.limb['shin' + s]!, ankle, knee)
     this.set(`foot${s}`, footQ)

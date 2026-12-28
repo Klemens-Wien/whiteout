@@ -74,12 +74,12 @@ export function squat(depth: number, r: number, p: number): Pose {
 }
 export const OUTRUN = pose({ py: 0.845, pz: -0.02, pp: 0.2, sp: 0.14, hp: 0, both: { hx: 0.4, hy: 0.88, hz: 0.18, ex: 0.7, ey: -0.1, ez: -0.8, fx: 0.16 } })
 export const PLOW = pose({ py: 0.75, pz: -0.1, pp: 0.32, sp: 0.2, hp: -0.02, both: { hx: 0.46, hy: 0.86, hz: 0.26, ex: 0.7, ey: -0.1, ez: -0.8, fx: 0.34, fz: 0.06, ky: -0.32, kr: 0.3 } })
-export const CHEER = (t: number) => { const b = S(t * 7) * 0.05; return pose({ py: 0.88 + b * 0.2, sp: -0.05, hp: -0.25, both: { hx: 0.42, hy: 1.75 + b, hz: 0.12, ex: 0.9, ey: -0.2, ez: -0.3, tx: 0.7, ty: 2.6, tz: 0.4, fx: 0.16 } }) }
+export const CHEER = (t: number) => { const b = S(t * 7) * 0.05; return pose({ py: 1.03 + b * 0.4, sp: -0.08, hp: -0.25, both: { hx: 0.42, hy: 1.75 + b, hz: 0.12, ex: 0.9, ey: -0.2, ez: -0.3, tx: 0.7, ty: 2.6, tz: 0.4, fx: 0.16 } }) }
 
 // ---- standing / menu ------------------------------------------------------------------------------
 export function stand(t: number, holdSkis = false): Pose {
   const b = S(t * 1.3) * 0.004, s = S(t * 0.45)
-  const p = pose({ px: 0.015 * s, py: 0.905 + b, pp: 0.02, sp: 0.03 + b * 2, sw: 0.02 * s, hp: 0.02 + 0.03 * S(t * 0.7), hw: 0.14 * S(t * 0.31), both: { hx: 0.27, hy: 0.86, hz: 0.09, ex: 0.7, ey: -0.1, ez: -0.8, tx: 0.42, ty: 0.02, tz: 0.42, fx: 0.12 } })
+  const p = pose({ px: 0.022 * s, py: 1.045 + b, pz: -0.02, pp: -0.02, pr: 0.025 * s, sp: -0.02 + b * 2, sw: 0.03 * s, sr: -0.035 * s, hp: 0.0 + 0.03 * S(t * 0.7), hw: 0.14 * S(t * 0.31), both: { hx: 0.285, hy: 0.965, hz: 0.1, ex: 0.7, ey: -0.1, ez: -0.8, tx: 0.42, ty: 0.02, tz: 0.42, fx: 0.12, kx: 0.05 }, R: { hx: 0.295, hz: 0.07, fz: 0.02 } })
   if (holdSkis) { p.R.hx = 0.3; p.R.hy = 1.16; p.R.hz = 0.22; p.R.ex = 0.9; p.R.ey = -0.5; p.R.ez = -0.3 }
   return p
 }
