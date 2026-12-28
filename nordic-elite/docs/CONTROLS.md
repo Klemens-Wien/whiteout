@@ -4,8 +4,10 @@ Design and evidence for the control scheme of both disciplines. Labels in bracke
 
 ## Promise
 
-One thumb steers, the other thumb is the athlete's push. Every push-off on the screen comes from a tap of the player, and
-whoever finds a calm, matching rhythm skis faster with less effort. [Preference, from the brief]
+The controls have a fixed place of their own on the screen: the left side moves, the right side acts. In cross-country the
+left thumb steers, the right thumb plants the poles, accelerates, sprints and steps through bends. In ski jumping the left
+thumb balances and leans, the right thumb pushes off and lands. The athlete stays in the free area between them.
+[Preference, from the brief]
 
 Rules that stay fixed [Project invariant]:
 
@@ -19,12 +21,15 @@ Rules that stay fixed [Project invariant]:
 
 | Action | Touch | Keyboard | Gamepad |
 |---|---|---|---|
-| Steer, balance | Left thumb, anywhere on the left half | Arrow left/right or A/D | Left stick or D-pad |
-| Lean in the air | Left thumb up/down | Arrow up/down or W/S | Left stick |
-| Push off, tuck, crouch, take-off, telemark | Right half of the screen | Space | A or right trigger |
+| Steer, balance | Left stick, starts anywhere on the left half | Arrow left/right or A/D | Left stick or D-pad |
+| Lean in the air | Left stick up/down | Arrow up/down or W/S | Left stick |
+| Pole plant (race); crouch, take-off, telemark (jump) | Large button, lower right | Space | A or right trigger |
+| Accelerate, tuck on descents | Button "Beschleunigen", locks in | Arrow up or W | RB |
+| Sprint | Button "Sprint", locks in | Left Shift or K | X |
+| Step through a bend | Button "Kurve", hold | F or J | LB |
+| Brake (race) | Left stick down | Arrow down or S | B or left trigger |
 | Parallel landing | Button "Parallel" | Left Shift or P | B |
-| Brake | Button, or swipe down on the right half and hold | Arrow down or S | B or left trigger |
-| Look around | Drag on the upper 36 % of the right half | Q/E | Right stick |
+| Look around | Drag on the upper part of the right half | Q/E | Right stick |
 | Change camera | Camera button | C | Y |
 | Pause | Pause button | Escape | Menu |
 
@@ -32,11 +37,61 @@ Keys and gamepad buttons can be reassigned in the settings. An assignment is tak
 same discipline, so one key never does two things at once; an action left without a key is listed. Escape stays fixed.
 
 Code: `src/input/actions.ts` (bindings), `src/input/input.ts` (one set of controls from all devices),
-`src/input/raceIntent.ts` and `src/input/jumpIntent.ts` (what a press means in this moment), `src/input/levels.ts`.
+`src/input/raceIntent.ts` and `src/input/jumpIntent.ts` (what a press means in this moment), `src/input/levels.ts`,
+`src/ui/pad/` (stick, buttons, places, the text and colour of every state).
+
+## The control area
+
+| Rule | How it is met |
+|---|---|
+| Movement and actions apart | Stick on the left, buttons on the right. Left-handed players swap the sides in the settings |
+| Large targets | Main button 116 px in the race and 128 px in the jump, side buttons 74 to 82 px. A finger that lands beside a button hits the nearest one |
+| The athlete is never covered | The picture shifts towards the free area: on wide screens and in portrait by different amounts, `RacePlay.ts` and `JumpPlay.ts`. A tool measured the boxes of the athlete and of every display on 375 x 553, 393 x 660, 734 x 343 and 1280 x 720 |
+| Feedback where the thumb is | The button carries the ring of the beat, its colour and one or two words: "perfekt", "gut", "zu früh", "zu spät", "Takt 5", "loslassen" |
+| Sliding | A thumb can slide from one button to the next without lifting |
+| Speed and stamina | Upper right: speed. Below the name: stamina as a bar with a colour change and a number |
+
+The page "Steuerung" (Hilfe, "Alle Tasten") shows the real components of the game in every state, not drawings of them:
+`src/ui/ControlGuide.tsx`.
 
 ## Cross-country
 
-### Rules
+### Four buttons, the standard
+
+1. The legs skate by themselves at the chosen effort. The player plants the poles on that beat. `src/sim/poling.ts`
+2. A plant within 5.5 % to 11.5 % of the stroke length is perfect, up to 15 % to 25 % it is good; the level sets the width.
+3. Good plants bring far more thrust than they cost: 0.95 against 0.65 without poles, for an effort of 1 against 0.84.
+4. A row of good plants builds rhythm, up to +7 % thrust. A plant between two beats costs rhythm and is reported.
+5. "Beschleunigen" and "Sprint" stay on after one tap, so that the thumb can return to the poles. The beat becomes 1.25 and
+   1.5 times as fast. On a descent "Beschleunigen" means the tuck.
+6. "Kurve" steps the skis round. Without it the athlete drifts out of tight bends or has to brake.
+
+### Which layout
+
+Three layouts were played by one simulated right thumb that needs time to travel between buttons, following Fitts' law with
+assumed constants. 2.5 km, mean of four real courses in seconds, `tools/touch-lab.ts`. **These are simulated players. No
+human has played the comparison yet.** [Measured, simulated]
+
+| Player | Four buttons, hold for effort | Four buttons, effort locks in | One button, tempo of the taps |
+|---|---|---|---|
+| unpractised | 424.9 | **409.0** | 405.6 |
+| average | 404.4 | **390.5** | 389.8 |
+| steady | 400.2 | **387.5** | 385.2 |
+| average, hammers | 510.1 | 510.1 | 466.1 |
+| average, never taps | 623.3 | 623.3 | does not finish |
+| average, poles only | 405.6 | 406.7 | not run |
+| average, never uses "Kurve" | 409.7 | 395.1 | not run |
+
+- **Holding is out.** While the thumb holds "Beschleunigen" it cannot plant poles: only 46 taps a minute instead of 66.
+- **One button is as fast, but it hides the decisions.** The brief asks for separate actions for poles, acceleration, sprint
+  and bends, and one button gives a player no way to see which of them is on.
+- **Locking in was chosen.** Every button pays off: without "Beschleunigen" and "Sprint" a race takes 16 s longer, without
+  "Kurve" 5 s. The thumb changes buttons 6 times a minute.
+
+The switch "Beschleunigen und Sprint rasten ein" turns the hold variant on. The one-button schemes below stay in the
+settings.
+
+### One button, own rhythm
 
 1. A tap starts a push-off at once: the athlete changes sides, the skis bite, sound and snow follow in the same step.
 2. The time between two taps is the stroke length. The terrain has a natural stroke length `T0` (1.25 s on descents,
@@ -60,7 +115,7 @@ Decision for the player on every slope: spend reserve by tapping faster, or leng
 | Tuck | Hold on a descent | Release, or the descent ends | Tuck pose, button reads "Hocke" |
 | Brake | Brake held | Release | Plough pose, spray |
 
-### Prototypes and comparison
+### Earlier comparison of one-button schemes
 
 All three are playable and can be chosen in the settings.
 
@@ -93,7 +148,7 @@ What the numbers say:
 - **C is harder without being richer.** The clumsy player loses 8 % and there is no new decision, only a second way to
   miss.
 
-Decision: B for all three levels. A and C stay available, because the settings already carry them and some players like a
+Decision at that time: B for all three levels. Since then the four buttons above are the standard. A, B and C stay available, because the settings already carry them and some players like a
 given beat.
 
 Evidence for the noise levels: in tapping studies the smallest relative variability lies around 3 to 4 % of the interval,
@@ -130,7 +185,7 @@ as a search excerpt only. The 8 and 16 % for average and clumsy players are assu
 
 | | Einfach | Standard | Profi |
 |---|---|---|---|
-| Push scheme | stroke (B) | stroke (B) | stroke (B) |
+| Push scheme | four buttons | four buttons | four buttons |
 | Take-off | tap | hold and release | hold and release |
 | Balance help | 0.85 | 0.45 | 0 |
 | Corner help | 0.9 | 0.55 | 0 |
@@ -144,8 +199,8 @@ All values can be changed one by one in the settings. Boards and online races us
 
 ## Tutorial
 
-Eight lessons, each with one new action, one goal and an immediate check: steer, push off, find the rhythm, sprint, climb
-and descend, take-off, flight, landing. Every lesson can be started, repeated or left at any time. The instruction names the
+Nine lessons, each with one new action, one goal and an immediate check: steer, plant the poles, find the rhythm, sprint,
+climb and descend, tight bend, take-off, flight, landing. Every lesson can be started, repeated or left at any time. The instruction names the
 keys and the push scheme the player has really set. Lessons run on the Ramsau venue.
 
 The starting places are searched on the loop: a flat stretch, and a climb followed by a descent. The lesson for climb and
@@ -168,4 +223,6 @@ Holding is never needed on Einfach. Colour is never the only cue: ring, text and
 | A precise player is not slower than in the former scheme | met within 0.1 % |
 | A recorded race gives the same time when re-run | met, `tests/controls.test.ts` |
 | Controls do not overlap or leave a 667 x 375 screen | layout arithmetic tested at button sizes 0.9 to 1.35 |
+| Stick and button at the same time, sliding between buttons, near misses, lock on and off | met in a browser with simulated touches, portrait, left-handed and landscape |
+| No display covers the athlete or another display | met on the four sizes above |
 | It feels good under two real thumbs | **open**, needs a person with a phone |

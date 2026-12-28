@@ -21,15 +21,18 @@ Ohne Server funktioniert alles außer Weltrangliste, fremden Geistern, Freundest
 
 | | Touch | Tastatur | Gamepad |
 |---|---|---|---|
-| Lenken, Gleichgewicht | linke Bildschirmhälfte | Pfeiltasten oder WASD | linker Stick |
-| Abstoßen (jeder Druck ein Schritt), Abfahrtshocke | rechte Bildschirmhälfte | Leertaste | A oder rechter Trigger |
-| Anlauf halten, an der Kante loslassen, Telemark | rechte Bildschirmhälfte | Leertaste | A oder rechter Trigger |
+| Lenken, Gleichgewicht | Stick links | Pfeiltasten oder WASD | linker Stick |
+| Stockeinsatz im Takt | große Taste rechts | Leertaste | A oder rechter Trigger |
+| Beschleunigen, bergab Hocke | Taste „Beschleunigen“ (rastet ein) | Pfeil hoch oder W | RB |
+| Sprint | Taste „Sprint“ (rastet ein) | linke Umschalttaste oder K | X |
+| Enge Kurve umtreten | Taste „Kurve“ halten | F oder J | LB |
+| Anlauf halten, an der Kante loslassen, Telemark | große Taste rechts | Leertaste | A oder rechter Trigger |
 | Parallele Landung | Taste „Parallel“ | linke Umschalttaste oder P | B |
-| Bremsen | Taste oder nach unten wischen | Pfeil runter oder S | B oder linker Trigger |
+| Bremsen | linker Daumen nach unten | Pfeil runter oder S | B oder linker Trigger |
 | Kamera | Kamerasymbol | C | Y |
 | Pause | Symbol oben rechts | Esc | Menü |
 
-Unter Einstellungen, Steuerung: Stufe (Einfach, Standard, Profi), Tasten- und Gamepad-Belegung, Seitentausch, Größe und Lage der Touch-Flächen. Acht Lektionen gibt es unter Spielen, „Steuerung üben“. Hintergründe: [Steuerung](docs/CONTROLS.md).
+Unter Einstellungen, Steuerung: Stufe (Einfach, Standard, Profi), Tasten- und Gamepad-Belegung, Seitentausch, Größe und Lage der Touch-Flächen. Neun Lektionen gibt es unter Spielen, „Steuerung üben“. Hintergründe: [Steuerung](docs/CONTROLS.md).
 
 ## Prüfen
 
