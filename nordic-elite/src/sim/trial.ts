@@ -14,9 +14,10 @@ import { airDensity, makeWind, snowFriction, type Conditions } from './wind.ts'
  * Open competition against the clock and the tape measure. Everybody starts with the same athlete, the same weather and
  * the same help, so a leaderboard compares players and nothing else. A board id describes the complete set-up:
  *   jump:<venue>:<hill>          race:<venue>:<course>          with ":w2026-52" for the changing weekly task
+ *   and ":cK7M2Q" for a tournament among friends, which gets its own weather and its own table
  * Results are never trusted as numbers. `verify` re-runs the recorded inputs and returns what really happened.
  */
-export interface BoardInfo { id: string; kind: 'jump' | 'race'; venue: string; index: number; week: string | null; name: string; unit: 'pts' | 's'; better: 'high' | 'low' }
+export interface BoardInfo { id: string; kind: 'jump' | 'race'; venue: string; index: number; week: string | null; cup: string | null; name: string; unit: 'pts' | 's'; better: 'high' | 'low' }
 export const TRIAL_ASSIST = { balance: 0.35, corner: 0.5 }
 export const TRIAL_ATHLETE: Athlete = { id: 'trial', first: 'Test', last: 'Athlet', nation: 'AUT', gender: 'm', birthYear: 2002, massKg: 64, skills: flatSkills(78), potential: 78, style: 'pack', look: { face: 1, skin: 0, hair: 0, hairColor: 1, build: 0.3, height: 1 } }
 /** ISO week of a date, for example "2026-52". */
@@ -26,14 +27,14 @@ export function weekId(d: Date): string {
 }
 export function weeklyBoards(week: string): string[] { const h = hashSeed('weekly', week), v = VENUES[h % VENUES.length]!, u = VENUES[(h >>> 7) % VENUES.length]!; return [`jump:${v.id}:${(h >>> 3) % v.hills.length}:w${week}`, `race:${u.id}:1:w${week}`] }
 export function parseBoard(id: string): BoardInfo {
-  const m = /^(jump|race):([a-z]{3,16}):([01])(?::w(\d{4}-\d{2}))?$/.exec(id); if (!m) throw new Error('unknown board')
+  const m = /^(jump|race):([a-z]{3,16}):([01])(?::w(\d{4}-\d{2})|:c([A-Z2-9]{5}))?$/.exec(id); if (!m) throw new Error('unknown board')
   const v = VENUES.find((q) => q.id === m[2]); if (!v) throw new Error('unknown venue')
   const kind = m[1] as 'jump' | 'race', index = Number(m[3]), item = kind === 'jump' ? v.hills[index] : v.courses[index]; if (!item) throw new Error('unknown board')
-  return { id, kind, venue: v.id, index, week: m[4] ?? null, name: `${item.name}${m[4] ? `, Woche ${m[4].slice(5)}` : ''}`, unit: kind === 'jump' ? 'pts' : 's', better: kind === 'jump' ? 'high' : 'low' }
+  return { id, kind, venue: v.id, index, week: m[4] ?? null, cup: m[5] ?? null, name: `${item.name}${m[4] ? `, Woche ${m[4].slice(5)}` : ''}`, unit: kind === 'jump' ? 'pts' : 's', better: kind === 'jump' ? 'high' : 'low' }
 }
 export const allBoards = (): BoardInfo[] => VENUES.flatMap((v) => [...v.hills.map((_, i) => parseBoard(`jump:${v.id}:${i}`)), ...v.courses.map((_, i) => parseBoard(`race:${v.id}:${i}`))])
 export function trialConditions(b: BoardInfo): Conditions {
-  const v = venueById(b.venue); if (b.week) return rollConditions(v, hashSeed(b.id))
+  const v = venueById(b.venue); if (b.week || b.cup) return rollConditions(v, hashSeed(b.id))
   return { weather: 'sun', tempC: Math.round(v.climate.temp), altitude: v.altitude, wind: { mean: 0.1, gust: 0.35, cross: 0.15 }, snow: 'packed', hour: 12 }
 }
 export function jumpTrial(b: BoardInfo): { env: JumpEnv; params: JumperParams } {
@@ -45,15 +46,17 @@ export function raceTrial(b: BoardInfo, course: Course = buildCourse(venueById(b
   return makeRace({ course, entries: [{ id: 'me', legs: [{ athlete: TRIAL_ATHLETE, dist: distance }], startAt: 0, grid: 0, form: 1, wax: 0.96, isPlayer: true }], distance, mu: snowFriction(c), rho: airDensity(c), wind: c.wind.mean * 0.7, seed: hashSeed(b.id), gridCols: 1, reserveScale: Math.max(0.4, (distance / 10000) ** 0.45), assist: { corner: TRIAL_ASSIST.corner } })
 }
 export interface TrialResult { value: number; distance?: number; score?: JumpScore }
-export function verify(b: BoardInfo, tape: string): TrialResult {
+/** Steps granted after the recorded inputs end: another engine may round differently and cross the line a moment later. */
+const GRACE = 90
+export function verify(b: BoardInfo, tape: string, course?: Course): TrialResult {
   if (tape.length > 200_000) throw new Error('tape too long')
   if (b.kind === 'jump') {
     const { env, params } = jumpTrial(b), t = jumpTape().load(tape), read = t.reader(), s = newJump(env); if (t.steps > 120 * 45) throw new Error('tape too long'); startJump(s)
-    for (let i = 0; i < t.steps && s.phase !== 'done'; i++) stepJump(s, read(), env, params)
+    for (let i = 0, last = read(); i < t.steps + GRACE && s.phase !== 'done'; i++) { stepJump(s, last, env, params); if (i + 1 < t.steps) last = read() }
     if (s.phase !== 'done') throw new Error('jump not finished'); const score = scoreJump(s, env.hill.spec, env.seed, env.gate); return { value: score.total, distance: score.distance, score }
   }
-  const r = raceTrial(b), t = raceTape().load(tape), read = t.reader(), me = r.racers[0]!; if (t.steps > 60 * 1800) throw new Error('tape too long')
-  for (let i = 0; i < t.steps && !me.finished; i++) stepRace(r, { me: read() }, RACE_DT)
+  const r = raceTrial(b, course), t = raceTape().load(tape), read = t.reader(), me = r.racers[0]!; if (t.steps > 60 * 1800) throw new Error('tape too long')
+  for (let i = 0, last = read(); i < t.steps + GRACE && !me.finished; i++) { stepRace(r, { me: last }, RACE_DT); if (i + 1 < t.steps) last = read() }
   if (!me.finished) throw new Error('race not finished'); return { value: Math.round(me.time * 100) / 100 }
 }
 export const betterThan = (b: BoardInfo, x: number, y: number) => (b.better === 'high' ? x > y : x < y)

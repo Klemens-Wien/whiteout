@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as PE } from 'react'
-import { PACES, controls, paceState, touch } from '../input/input.ts'
+import { PACES, controls, latch, paceState, touch } from '../input/input.ts'
 import { director } from '../game/director.ts'
 import { useGame } from '../state/store.ts'
 import { useTick } from './kit.tsx'
@@ -30,10 +30,10 @@ export function Pad({ kind }: { kind: PadKind }) {
   const down = (e: PE) => {
     e.preventDefault(); const q = ids.current; try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId) } catch { /* synthetic event */ }
     if (left(e.clientX) && q.stick === null) { q.stick = e.pointerId; const el = stick.current!; if (s.stick === 'fixed') { const b = el.getBoundingClientRect(); q.ox = b.left + b.width / 2; q.oy = b.top + b.height / 2 } else { q.ox = e.clientX; q.oy = e.clientY; el.style.left = `${q.ox}px`; el.style.top = `${q.oy}px`; el.style.display = 'block' } touch.stick = true; move(e) }
-    else if (s.gestures) { q.swipe.set(e.pointerId, { y: e.clientY, done: false }); if (kind === 'jump') touch.a = true }
+    else if (s.gestures) { q.swipe.set(e.pointerId, { y: e.clientY, done: false }); if (kind === 'jump') touch.a = latch.a = true }
   }
   const up = (e: PE) => { const q = ids.current; if (e.pointerId === q.stick) { q.stick = null; touch.x = touch.y = 0; touch.stick = false; if (knob.current) knob.current.style.transform = ''; if (s.stick === 'float' && stick.current) stick.current.style.display = 'none' } else if (q.swipe.delete(e.pointerId) && kind === 'jump') touch.a = false }
-  const hold = (k: 'a' | 'b' | 'c') => ({ onPointerDown: (e: PE) => { e.stopPropagation(); e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* synthetic event */ } touch[k] = true; e.currentTarget.classList.add('on'); buzz(10) }, onPointerUp: (e: PE) => { e.stopPropagation(); touch[k] = false; e.currentTarget.classList.remove('on') }, onPointerCancel: (e: PE) => { touch[k] = false; e.currentTarget.classList.remove('on') } })
+  const hold = (k: 'a' | 'b' | 'c') => ({ onPointerDown: (e: PE) => { e.stopPropagation(); e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* synthetic event */ } touch[k] = latch[k] = true; e.currentTarget.classList.add('on'); buzz(10) }, onPointerUp: (e: PE) => { e.stopPropagation(); touch[k] = false; e.currentTarget.classList.remove('on') }, onPointerCancel: (e: PE) => { touch[k] = false; e.currentTarget.classList.remove('on') } })
   useTick(() => {
     if (paceState.level !== pace) setPace(paceState.level)
     const j = director.jump, r = director.race; let f = 0, col = '#f3f5f7', t = ''

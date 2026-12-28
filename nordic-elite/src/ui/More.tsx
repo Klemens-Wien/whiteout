@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
 import { NATIONS, nationByCode } from '../data/nations.ts'
-import { venueById, VENUES } from '../data/venues.ts'
+import { VENUES } from '../data/venues.ts'
 import { director, autoQuality } from '../game/director.ts'
 import { look, startTrial } from '../game/flow.ts'
-import { createCup, fetchBoard, fetchCup, fetchGhost, fetchSeason, online, register, type OnlineRow } from '../net/client.ts'
+import { online } from '../net/client.ts'
 import { overall, type Athlete, type Gender } from '../sim/athlete.ts'
 import { isJunior, tableOf } from '../sim/season.ts'
 import { decodeChallenge, encodeChallenge, fmtNum, fmtValue, parseBoard, weeklyBoards } from '../sim/trial.ts'
 import { exportSave, importSave, wipeSave } from '../state/save.ts'
 import { BOARDS, game, roster, useGame } from '../state/store.ts'
 import { Btn, Facts, Page, Range, Rows, Seg, SkillBars, Switch } from './kit.tsx'
+import { Online } from './Online.tsx'
 import { WEEK } from './Setup.tsx'
 import { PadEditor, coarse } from './Touch.tsx'
 
@@ -35,17 +36,8 @@ export function Ranks() {
     {tab === 'duel' && <div className="stack" style={{ maxWidth: 560 }}><p>Ein Code enthält den kompletten Lauf eines Freundes. Das Spiel rechnet ihn nach und lässt ihn als Geist mitlaufen.</p><div className="field"><label htmlFor="code">Code einfügen</label><textarea id="code" value={code} onChange={(e) => { setCode(e.target.value); setErr('') }} /></div>{err && <p className="hot">{err}</p>}<div><Btn pri off={!code.trim()} on={accept}>Herausforderung annehmen</Btn></div></div>}
     {tab === 'hills' && <Rows list={VENUES.flatMap((v) => v.hills.map((h, i) => { const r = rec[`${v.id}:${i}`]; return { key: `${v.id}${i}`, pl: h.k, nation: v.nation, name: `${h.name}, ${v.place}`, sub: r?.name, v: r ? `${fmtNum(r.distance)} m` : 'offen', v2: `Hillsize ${h.hs} m` } }))} />}
     {tab === 'world' && (world.length ? <Rows list={world.slice(0, 50).map((t) => { const a = idx.get(t.id); return { key: t.id, pl: t.rank, nation: a?.nation, name: a ? `${a.first} ${a.last}` : t.id, v: t.points, me: t.id === series?.athleteId, top: t.rank <= 3 } })} /> : <div className="stack"><p className="mute">Noch keine Weltcupsaison begonnen. Bis dahin zählt die Papierform:</p><Rows list={roster().filter((a) => a.gender === 'm').sort((a, b2) => overall(b2.skills) - overall(a.skills)).slice(0, 30).map((a, i) => ({ key: a.id, pl: i + 1, nation: a.nation, name: `${a.first} ${a.last}`, v: overall(a.skills), top: i < 3 }))} /></div>)}
-    {tab === 'online' && (online() ? <Online choose={choose} board={b} /> : <div className="stack" style={{ maxWidth: 620 }}><p>Diese Fassung läuft ohne Server. Bestwerte, Geister und Karriere bleiben auf diesem Gerät, Duelle funktionieren über Codes.</p><p className="mute">Wer den Server aus dem Projekt betreibt, trägt die Adresse unter Einstellungen, Daten ein. Dann kommen Weltranglisten, Geister aller Spieler, Saisonwertung und gemeinsame Turniere dazu.</p><div><Btn on={() => go('settings', 'data')}>Server eintragen</Btn></div></div>)}
+    {tab === 'online' && (online() ? <Online choose={choose} board={b} /> : <div className="stack" style={{ maxWidth: 620 }}><p>Diese Fassung läuft ohne Server. Bestwerte, Geister und Karriere bleiben auf diesem Gerät, Duelle funktionieren über Codes.</p><p className="mute">Wer den Server aus dem Projekt betreibt, trägt die Adresse unter Einstellungen, Daten ein. Dann kommen Weltranglisten, Geister aller Spieler, Saisonwertung, Turniere und Live-Rennen mit Freunden dazu.</p><div><Btn on={() => go('settings', 'data')}>Server eintragen</Btn></div></div>)}
   </Page>
-}
-function Online({ choose, board }: { choose: React.ReactNode; board: string }) {
-  const p = useGame((s) => s.save.profile), [name, setName] = useState(p.name), [msg, setMsg] = useState(''), [rows, setRows] = useState<OnlineRow[] | null>(null), [season, setSeason] = useState<Awaited<ReturnType<typeof fetchSeason>> | null>(null), [code, setCode] = useState(''), [cup, setCup] = useState<Awaited<ReturnType<typeof fetchCup>> | null>(null), [cn, setCn] = useState('Freundescup'), b = parseBoard(board), run = (f: () => Promise<unknown>) => { setMsg(''); f().catch((e: Error) => setMsg(e.message)) }
-  useEffect(() => { setRows(null); run(async () => setRows((await fetchBoard(board)).rows)) }, [board]); useEffect(() => { run(async () => setSeason(await fetchSeason())) }, [])
-  if (!p.token) return <div className="stack" style={{ maxWidth: 460 }}><p>Wähle einen Namen für die Weltrangliste. Mehr wird nicht gespeichert.</p><div className="field"><label htmlFor="nick">Name</label><input id="nick" type="text" maxLength={20} value={name} onChange={(e) => setName(e.target.value)} /></div>{msg && <p className="hot">{msg}</p>}<div><Btn pri on={() => run(() => register(name.trim(), p.nation))}>Profil anlegen</Btn></div></div>
-  return <div className="cols"><section className="stack">{choose}{msg && <p className="hot">{msg}</p>}{rows?.length ? <Rows list={rows.map((r) => ({ key: r.id, pl: r.rank, nation: r.nation, name: r.name, v: fmtValue(b, r.value), me: r.name === p.name, top: r.rank <= 3, on: () => run(async () => { const q = await fetchGhost(r.id); await startTrial(parseBoard(q.board), q) }) }))} /> : rows && <p className="mute">Noch kein Wert auf dieser Anlage.</p>}<p className="mute small">Antippen startet das Duell gegen den Geist.</p></section>
-    <section className="stack"><h2>Saisonwertung {season?.season}</h2>{season?.rows.length ? <Rows list={season.rows.slice(0, 12).map((r) => ({ key: r.name, pl: r.rank, nation: r.nation, name: r.name, v: `${r.points} P.`, me: r.name === p.name, top: r.rank <= 3 }))} /> : <p className="mute">Punkte gibt es für die Wochenaufgaben.</p>}
-      <h2>Turnier mit Freunden</h2><div className="row"><div className="field grow"><label htmlFor="cc">Turnier-Code</label><input id="cc" type="text" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} /></div><Btn on={() => run(async () => setCup(await fetchCup(code.trim())))}>Öffnen</Btn></div><div className="row"><div className="field grow"><label htmlFor="cn">Neues Turnier</label><input id="cn" type="text" maxLength={24} value={cn} onChange={(e) => setCn(e.target.value)} /></div><Btn on={() => run(async () => { const r = await createCup(cn, [...weeklyBoards(WEEK), board]); setCode(r.code); setCup(await fetchCup(r.code)) })}>Anlegen</Btn></div>
-      {cup && <><p><b>{cup.name}</b>, Code {cup.code}</p>{cup.rows.length > 0 && <Rows list={cup.rows.map((r) => ({ key: r.name, pl: r.rank, nation: r.nation, name: r.name, v: `${r.points} P.`, me: r.name === p.name }))} />}<div className="pick">{cup.boards.map((q) => { const i = parseBoard(q); return <button type="button" key={q} onClick={() => void startTrial(i)}><span><b>{i.name}</b><span className="mute small">{venueById(i.venue).place}</span></span></button> })}</div></>}</section></div>
 }
 export function StatsScreen() {
   const s = useGame((q) => q.save.stats), t = useGame((q) => q.save.trophies)

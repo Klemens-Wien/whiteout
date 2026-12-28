@@ -9,6 +9,7 @@ page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU
 page.on('pageerror', (e) => console.log('pageerror', e.message.slice(0, 600), (e.stack ?? '').split('\n').slice(1, 4).join(' | ')))
 const t0 = Date.now(), shot = async (n) => { await page.screenshot({ path: `${out}${n}.png` }); console.log('shot', n, ((Date.now() - t0) / 1000).toFixed(1) + 's') }
 const adv = (s, step) => page.evaluate(([a, q]) => window.__ne.director.advance(a, q), [s, step ?? 1 / 60])
+page.setDefaultTimeout(6000)
 const base = process.env.BASE ?? 'http://localhost:5190/'
 await page.goto(`${base}?test${touch ? '&touch' : ''}${process.env.Q ? '&' + process.env.Q : ''}`)
 await page.waitForFunction(() => window.__ne, null, { timeout: 30000 })

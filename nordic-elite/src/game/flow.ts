@@ -6,9 +6,10 @@ import { bookEvent } from '../sim/career.ts'
 import { Competition, type JumpRow, type Standing } from '../sim/competition.ts'
 import { TAKEOFF_TIME } from '../sim/jump.ts'
 import { bookSeries } from '../sim/season.ts'
-import { TRIAL_ATHLETE, betterThan, jumpTrial, raceTrial, trialConditions, type BoardInfo } from '../sim/trial.ts'
+import { TRIAL_ATHLETE, betterThan, jumpTrial, parseBoard, raceTrial, trialConditions, type BoardInfo } from '../sim/trial.ts'
 import { addScore, addStats, game, type SessionCtx } from '../state/store.ts'
 import { director } from './director.ts'
+import { finishRoom, liveField, setStartHandler, type RoomView } from '../net/live.ts'
 import { emit } from './events.ts'
 import { JumpPlay } from './JumpPlay.ts'
 import { RacePlay } from './RacePlay.ts'
@@ -90,7 +91,7 @@ export function finishSession() {
   else if (s.ctx.kind === 'series' && g.save[s.ctx.slot]) { const k = s.ctx.slot; g.patch((q) => ({ [k]: bookSeries(q[k]!, c) })); g.set({ session: null, screen: 'series', tab: k }) } else g.set({ session: null, screen: 'home', tab: '' })
 }
 /** Leaves a running competition without a result. */
-export function leave() { const x = game().session, k = x?.ctx.kind, own = k === 'practice' && x!.comp!.spec.entries[0]!.id === 'me'; director.stop(); game().set({ session: null, paused: false, screen: k === 'career' || own ? 'career' : k === 'series' ? 'series' : k === 'trial' || k === 'practice' ? 'training' : 'home', tab: x?.ctx.kind === 'series' ? x.ctx.slot : own ? 'training' : '' }) }
+export function leave() { const x = game().session, k = x?.ctx.kind; if (x?.ctx.kind === 'trial' && x.ctx.live) { director.stop(); game().set({ session: null, paused: false, screen: 'room', tab: '' }); return } const own = k === 'practice' && x!.comp!.spec.entries[0]!.id === 'me'; director.stop(); game().set({ session: null, paused: false, screen: k === 'career' || own ? 'career' : k === 'series' ? 'series' : k === 'trial' || k === 'practice' ? 'training' : 'home', tab: x?.ctx.kind === 'series' ? x.ctx.slot : own ? 'training' : '' }) }
 
 // ---- training and open boards ------------------------------------------------------------------------------------
 let round = 0
@@ -110,6 +111,13 @@ export async function startTrial(b: BoardInfo, rival: { name: string; value: num
   else { const best = rival ?? bestTape(b), play = new RacePlay(director.stage!, { race: raceTrial(b), playerId: 'me', camera: st.camRace, bibs: { me: 1 }, pursuit: true, laps: 1, ghost: best ? { race: raceTrial(b), tape: best.tape, look: look(me, 'xc', 'G') } : undefined }); director.start(play); play.onStage = (s) => { if (s === 'over') trialDone() } }
   game().bump()
 }
+/** Everybody in the room skis the same course on the own device; the others appear as live opponents. */
+async function startLive(r: RoomView) {
+  const b = parseBoard(r.board); director.stop(); game().set({ session: { comp: null, ctx: { kind: 'trial', board: b, rival: null, live: true }, phase: 'race', row: null, order: 0 }, screen: 'play', paused: false }); if (!(await director.venue(venueById(b.venue), trialConditions(b)))) return
+  const rider = (nation: string, i: number) => look({ ...TRIAL_ATHLETE, nation, look: { ...TRIAL_ATHLETE.look, face: i % 5, hair: i % 3, hairColor: (i * 3) % 7 } }, 'xc', i), play = new RacePlay(director.stage!, { race: raceTrial(b), playerId: 'me', camera: game().save.settings.camRace, bibs: { me: 1 }, pursuit: false, laps: 1, live: liveField(r, (m, i) => rider(m.nation, i)) })
+  director.start(play); play.onStage = (s) => { if (s === 'finish') finishRoom(play.tape.toString()).catch((e: Error) => game().say(e.message)); if (s === 'over') { trialDone(); leave() } }; game().bump()
+}
+setStartHandler((r) => void startLive(r))
 const bestTape = (b: BoardInfo) => game().save.scores.filter((s) => s.board === b.id && s.tape).sort((x, y) => (betterThan(b, x.value, y.value) ? -1 : 1))[0] ?? null
 function trialDone() {
   const s = S(); if (s.ctx.kind !== 'trial' || s.phase === 'trialcard') return; const b = s.ctx.board, j = director.jump, r = director.race, value = j ? j.score!.total : Math.round(r!.me!.time * 100) / 100, tape = (j ?? r)!.tape.toString(), distance = j?.score!.distance

@@ -12,7 +12,12 @@ import { quantRace, raceTape } from '../sim/replay.ts'
 import { emit } from './events.ts'
 
 export type RaceCam = 'chase' | 'close' | 'heli'
-export interface RaceSetup { race: Race; playerId: string | null; camera: RaceCam; bibs: Record<string, number | string>; bibColor?: Record<string, string>; pursuit: boolean; laps: number; ghost?: { race: Race; tape: string; look: AthleteOptions } }
+export interface RaceSetup { race: Race; playerId: string | null; camera: RaceCam; bibs: Record<string, number | string>; bibColor?: Record<string, string>; pursuit: boolean; laps: number; ghost?: { race: Race; tape: string; look: AthleteOptions }; live?: LiveField }
+/** Opponents skiing on other devices. `peek` returns the newest known state of each of them. */
+export interface LiveField { riders: { id: string; name: string; look: AthleteOptions }[]; peek: (id: string) => LiveSample | null; hold: () => boolean; send: (s: LiveSample) => void }
+export interface LiveSample { dist: number; d: number; v: number; phase: number; tech: number; time: number; age: number }
+export const TECHS = ['start', 'v1', 'v2', 'double', 'tuck', 'glide', 'brake', 'fall', 'finish'] as const
+interface Shadow { m: AthleteModel; id: string; name: string; dist: number; d: number; v: number; phase: number; side: number; tech: string; time: number }
 export type RaceStageName = 'intro' | 'count' | 'run' | 'finish' | 'over'
 export interface RaceHud { stage: RaceStageName; count: number; t: number; me: Racer | null; rank: number; field: number; speed: number; dist: number; total: number; section: string; grade: number; reserve: number; fatigue: number; exhausted: boolean; gapA: number; gapB: number; nameA: string; nameB: string; beat: number; beatOn: boolean; tap: string; tapAt: number; combo: number; tuckable: boolean; off: boolean; draft: number; lap: number; laps: number; startIn: number; split: { label: string; gap: number; rank: number; at: number } | null; leg: number; skid: number; ghost: number }
 
@@ -25,7 +30,7 @@ export class RacePlay {
   paused = false
   /** Counters for the statistics. */
   count = { perfect: 0, overtakes: 0, top: 0 }
-  private ghost: { race: Race; read: () => RaceInput; m: AthleteModel } | null = null
+  private ghost: { race: Race; read: () => RaceInput; m: AthleteModel } | null = null; private shadows: Shadow[] = []; private sent = 0
   readonly setup: RaceSetup; readonly race: Race; readonly course: Course
   private stage: Stage; private actors: Actor[] = []; private acc = 0; private t = 0; private cut = true; private focusId: string; private lastRank = 0; private splits = 0; private camHd = 0; private input: RaceInput = idleInput(); private tmp = new THREE.Vector3(); private lastBeat = 0;
   constructor(stage: Stage, setup: RaceSetup) {
@@ -33,6 +38,7 @@ export class RacePlay {
     const scene = stage.venue!.scene
     for (const r of this.race.racers) { const m = this.model(r); scene.add(m); this.actors.push({ r, m, x: 0, y: 0, z: 0, px: 0, py: 0, pz: 0, hd: 0, lean: 0, seen: 0, ath: r.athlete.id, acc: 0 }) }
     if (setup.ghost) { const m = new AthleteModel(setup.ghost.look); m.rotation.order = 'YXZ'; m.traverse((o) => { const q = o as THREE.Mesh; if (q.isMesh) { q.castShadow = false; const f = (x: THREE.Material) => { x.transparent = true; x.opacity = 0.34; x.depthWrite = true }; Array.isArray(q.material) ? q.material.forEach(f) : f(q.material) } }); scene.add(m); this.ghost = { race: setup.ghost.race, read: raceTape().load(setup.ghost.tape).reader(), m } }
+    if (setup.live) setup.live.riders.forEach((q, i) => { const m = new AthleteModel(q.look); m.rotation.order = 'YXZ'; scene.add(m); this.shadows.push({ m, id: q.id, name: q.name, dist: 0, d: (i % 2 ? 1 : -1) * (1.3 + 1.3 * (i >> 1)), v: 0, phase: 0, side: 1, tech: 'start', time: 0 }) })
     for (const a of this.actors) this.place(a, true)
     this.camHd = this.course.pos(-1, 0).heading; this.updateActors(0.016, 1, true)
   }
@@ -49,7 +55,7 @@ export class RacePlay {
   update(dt: number) {
     if (this.paused) dt = 0
     const c = readControls(dt), h = this.hud, race = this.race, me = this.me, tgt = this.target; this.t += dt
-    if (h.stage === 'intro' && (this.t > 4.2 || (c.a && this.t > 0.5))) { this.go('count') }
+    if (h.stage === 'intro' && (this.setup.live ? !this.setup.live.hold() : this.t > 4.2 || (c.a && this.t > 0.5))) { this.go('count') }
     if (h.stage === 'count') { const left = 3 - this.t; if (Math.ceil(left) !== h.count && left > 0) { h.count = Math.ceil(left); emit('beat', 0) } if (left <= 0) { h.count = 0; emit('gun'); this.go('run'); this.cut = false } }
     if (h.stage === 'run' || h.stage === 'finish') {
       const g = gradeAt(race, tgt.dist + 4), down = g < -0.028 && tgt.v > 6.5; h.tuckable = down || (tgt.v > 9.6 && g < 0.01)
@@ -102,13 +108,22 @@ export class RacePlay {
       a.m.update(pose, adt, rate)
       if (live && dist < 45) { const push = r.tech === 'v1' || r.tech === 'v2' || r.tech === 'start'; if (r.skid > 0.12 || r.tech === 'brake') spray.emit(x, y, z, 0, 0.8, 0, 2.4, 2, 0.4); else if (push && r.phase < 0.16 && Math.random() < 0.5) spray.emit(x - Math.cos(a.hd) * -r.side * 0.4, y, z + Math.sin(a.hd) * -r.side * 0.4, 0, 0.4, 0, 1.1, 1, 0.22); else if (r.tech === 'fall' && r.v > 2) spray.emit(x, y, z, 0, 1.4, 0, 3.4, 4, 0.5) }
     }
-    if (this.ghost) this.moveGhost(dt)
+    if (this.ghost) this.moveShadow(this.ghost.m, this.ghost.race.racers[0]!, dt, 1.6)
+    if (this.setup.live) this.moveLive(dt)
     const t = this.actors.find((a) => a.r.id === this.focusId)!; this.stage.focus.set(lerp(t.px, t.x, f), lerp(t.py, t.y, f) + 0.6, lerp(t.pz, t.z, f)); this.stage.shadowRadius = 21
   }
-  private moveGhost(dt: number) {
-    const { m, race } = this.ghost!, g = race.racers[0]!, p = this.course.pos(g.dist, g.d), me = this.target, gr = gradeAt(race, g.dist), c = (g.side > 0 ? 0 : 0.5) + g.phase * 0.5
-    m.visible = Math.abs(g.dist - me.dist) > 1.6 && Math.abs(g.dist - me.dist) < 120 && this.race.t > 0; m.position.set(p.x, p.h + 0.035, p.z); m.rotation.set(-Math.atan(gr), p.heading, 0); m.setLevel(0)
-    m.update(g.tech === 'tuck' ? P.tuck(this.stage.t) : g.tech === 'glide' || g.tech === 'finish' ? P.glide(this.stage.t) : g.tech === 'brake' ? P.PLOW : g.tech === 'v1' || g.tech === 'start' ? P.skateV1(c, 0.6, Math.max(0.04, gr)) : g.tech === 'double' ? P.doublePole(c, 0.6, g.v) : P.skateV2(c, 0.6, g.v), dt, 22)
+  /** Remote skiers: carried on with their last speed and pulled softly towards each new report. */
+  private moveLive(dt: number) {
+    const L = this.setup.live!, me = this.me; for (const s of this.shadows) {
+      const q = L.peek(s.id); if (q) { const want = q.dist + q.v * Math.min(1.5, q.age); s.v = damp(s.v, q.v, 5, dt); s.dist += s.v * dt; s.dist = Math.abs(want - s.dist) > 25 ? want : damp(s.dist, want, 2.5, dt); s.d = damp(s.d, q.d, 4, dt); s.tech = TECHS[q.tech] ?? 'glide'; s.time = q.time; const ph = s.phase + dt * 0.95; if (ph >= 1) s.side = -s.side; s.phase = ph % 1 }
+      this.moveShadow(s.m, s, dt, 0)
+    }
+    this.sent += dt; if (me && this.sent > 0.16 && dt > 0 && this.hud.stage !== 'intro') { this.sent = 0; L.send({ dist: me.dist, d: me.d, v: me.v, phase: me.phase, tech: TECHS.indexOf(me.tech as 'v1'), time: me.finished ? me.time : 0, age: 0 }) }
+  }
+  private moveShadow(m: AthleteModel, g: { dist: number; d: number; v: number; phase: number; side: number; tech: string }, dt: number, min: number) {
+    const p = this.course.pos(g.dist, g.d), me = this.target, gr = gradeAt(this.race, g.dist), c = (g.side > 0 ? 0 : 0.5) + g.phase * 0.5
+    m.visible = Math.abs(g.dist - me.dist) >= min && Math.abs(g.dist - me.dist) < 160 && (this.race.t > 0 || !min); m.position.set(p.x, p.h + 0.035, p.z); m.rotation.set(-Math.atan(gr), p.heading, 0); m.setLevel(Math.abs(g.dist - me.dist) > 40 ? 1 : 0)
+    m.update(this.race.t <= 0 ? P.START : g.tech === 'tuck' ? P.tuck(this.stage.t) : g.tech === 'glide' || g.tech === 'finish' ? P.glide(this.stage.t) : g.tech === 'brake' ? P.PLOW : g.tech === 'v1' || g.tech === 'start' ? P.skateV1(c, 0.6, Math.max(0.04, gr)) : g.tech === 'double' ? P.doublePole(c, 0.6, g.v) : P.skateV2(c, 0.6, g.v), dt, 22)
   }
   private fillHud(dt: number) {
     const h = this.hud, r = this.target, o = this.race.order, i = o.indexOf(r); h.t = this.race.t; h.me = r; h.rank = r.rank; h.field = o.length; h.speed = r.v * 3.6; h.dist = clamp(r.dist, 0, this.race.spec.distance); h.total = this.race.spec.distance
@@ -122,6 +137,7 @@ export class RacePlay {
       h.split = { label: `${(this.race.splitDist[k]! / 1000).toFixed(1).replace('.', ',')} km`, gap: Number.isFinite(best) ? mine - best : 0, rank: done.filter((q) => val(q) < mine).length + 1, at: this.race.t }; emit('split')
     }
     if (this.lastRank && r.rank < this.lastRank && this.race.t > 5 && r.started) { this.count.overtakes++; emit('overtake', r.rank) } this.lastRank = r.rank; if (h.speed > this.count.top) this.count.top = h.speed
+    if (this.setup.live) this.liveHud(h, r)
   }
   private camera(dt: number) {
     const st = this.stage, F = st.focus, h = this.hud, a = this.actors.find((q) => q.r.id === this.focusId)!, r = a.r, pos = new THREE.Vector3(), look = new THREE.Vector3(); let fov = 54, rate = 8
@@ -135,5 +151,11 @@ export class RacePlay {
   }
   /** Runs the rest of the field to the line without drawing it. */
   finishField() { let n = 0; while (!this.race.done && n++ < 60000) stepRace(this.race, this.me && !this.me.finished ? { [this.me.id]: this.input } : {}, 0.05); return this.race }
-  dispose() { for (const a of this.actors) { a.m.removeFromParent(); a.m.dispose() } if (this.ghost) { this.ghost.m.removeFromParent(); this.ghost.m.dispose() } setGameKeys(false) }
+  private liveHud(h: RaceHud, r: Racer) {
+    const ahead = this.shadows.filter((s) => (s.time && r.finished ? s.time < r.time : s.time ? !r.finished || s.time < r.time : s.dist > r.dist)).sort((a, b) => a.dist - b.dist), rest = this.shadows.filter((s) => !ahead.includes(s)).sort((a, b) => b.dist - a.dist), A = ahead[0], B = rest[0]
+    h.rank = ahead.length + 1; h.field = this.shadows.length + 1; const v = Math.max(3, r.v); h.nameA = A?.name ?? ''; h.gapA = A && !A.time ? Math.max(0, (A.dist - r.dist) / v) : NaN; h.nameB = B?.name ?? ''; h.gapB = B && !B.time ? Math.max(0, (r.dist - B.dist) / v) : NaN
+  }
+  /** Track positions of ghost and remote skiers for the course map. */
+  get others(): number[] { return this.shadows.map((s) => s.dist) }
+  dispose() { for (const s of this.shadows) { s.m.removeFromParent(); s.m.dispose() } for (const a of this.actors) { a.m.removeFromParent(); a.m.dispose() } if (this.ghost) { this.ghost.m.removeFromParent(); this.ghost.m.dispose() } setGameKeys(false) }
 }

@@ -15,6 +15,7 @@ import { EventScreen } from './Event.tsx'
 import { JumpHudView, RaceHudView } from './Hud.tsx'
 import { Btn, Icon, IconBtn } from './kit.tsx'
 import { Athletes, Help, Ranks, SettingsScreen, StatsScreen, rememberSetup } from './More.tsx'
+import { Room } from './Online.tsx'
 import { SeriesHub } from './Series.tsx'
 import { Comps, Quick, Training, myAthlete } from './Setup.tsx'
 
@@ -48,7 +49,7 @@ const UI = () => {
   const screen = useGame((s) => s.screen), ses = useGame((s) => s.session); useGame((s) => s.v)
   switch (screen) {
     case 'quick': return <Quick />; case 'comps': return <Comps />; case 'series': return <SeriesHub />; case 'training': return <Training />; case 'athletes': return <Athletes />; case 'ranks': return <Ranks />; case 'stats': return <StatsScreen />; case 'settings': return <SettingsScreen />
-    case 'career': return <CareerScreen />; case 'create': return <Create />; case 'help': return <Help />; case 'event': return ses?.comp ? <EventScreen /> : <Home />
+    case 'career': return <CareerScreen />; case 'create': return <Create />; case 'help': return <Help />; case 'room': return <Room />; case 'event': return ses?.comp ? <EventScreen /> : <Home />
     case 'play': return director.jump ? <JumpHudView key={`${ses?.order}${ses?.phase === 'watch'}`} /> : director.race ? <RaceHudView /> : null
     default: return <Home />
   }
