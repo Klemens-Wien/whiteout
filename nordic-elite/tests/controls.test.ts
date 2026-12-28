@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { REAL_VENUES } from '../src/data/venues.ts'
-import { LESSONS, findStretch } from '../src/game/lessons.ts'
+import { LESSONS, findStretch, lessonsFor } from '../src/game/lessons.ts'
 import { ACTIONS, DEFAULT_KEYS, DEFAULT_PAD, assign, completeBindings, unassigned } from '../src/input/actions.ts'
 import type { Controls } from '../src/input/controls.ts'
 import { shape } from '../src/input/gamepad.ts'
@@ -17,7 +17,7 @@ import { TRIAL_ATHLETE, jumpTrial, parseBoard, raceTrial, verify } from '../src/
 import { PAD, frameOf, type PadKind } from '../src/ui/pad/layout.ts'
 
 const course = buildCourse(REAL_VENUES[3]!.courses[1]!)
-const idle = (): Controls => ({ x: 0, y: 0, a: false, b: false, c: false, pace: 0.56, look: 0 })
+const idle = (): Controls => ({ x: 0, y: 0, a: false, b: false, c: false, d: false, pace: 0.56, look: 0 })
 const solo = (scheme: PushScheme, assist = { corner: 1, rhythm: 0.4, carry: 0 }): Race => makeRace({ course, entries: [{ id: 'me', legs: [{ athlete: TRIAL_ATHLETE, dist: course.length }], startAt: 0, grid: 0, form: 1, wax: 1, isPlayer: true, scheme }], distance: course.length, mu: 0.027, rho: 1.15, wind: 0, seed: 3, gridCols: 1, reserveScale: 0.4, assist })
 /** Skis one stadium lap; `interval` in natural stroke lengths, 0 = never push. */
 function lap(interval: number, level: ControlLevel = 'standard'): { race: Race; time: number; tape: string } {
@@ -95,10 +95,10 @@ describe('devices and settings', () => {
   it('starts on the standard level and keeps old saves', () => {
     expect(levelOf(DEFAULTS)).toBe('standard'); expect(levelOf({ ...DEFAULTS, balance: 0.2 })).toBe(null)
     const old = JSON.parse(JSON.stringify(freshSave())) as { settings: Record<string, unknown> }; delete old.settings.scheme; delete old.settings.keys; old.settings.camRace = 'heli'
-    const save = migrate(old)!; expect(save.settings.scheme).toBe('stroke'); expect(save.settings.camRace).toBe('heli')
+    const save = migrate(old)!; expect(save.settings.scheme).toBe('poles'); expect(save.settings.camRace).toBe('heli')
   })
   it('keeps the touch controls apart and on a small phone screen', () => {
-    for (const kind of ['jump', 'race'] as PadKind[]) for (const btnScale of [0.9, 1, 1.35]) {
+    for (const kind of ['jump', 'poles', 'race'] as PadKind[]) for (const btnScale of [0.9, 1, 1.35]) {
       const boxes = PAD[kind].map((piece) => ({ id: piece.id, ...frameOf(kind, piece, { layout: {}, btnScale }) }))
       for (const a of boxes) { expect(Math.min(a.width, a.height)).toBeGreaterThanOrEqual(64); expect(a.x + a.width).toBeLessThan(667 / 2) }
       for (const a of boxes) for (const b of boxes) if (a.id < b.id) {
@@ -111,13 +111,13 @@ describe('devices and settings', () => {
 })
 
 describe('lessons', () => {
-  it('has eight lessons that begin on suitable ground', () => {
-    expect(LESSONS).toHaveLength(8)
+  it('has lessons for every scheme that begin on suitable ground', () => {
+    expect(lessonsFor('poles')).toHaveLength(9); expect(lessonsFor('stroke')).toHaveLength(8)
     for (const venue of REAL_VENUES) { const loop = buildCourse(venue.courses[0]!); expect(findStretch(loop, 90, (grade) => Math.abs(grade) < 0.035), venue.id).not.toBeNull(); for (const lesson of LESSONS) if (lesson.scene === 'race') { const start = lesson.start(loop); expect(start.dist).toBeGreaterThan(0); expect(start.dist).toBeLessThan(loop.length * 1.2) } }
   })
   it('can be passed by doing what the lesson asks', () => {
     const loop = buildCourse(REAL_VENUES[3]!.courses[0]!)
-    for (const lesson of LESSONS) {
+    for (const lesson of lessonsFor('stroke')) {
       if (lesson.scene !== 'race') continue
       const start = lesson.start(loop), race = makeRace({ course: loop, entries: [{ id: 'me', legs: [{ athlete: TRIAL_ATHLETE, dist: 9000 }], startAt: 0, grid: 0, form: 1, wax: 1, isPlayer: true, scheme: 'stroke' }], distance: 9000, mu: 0.027, rho: 1.15, wind: 0, seed: 3, gridCols: 1, reserveScale: 0.5, assist: { corner: 1, rhythm: 0.4 } }), me = race.racers[0]!; Object.assign(me, { dist: start.dist, v: start.speed })
       const check = lesson.check(), intent = new RaceIntent({ autoTuck: true, autoBrake: true }), controls = idle(), factor = lesson.id === 'sprint' ? 0.66 : 0.95; let since = 9, progress = 0, side = 1

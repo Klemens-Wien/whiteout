@@ -1,7 +1,7 @@
 import { clamp, lerp, smooth, smoothstep } from './math.ts'
 
 /** Reads the pushes of a human skier. Rules and reasons: docs/CONTROLS.md. */
-export type PushScheme = 'beat' | 'stroke' | 'load'
+export type PushScheme = 'beat' | 'stroke' | 'load' | 'poles'
 export type PushQuality = 'none' | 'perfect' | 'good' | 'off' | 'hasty'
 
 export interface StrokeAssist {

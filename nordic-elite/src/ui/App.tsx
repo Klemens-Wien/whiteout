@@ -10,12 +10,14 @@ import { startAudio } from '../audio/audio.ts'
 import { hushSpeaker, startSpeaker } from '../audio/speaker.ts'
 import { CareerScreen, Create } from './Career.tsx'
 import { EventScreen } from './Event.tsx'
-import { JumpHudView, RaceHudView } from './Hud.tsx'
+import { JumpHudView } from './hud/JumpHud.tsx'
+import { RaceHudView } from './hud/RaceHud.tsx'
 import { Home, openMenuVenue, showHero } from './Home.tsx'
 import { Btn } from './kit.tsx'
 import { Modes } from './Modes.tsx'
 import { Venues } from './Venues.tsx'
 import { Athletes } from './Athletes.tsx'
+import { ControlGuide } from './ControlGuide.tsx'
 import { Help } from './Help.tsx'
 import { Ranks, SettingsScreen, StatsScreen } from './More.tsx'
 import { rememberSetup } from './setupReturn.ts'
@@ -48,7 +50,7 @@ export const Screens = () => {
   const screen = useGame((s) => s.screen), ses = useGame((s) => s.session); useGame((s) => s.v)
   switch (screen) {
     case 'quick': return <Quick />; case 'comps': return <Comps />; case 'series': return <SeriesHub />; case 'training': return <Training />; case 'athletes': return <Athletes />; case 'ranks': return <Ranks />; case 'stats': return <StatsScreen />; case 'settings': return <SettingsScreen />
-    case 'career': return <CareerScreen />; case 'create': return <Create />; case 'help': return <Help />; case 'room': return <Room />; case 'tutorial': return <Tutorial />; case 'modes': return <Modes />; case 'venues': return <Venues />; case 'event': return ses?.comp ? <EventScreen /> : <Home />
+    case 'career': return <CareerScreen />; case 'create': return <Create />; case 'help': return <Help />; case 'controls': return <ControlGuide />; case 'room': return <Room />; case 'tutorial': return <Tutorial />; case 'modes': return <Modes />; case 'venues': return <Venues />; case 'event': return ses?.comp ? <EventScreen /> : <Home />
     case 'play': return director.jump ? <JumpHudView key={`${ses?.order}${ses?.phase === 'watch'}`} /> : director.race ? <RaceHudView /> : null
     default: return <Home />
   }

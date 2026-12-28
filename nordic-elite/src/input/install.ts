@@ -6,7 +6,7 @@ import { useGame } from '../state/store.ts'
 import { DEFAULT_KEYS, DEFAULT_PAD, completeBindings } from './actions.ts'
 import { activePad } from './gamepad.ts'
 import { buzz } from './haptics.ts'
-import { config, installInput, isPlaying, setSignalHandler } from './input.ts'
+import { config, effort, installInput, isPlaying, setSignalHandler } from './input.ts'
 import { stepMenuPad } from './menuPad.ts'
 
 const RUMBLE: Partial<Record<GameEvent, [milliseconds: number, strength: number]>> = {
@@ -15,6 +15,7 @@ const RUMBLE: Partial<Record<GameEvent, [milliseconds: number, strength: number]
 function apply(s: Settings) {
   config.keys = completeBindings(s.keys, DEFAULT_KEYS); config.pad = completeBindings(s.pad, DEFAULT_PAD)
   config.tuning = { dead: s.padDead, sens: s.padSens }; config.lookSens = s.lookSens
+  config.ownEffort = s.scheme === 'poles'; effort.latching = s.latch
 }
 /** Connects devices, settings and vibration. Call once when the app starts. */
 export function installControls(onPause: () => void): () => void {

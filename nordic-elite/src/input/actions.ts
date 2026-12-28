@@ -1,5 +1,5 @@
 /** Everything a player can do, with the default keys and gamepad buttons. */
-export const ACTIONS = ['left', 'right', 'up', 'down', 'push', 'second', 'brake', 'faster', 'slower', 'lookLeft', 'lookRight', 'camera'] as const
+export const ACTIONS = ['left', 'right', 'up', 'down', 'push', 'second', 'brake', 'faster', 'sprint', 'curve', 'slower', 'lookLeft', 'lookRight', 'camera'] as const
 export type Action = (typeof ACTIONS)[number]
 export type Bindings<T> = Record<Action, T[]>
 type Scene = 'jump' | 'race' | 'both'
@@ -7,20 +7,21 @@ type Scene = 'jump' | 'race' | 'both'
 export const ACTION_INFO: Record<Action, { name: string; scene: Scene }> = {
   left: { name: 'Links', scene: 'both' }, right: { name: 'Rechts', scene: 'both' },
   up: { name: 'Vorlage (Springen)', scene: 'jump' }, down: { name: 'Rücklage (Springen)', scene: 'jump' },
-  push: { name: 'Abstoß, Absprung, Telemark', scene: 'both' }, second: { name: 'Parallele Landung', scene: 'jump' },
+  push: { name: 'Stockeinsatz, Absprung, Telemark', scene: 'both' }, second: { name: 'Parallele Landung', scene: 'jump' },
   brake: { name: 'Bremsen (Langlauf)', scene: 'race' },
-  faster: { name: 'Tempo höher (vorgegebener Takt)', scene: 'race' }, slower: { name: 'Tempo tiefer (vorgegebener Takt)', scene: 'race' },
+  faster: { name: 'Beschleunigen, bergab Hocke', scene: 'race' }, sprint: { name: 'Sprint', scene: 'race' }, curve: { name: 'Kurventechnik', scene: 'race' },
+  slower: { name: 'Tempo tiefer (vorgegebener Takt)', scene: 'race' },
   lookLeft: { name: 'Nach links schauen', scene: 'both' }, lookRight: { name: 'Nach rechts schauen', scene: 'both' },
   camera: { name: 'Kamera wechseln', scene: 'both' },
 }
 export const DEFAULT_KEYS: Bindings<string> = {
   left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], up: ['ArrowUp', 'KeyW'], down: ['ArrowDown', 'KeyS'],
-  push: ['Space'], second: ['ShiftLeft', 'KeyP'], brake: ['ArrowDown', 'KeyS'], faster: ['ArrowUp', 'KeyW'], slower: ['KeyX'],
+  push: ['Space'], second: ['ShiftLeft', 'KeyP'], brake: ['ArrowDown', 'KeyS'], faster: ['ArrowUp', 'KeyW'], sprint: ['ShiftLeft', 'KeyK'], curve: ['KeyF', 'KeyJ'], slower: ['KeyX'],
   lookLeft: ['KeyQ'], lookRight: ['KeyE'], camera: ['KeyC'],
 }
 /** Button numbers of the "standard" gamepad mapping. */
 export const DEFAULT_PAD: Bindings<number> = {
-  left: [14], right: [15], up: [12], down: [13], push: [0, 7], second: [1], brake: [1, 6], faster: [5], slower: [4], lookLeft: [], lookRight: [], camera: [3],
+  left: [14], right: [15], up: [12], down: [13], push: [0, 7], second: [1], brake: [1, 6], faster: [5], sprint: [2], curve: [4], slower: [11], lookLeft: [], lookRight: [], camera: [3],
 }
 export const PAD_BUTTON_NAME = ['A / Kreuz', 'B / Kreis', 'X / Quadrat', 'Y / Dreieck', 'LB / L1', 'RB / R1', 'LT / L2', 'RT / R2', 'Ansicht', 'Menü', 'Linker Stick', 'Rechter Stick', 'Steuerkreuz oben', 'Steuerkreuz unten', 'Steuerkreuz links', 'Steuerkreuz rechts']
 

@@ -4,7 +4,7 @@ import { game, useGame } from '../state/store.ts'
 import { Btn, Page } from './kit.tsx'
 import { MapCredits } from './MapCredits.tsx'
 
-const TOUCH: Partial<Record<Action, string>> = { left: 'Lenkdaumen', push: 'Andere Bildschirmhälfte', second: 'Taste Parallel', brake: 'Taste Bremse oder nach unten wischen', lookLeft: 'Oben auf der Abstoßseite ziehen', camera: 'Kamerasymbol' }
+const TOUCH: Partial<Record<Action, string>> = { left: 'Lenkdaumen', push: 'Große Taste', faster: 'Taste Beschleunigen', sprint: 'Taste Sprint', curve: 'Taste Kurve', second: 'Taste Parallel', brake: 'Lenkdaumen nach unten', lookLeft: 'Oben auf der Abstoßseite ziehen', camera: 'Kamerasymbol' }
 
 /** One table for all devices, always with the current assignment. */
 function ControlTable({ rows }: { rows: [Action, string][] }) {
@@ -16,19 +16,19 @@ function ControlTable({ rows }: { rows: [Action, string][] }) {
 }
 export function Help() {
   const release = useGame((q) => q.save.settings.takeoff) === 'release'
-  return <Page title="So wird gespielt" foot={<><span className="grow" /><Btn pri on={() => game().go('tutorial')}>Steuerung üben</Btn></>}>
+  return <Page title="So wird gespielt" foot={<><span className="grow" /><Btn id="guide" on={() => game().go('controls')}>Alle Tasten</Btn><Btn pri on={() => game().go('tutorial')}>Steuerung üben</Btn></>}>
     <div className="cols">
       <section className="stack"><h2>Skispringen</h2>
-        <p>{release ? 'Drück bei Grün und bleib drauf: So sitzt der Athlet tief und wird schnell. Lass los, wenn der Balken das grüne Feld erreicht.' : 'Drück bei Grün, um loszufahren, und noch einmal, wenn der Balken das grüne Feld erreicht.'} Die Streckung dauert 0,3 Sekunden und muss genau an der Kante enden.</p>
-        <p>In der Luft den Punkt ruhig in der Mitte halten. Etwas Vorlage trägt weiter, zu viel kippt. Setz den Telemark, bevor die Ski den Schnee berühren: Zu früh kostet Weite, zu spät Haltungsnoten.</p>
+        <p>{release ? 'Drück bei Grün und bleib drauf: So sitzt der Athlet tief und wird schnell. Lass los, wenn sich der Ring um den Athleten schließt.' : 'Drück bei Grün, um loszufahren, und noch einmal, wenn sich der Ring um den Athleten schließt.'} Die Streckung dauert 0,3 Sekunden und muss genau an der Kante enden.</p>
+        <p>Leuchtet am Ring ein Bogen, kippt der Athlet: Lenke sanft zum Bogen hin. Etwas Vorlage trägt weiter, zu viel kippt. Setz den Telemark, bevor die Ski den Schnee berühren: Zu früh kostet Weite, zu spät Haltungsnoten.</p>
       </section>
       <section className="stack"><h2>Langlauf</h2>
-        <p>Jeder Druck ist ein Abstoß. Dein Abstand zwischen zwei Abstößen bestimmt das Tempo: am Berg kürzer, in der Ebene länger. Gleichmäßige Abstöße bringen mit derselben Kraft mehr Tempo, Hämmern bringt nichts.</p>
-        <p>Hart und Sprint leeren die Reserve, Locker und Gleiten füllen sie. Ist sie leer, bricht der Athlet ein. Im Windschatten sparst du bis zu einem Drittel des Luftwiderstands. Bergab gedrückt halten für die Hocke, vor engen Kurven bremsen und innen anfahren.</p>
+        <p>Die Beine laufen von selbst, du setzt die Stöcke: Tippe Stockeinsatz, sobald sich der Ring schließt. Ein guter Takt bringt mit derselben Kraft deutlich mehr Tempo, Hämmern bremst.</p>
+        <p>Beschleunigen und Sprint rasten beim Antippen ein und leeren die Ausdauer, Gleiten und die Hocke füllen sie. Ist sie leer, bricht der Athlet ein. Bergab wird Beschleunigen zur Hocke. In engen Kurven die Taste Kurve halten und innen anfahren. Im Windschatten sparst du bis zu einem Drittel des Luftwiderstands.</p>
       </section>
     </div>
     <h2 style={{ margin: '20px 0 8px' }}>Belegung</h2>
-    <ControlTable rows={[['left', 'Lenken, Gleichgewicht'], ['push', 'Abstoß, Hocke, Absprung, Telemark'], ['second', 'Parallele Landung'], ['brake', 'Bremsen'], ['lookLeft', 'Umsehen'], ['camera', 'Kamera wechseln']]} />
+    <ControlTable rows={[['left', 'Lenken, Gleichgewicht'], ['push', 'Stockeinsatz, Absprung, Telemark'], ['faster', 'Beschleunigen, bergab Hocke'], ['sprint', 'Sprint'], ['curve', 'Kurventechnik'], ['second', 'Parallele Landung'], ['brake', 'Bremsen'], ['lookLeft', 'Umsehen'], ['camera', 'Kamera wechseln']]} />
     <h2 style={{ margin: '20px 0 8px' }}>Quellen und Rechte</h2>
     <p className="mute small">Namen und Ergebnisse echter Athleten stammen aus den Quellen in der Athletenansicht. Aussehen, Spielstärken und Karriereverläufe sind erfunden. Das Spiel gehört zu keinem Verband und keinem Veranstalter.</p>
     <MapCredits />

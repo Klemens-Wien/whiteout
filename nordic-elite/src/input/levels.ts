@@ -12,9 +12,9 @@ export type ControlLevel = 'easy' | 'standard' | 'pro'
 
 /** Values measured with tools/control-lab.ts, results in docs/CONTROLS.md. */
 export const LEVELS: Record<ControlLevel, ControlSetup> = {
-  easy: { scheme: 'stroke', takeoff: 'tap', balance: 0.85, corner: 0.9, rhythm: 1, carry: 3, autoTuck: true, autoBrake: true, autoJump: true, autoLand: true, holdLanding: false },
-  standard: { scheme: 'stroke', takeoff: 'release', balance: 0.45, corner: 0.55, rhythm: 0.4, carry: 0, autoTuck: false, autoBrake: false, autoJump: false, autoLand: false, holdLanding: false },
-  pro: { scheme: 'stroke', takeoff: 'release', balance: 0, corner: 0, rhythm: 0, carry: 0, autoTuck: false, autoBrake: false, autoJump: false, autoLand: false, holdLanding: true },
+  easy: { scheme: 'poles', takeoff: 'tap', balance: 0.85, corner: 0.9, rhythm: 1, carry: 3, autoTuck: true, autoBrake: true, autoJump: true, autoLand: true, holdLanding: false },
+  standard: { scheme: 'poles', takeoff: 'release', balance: 0.45, corner: 0.55, rhythm: 0.4, carry: 0, autoTuck: false, autoBrake: false, autoJump: false, autoLand: false, holdLanding: false },
+  pro: { scheme: 'poles', takeoff: 'release', balance: 0, corner: 0, rhythm: 0, carry: 0, autoTuck: false, autoBrake: false, autoJump: false, autoLand: false, holdLanding: true },
 }
 export const LEVEL_NAME: Record<ControlLevel, string> = { easy: 'Einfach', standard: 'Standard', pro: 'Profi' }
 

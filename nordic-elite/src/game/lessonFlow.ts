@@ -11,7 +11,7 @@ import { game, mark } from '../state/store.ts'
 import { director } from './director.ts'
 import { look } from './flow.ts'
 import { JumpPlay } from './JumpPlay.ts'
-import { LESSONS, lessonById, lessonMark, type JumpLesson, type LessonStart, type RaceLesson } from './lessons.ts'
+import { lessonById, lessonMark, lessonsFor, type JumpLesson, type LessonStart, type RaceLesson } from './lessons.ts'
 import { RacePlay } from './RacePlay.ts'
 
 /** What the lesson panel shows. Read every frame, changed only here. */
@@ -70,5 +70,8 @@ export async function startLesson(id: string) {
   game().bump()
 }
 /** The next lesson in order, or null after the last one. */
-export const lessonAfter = (id: string) => LESSONS[LESSONS.findIndex((lesson) => lesson.id === id) + 1] ?? null
+export function lessonAfter(id: string) {
+  const list = lessonsFor(game().save.settings.scheme)
+  return list[list.findIndex((lesson) => lesson.id === id) + 1] ?? null
+}
 export function leaveLessons() { director.stop(); game().set({ session: null, paused: false, screen: 'tutorial', tab: '' }) }

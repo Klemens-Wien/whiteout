@@ -4,7 +4,7 @@ import { activePad } from '../input/gamepad.ts'
 import { LEVELS, LEVEL_NAME, levelOf, type ControlLevel } from '../input/levels.ts'
 import { game, useGame } from '../state/store.ts'
 import { Btn, Range, Seg, Switch, useTick } from './kit.tsx'
-import type { PadKind } from './pad/layout.ts'
+import { padKind } from './pad/layout.ts'
 import { PadEditor, coarse } from './Touch.tsx'
 
 type Part = 'level' | 'touch' | 'keys' | 'pad'
@@ -32,8 +32,9 @@ function LevelPart() {
   return <>
     <Seg label="Steuerungsstufe" v={level ?? 'own'} set={(next) => { if (next !== 'own') set(LEVELS[next]) }} items={[...(Object.keys(LEVELS) as ControlLevel[]).map((id) => [id, LEVEL_NAME[id]] as const), ...(level ? [] : [['own', 'Eigene'] as const])]} />
     <p className="mute">{level ? LEVEL_TEXT[level] : 'Du hast einzelne Werte geändert.'}</p>
-    <div><Btn on={() => game().go('tutorial')}>Steuerung üben</Btn></div>
-    <Seg label="Abstoß im Langlauf" v={s.scheme} set={(scheme) => set({ scheme })} items={[['stroke', 'Tippen, eigener Rhythmus'], ['load', 'Halten und loslassen'], ['beat', 'Takt vorgegeben']]} />
+    <div className="row wraprow"><Btn on={() => game().go('tutorial')}>Steuerung üben</Btn><Btn ghost on={() => game().go('controls')}>Alle Tasten ansehen</Btn></div>
+    <Seg label="Abstoß im Langlauf" v={s.scheme} set={(scheme) => set({ scheme })} items={[['poles', 'Vier Tasten'], ['stroke', 'Eine Taste, eigener Rhythmus'], ['load', 'Eine Taste, halten und loslassen'], ['beat', 'Tempo wählen, Takt vorgegeben']]} />
+    {s.scheme === 'poles' && <Switch label="Beschleunigen und Sprint rasten ein" sub="Aus: Sie wirken nur, solange du sie hältst" v={s.latch} set={(latch) => set({ latch })} />}
     <Seg label="Absprung" v={s.takeoff} set={(takeoff) => set({ takeoff })} items={[['release', 'Halten und loslassen'], ['tap', 'Tippen']]} />
     <Range label="Hilfe beim Gleichgewicht" v={s.balance} set={(balance) => set({ balance })} />
     <Range label="Hilfe in Kurven" v={s.corner} set={(corner) => set({ corner })} />
@@ -51,17 +52,17 @@ function LevelPart() {
 }
 
 function TouchPart() {
-  const s = useGame((q) => q.save.settings), set = useGame((q) => q.setting), [kind, setKind] = useState<PadKind>('jump')
+  const s = useGame((q) => q.save.settings), set = useGame((q) => q.setting), [scene, setScene] = useState<'jump' | 'race'>('race')
   return <>
-    <Switch label="Linkshändig" sub="Lenken rechts, Abstoß links" v={s.lefty} set={(lefty) => set({ lefty })} />
+    <Switch label="Linkshändig" sub="Lenken rechts, Tasten links" v={s.lefty} set={(lefty) => set({ lefty })} />
     <Seg label="Lenkung" v={s.stick} set={(stick) => set({ stick })} items={[['float', 'Dort, wo der Daumen aufsetzt'], ['fixed', 'Fester Platz']]} />
     <Range label="Empfindlichkeit der Lenkung" v={s.sens} set={(sens) => set({ sens })} min={0.6} max={1.4} />
     <Range label="Empfindlichkeit beim Umsehen" v={s.lookSens} set={(lookSens) => set({ lookSens })} min={0.4} max={1.6} />
-    <Switch label="Wischgeste zum Bremsen" sub="Auf der Abstoßseite nach unten wischen und halten" v={s.gestures} set={(gestures) => set({ gestures })} />
+    <Switch label="Wischgeste zum Bremsen" sub="Auf der großen Taste nach unten wischen und halten" v={s.gestures} set={(gestures) => set({ gestures })} />
     <Range label="Größe der Tasten" v={s.btnScale} set={(btnScale) => set({ btnScale })} min={0.9} max={1.35} />
     <Range label="Deckkraft" v={s.btnAlpha} set={(btnAlpha) => set({ btnAlpha })} />
-    <Seg label="Tasten verschieben" v={kind} set={setKind} items={[['jump', 'Springen'], ['race', 'Langlauf']]} />
-    <PadEditor kind={kind} />
+    <Seg label="Tasten verschieben" v={scene} set={setScene} items={[['race', 'Langlauf'], ['jump', 'Springen']]} />
+    <PadEditor kind={padKind(scene, s.scheme)} />
     <div><Btn ghost on={() => set({ layout: {}, btnScale: 1, btnAlpha: 0.8 })}>Anordnung zurücksetzen</Btn></div>
     <Switch label="Vibration" sub={'vibrate' in navigator ? undefined : 'Dieser Browser unterstützt keine Vibration'} v={s.vibrate} set={(vibrate) => set({ vibrate })} />
   </>
@@ -87,7 +88,7 @@ function KeyPart() {
     return () => window.removeEventListener('keydown', listen, { capture: true })
   })
   return <>
-    <p className="mute">Wähle eine Aktion und drücke die neue Taste. Escape pausiert immer. Die Ziffern 1 bis 4 setzen das Tempo, wenn der Takt vorgegeben ist.</p>
+    <p className="mute">Wähle eine Aktion und drücke die neue Taste. Escape pausiert immer. Die Ziffern 1 bis 4 setzen das Tempo direkt.</p>
     <ul>{ACTIONS.map((action) => <BindingRow key={action} name={ACTION_INFO[action].name} value={keys[action].map(keyName).join(' oder ')} waiting={waiting === action} on={() => setWaiting(action)} />)}</ul>
     <MissingActions list={unassigned(keys)} />
     <div><Btn ghost on={() => set({ keys: {} })}>Tasten zurücksetzen</Btn></div>

@@ -3,7 +3,7 @@ import { consumeLatches, readControls, setGameKeys } from '../input/input.ts'
 import { JumpIntent, type JumpCue, type JumpIntentOptions } from '../input/jumpIntent.ts'
 import { LEVELS, jumpOptions } from '../input/levels.ts'
 import type { AthleteOptions } from '../render/athlete/AthleteModel.ts'
-import type { Stage } from '../render/Stage.ts'
+import { NO_SHIFT, type Stage } from '../render/Stage.ts'
 import { landHalf } from '../render/world/geo.ts'
 import { crowdState } from '../render/world/crowd.ts'
 import type { HillModel } from '../render/world/HillModel.ts'
@@ -30,6 +30,7 @@ export interface JumpSetup {
   auto?: boolean          // start without waiting (spectator view)
   who?: Jumper            // name on the big screen
 }
+const SHIFT = { wide: 0.1, tall: 0.04 }
 export type JumpStageName = 'intro' | 'ready' | 'run' | 'landed' | 'replay' | 'over'
 /** Live values for the HUD, read every frame without going through React. */
 export interface JumpHud { stage: JumpStageName; phase: JumpState['phase']; speed: number; p: number; r: number; toEdge: number; eta: number; wind: number; cross: number; dist: number; hgt: number; ttg: number; light: number; clock: number; timing: number; mode: LandMode; t: number; rise: number; release: boolean; down: boolean }
@@ -113,7 +114,7 @@ export class JumpPlay {
       else { const side = o.x < -20 ? -1 : 1, zc = H.xEnd - 7; pos.set(o.x + side * 4.5, o.y + H.landY(zc) + 1.9, o.z + zc); look.copy(P).y += 0.95; const d = pos.distanceTo(P); fov = clamp(310 / Math.max(6, d), 4.6, 34); rate = this.lastTv ? 5 : 0; this.lastTv = true; if (h.stage === 'landed') { fov = clamp(170 / Math.max(6, d), 3.6, 28) } }
     }
     if (h.stage === 'ready' || (h.stage === 'run' && s.phase !== 'outrun')) orbit(pos, look, P, this.look * 0.5)
-    st.shift = h.stage === 'landed' ? 0 : 0.1; st.aim({ pos, look, fov, blur }, rate, dt); this.cut = false
+    st.shift = h.stage === 'landed' ? NO_SHIFT : SHIFT; st.aim({ pos, look, fov, blur }, rate, dt); this.cut = false
   }
   private lastTv = false; private lastShot = -1
   /** Fixed television positions beside the hill: table, slope, landing. */

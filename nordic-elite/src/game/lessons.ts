@@ -1,17 +1,17 @@
 import type { Course } from '../sim/course.ts'
 import type { JumpState } from '../sim/jump.ts'
 import { gradeAt, type Race, type Racer } from '../sim/race.ts'
-import { naturalLength, paceOf } from '../sim/stroke.ts'
+import { naturalLength, paceOf, type PushScheme } from '../sim/stroke.ts'
 
-/** Eight lessons, one new action each. Rules: docs/CONTROLS.md. */
-export type LessonId = 'steer' | 'push' | 'rhythm' | 'sprint' | 'hills' | 'takeoff' | 'flight' | 'landing'
+/** One new action per lesson. Rules: docs/CONTROLS.md. */
+export type LessonId = 'steer' | 'push' | 'rhythm' | 'sprint' | 'hills' | 'curve' | 'takeoff' | 'flight' | 'landing'
 export interface LessonStart { dist: number; speed: number }
 /** Called every frame, returns the progress 0..1. */
 export type RaceCheck = (race: Race, me: Racer, dt: number) => number
 export interface JumpVerdict { done: boolean; text: string }
 
 interface LessonBase { id: LessonId; title: string; goal: string }
-export interface RaceLesson extends LessonBase { scene: 'race'; start: (course: Course) => LessonStart; check: () => RaceCheck }
+export interface RaceLesson extends LessonBase { scene: 'race'; only?: PushScheme; start: (course: Course) => LessonStart; check: () => RaceCheck }
 export interface JumpLesson extends LessonBase { scene: 'jump'; verdict: (state: JumpState) => JumpVerdict }
 export type Lesson = RaceLesson | JumpLesson
 
@@ -37,6 +37,16 @@ function summit(course: Course): number {
   return findStretch(course, 60, (grade) => grade > 0.03) ?? 30
 }
 
+/** A run-up of a few strokes before the tightest bend that is not on a climb. */
+function beforeBend(course: Course): number {
+  let best = 60, tightest = 0
+  for (let s = 60; s < course.length; s += STEP) {
+    const bend = Math.abs(course.at(course.curv, s))
+    if (bend > tightest && course.at(course.grade, s) < 0.03) { tightest = bend; best = s }
+  }
+  return Math.max(10, best - 45)
+}
+
 const steerCheck = (): RaceCheck => {
   let side = 0, changes = 0
   return (race, me) => {
@@ -45,7 +55,14 @@ const steerCheck = (): RaceCheck => {
     return Math.min(1, changes / 5)
   }
 }
-const pushCheck = (): RaceCheck => (_race, me) => Math.min(1, me.v / (16 / 3.6))
+const GOOD_TAPS = 4
+const pushCheck = (): RaceCheck => {
+  let last = -9, good = 0
+  return (_race, me) => {
+    if (me.tapAt !== last) { last = me.tapAt; if (me.lastTap === 'perfect' || me.lastTap === 'good') good++ }
+    return Math.min(1, me.v / (16 / 3.6), me.spec.scheme === 'poles' ? good / GOOD_TAPS : 1)
+  }
+}
 const rhythmCheck = (): RaceCheck => {
   let last = -9, streak = 0
   return (_race, me) => {
@@ -56,7 +73,7 @@ const rhythmCheck = (): RaceCheck => {
 const sprintCheck = (): RaceCheck => {
   let seconds = 0
   return (race, me, dt) => {
-    const effort = me.stroke ? paceOf(me.stroke, naturalLength(gradeAt(race, me.dist))) : me.input.pace
+    const effort = me.stroke && me.spec.scheme !== 'poles' ? paceOf(me.stroke, naturalLength(gradeAt(race, me.dist))) : me.input.pace
     const waiting = me.stroke !== null && me.stroke.since > me.stroke.length * 1.6
     if (effort > 0.88 && !waiting) seconds += dt
     return Math.min(1, seconds / 5)
@@ -72,32 +89,43 @@ const hillsCheck = (): RaceCheck => {
     return Math.min(1, climbed / 45) * 0.5 + Math.min(1, tucked / 3) * 0.5
   }
 }
+const curveCheck = (): RaceCheck => {
+  let held = 0
+  return (race, me, dt) => {
+    const { course } = race.spec, bend = Math.abs(course.at(course.curv, me.dist))
+    if (me.input.edge && bend > 0.012 && me.v > 4 && me.skid < 0.3) held += dt
+    return Math.min(1, held / 2)
+  }
+}
 
 const seconds = (value: number) => `${Math.abs(value).toFixed(2).replace('.', ',')} Sekunden`
 function takeoffVerdict(s: JumpState): JumpVerdict {
   if (Math.abs(s.pressErr) <= 0.06) return { done: true, text: 'Genau an der Kante gestreckt.' }
-  return { done: false, text: `${seconds(s.pressErr)} zu ${s.pressErr > 0 ? 'früh' : 'spät'}. Achte auf das grüne Ende des Balkens.` }
+  return { done: false, text: `${seconds(s.pressErr)} zu ${s.pressErr > 0 ? 'früh' : 'spät'}. Achte darauf, wann sich der Ring schließt.` }
 }
 function flightVerdict(s: JumpState): JumpVerdict {
   const deviation = Math.sqrt(s.devFlight / Math.max(1, s.devN))
-  if (s.crashWhere !== 'air' && deviation < 0.42) return { done: true, text: 'Ruhiger Flug, der Punkt blieb nahe der Mitte.' }
-  return { done: false, text: 'Der Punkt war zu weit außen. Lenke früh und nur wenig dagegen.' }
+  if (s.crashWhere !== 'air' && deviation < 0.42) return { done: true, text: 'Ruhiger Flug, der Athlet blieb im Gleichgewicht.' }
+  return { done: false, text: 'Zu unruhig. Lenke früh und nur wenig zum leuchtenden Bogen.' }
 }
 function landingVerdict(s: JumpState): JumpVerdict {
-  if (s.crashed) return { done: false, text: 'Gestürzt. Setz die Landung an, bevor der Balken voll ist, und halte danach das Gleichgewicht.' }
+  if (s.crashed) return { done: false, text: 'Gestürzt. Setz die Landung an, bevor der Ring ganz zu ist, und halte danach das Gleichgewicht.' }
   if (s.mode === 'telemark' && s.telemark >= 0.7) return { done: true, text: 'Telemark gesetzt und gestanden.' }
-  return { done: false, text: 'Noch kein Telemark. Drücke, sobald der Balken das grüne Ende erreicht.' }
+  return { done: false, text: 'Noch kein Telemark. Drücke, sobald sich der Ring schließt.' }
 }
 
 export const LESSONS: Lesson[] = [
   { id: 'steer', title: 'Lenken', goal: 'Wechsle fünfmal zwischen dem linken und dem rechten Rand der Loipe.', scene: 'race', start: (c) => ({ dist: flat(c), speed: 6 }), check: steerCheck },
-  { id: 'push', title: 'Abstoßen', goal: 'Komm aus dem Stand auf 16 km/h.', scene: 'race', start: (c) => ({ dist: flat(c), speed: 0 }), check: pushCheck },
+  { id: 'push', title: 'Antreten', goal: 'Komm aus dem Stand auf 16 km/h, mit mindestens vier sauberen Abstößen.', scene: 'race', start: (c) => ({ dist: flat(c), speed: 0 }), check: pushCheck },
   { id: 'rhythm', title: 'Rhythmus finden', goal: 'Lauf neun gleichmäßige Abstöße hintereinander.', scene: 'race', start: (c) => ({ dist: flat(c), speed: 4 }), check: rhythmCheck },
-  { id: 'sprint', title: 'Sprinten', goal: 'Halte fünf Sekunden lang den Sprint. Die Reserve sinkt dabei schnell.', scene: 'race', start: (c) => ({ dist: flat(c), speed: 5 }), check: sprintCheck },
+  { id: 'sprint', title: 'Sprinten', goal: 'Halte fünf Sekunden lang den Sprint. Die Ausdauer sinkt dabei schnell.', scene: 'race', start: (c) => ({ dist: flat(c), speed: 5 }), check: sprintCheck },
   { id: 'hills', title: 'Bergauf und bergab', goal: 'Lauf den Anstieg hoch und geh danach drei Sekunden in die Hocke.', scene: 'race', start: (c) => ({ dist: summit(c), speed: 3.5 }), check: hillsCheck },
+  { id: 'curve', title: 'Enge Kurve', goal: 'Halte in der Kurve zwei Sekunden lang die Taste Kurve, ohne dass die Ski rutschen.', scene: 'race', only: 'poles', start: (c) => ({ dist: beforeBend(c), speed: 7.5 }), check: curveCheck },
   { id: 'takeoff', title: 'Absprung', goal: 'Streck dich genau an der Kante, höchstens 0,06 Sekunden daneben.', scene: 'jump', verdict: takeoffVerdict },
-  { id: 'flight', title: 'Flug', goal: 'Halte den Punkt in der Luft nahe der Mitte.', scene: 'jump', verdict: flightVerdict },
+  { id: 'flight', title: 'Flug', goal: 'Halte den Athleten in der Luft ruhig im Gleichgewicht.', scene: 'jump', verdict: flightVerdict },
   { id: 'landing', title: 'Landung', goal: 'Setz einen Telemark und steh ihn.', scene: 'jump', verdict: landingVerdict },
 ]
+/** Lessons that make sense for the chosen way of pushing. */
+export const lessonsFor = (scheme: PushScheme): Lesson[] => LESSONS.filter((lesson) => lesson.scene === 'jump' || !lesson.only || lesson.only === scheme)
 export const lessonById = (id: string): Lesson | undefined => LESSONS.find((lesson) => lesson.id === id)
 export const lessonMark = (id: LessonId) => `lesson:${id}`

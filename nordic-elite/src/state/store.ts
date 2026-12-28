@@ -6,7 +6,7 @@ import type { SeasonEvent } from '../sim/season.ts'
 import { allBoards, betterThan, parseBoard, type BoardInfo } from '../sim/trial.ts'
 import { loadSave, persistent, writeSave, type LocalScore, type Save, type Settings, type Stats } from './save.ts'
 
-export type Screen = 'home' | 'quick' | 'comps' | 'series' | 'training' | 'athletes' | 'ranks' | 'stats' | 'settings' | 'career' | 'create' | 'event' | 'play' | 'help' | 'room' | 'tutorial' | 'modes' | 'venues'
+export type Screen = 'home' | 'quick' | 'comps' | 'series' | 'training' | 'athletes' | 'ranks' | 'stats' | 'settings' | 'career' | 'create' | 'event' | 'play' | 'help' | 'room' | 'tutorial' | 'modes' | 'venues' | 'controls'
 export type SessionCtx = { kind: 'quick' } | { kind: 'series'; slot: 'series' | 'cup' } | { kind: 'career'; event: SeasonEvent } | { kind: 'trial'; live?: boolean; board: BoardInfo; rival: { name: string; value: number; tape: string } | null } | { kind: 'practice' } | { kind: 'lesson'; id: string }
 export type Phase = 'brief' | 'jump' | 'card' | 'board' | 'race' | 'raceboard' | 'podium' | 'watch' | 'trialcard'
 export interface Session { comp: Competition | null; ctx: SessionCtx; phase: Phase; row: JumpRow | null; order: number; note?: string; trial?: { value: number; best: number | null; distance?: number; tape: string; rank: number; rivalBeaten: boolean | null } }

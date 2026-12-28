@@ -3,6 +3,7 @@ import { sk } from './athlete.ts'
 import type { Course } from './course.ts'
 import { G, clamp, clamp01, lerp, smoothstep } from './math.ts'
 import { hashSeed, makeRng, type Rng } from './rng.ts'
+import { poleCost, poleThrust, stepPoles } from './poling.ts'
 import { drive, naturalLength, newStroke, paceOf, pulse, stepStroke, strokePhase, type PushQuality, type PushScheme, type Stroke } from './stroke.ts'
 
 /**
@@ -12,7 +13,8 @@ import { drive, naturalLength, newStroke, paceOf, pulse, stepStroke, strokePhase
  * work below refills it, and time spent close to the limit produces lasting fatigue.
  */
 export const RACE_DT = 1 / 60
-export interface RaceInput { steer: number; pace: number; push: boolean; tuck: boolean; brake: boolean }
+/** `edge`: weight on the inner edges and quick steps, holds a bend at the price of thrust. */
+export interface RaceInput { steer: number; pace: number; push: boolean; tuck: boolean; brake: boolean; edge?: boolean }
 export const idleInput = (): RaceInput => ({ steer: 0, pace: 0.5, push: false, tuck: false, brake: false })
 
 export type Technique = 'start' | 'v1' | 'v2' | 'double' | 'glide' | 'tuck' | 'brake' | 'fall' | 'finish'
@@ -125,16 +127,19 @@ export function stepRace(r: Race, player: Record<string, RaceInput>, dt = RACE_D
   r.done = r.racers.every((a) => a.finished)
 }
 
+/** Bend technique: more hold, less thrust. On a straight it only costs speed. */
+const EDGE = { grip: 1.24, power: 0.55 }
 const RHYTHM_CHANGE: Record<PushQuality, number> = { none: 0, perfect: 0.16, good: 0.06, off: -0.14, hasty: -0.2 }
 
 /** The pushes of the player drive the skier: phase, side and rhythm follow them. */
 function playerStroke(r: Race, a: Racer, allowed: boolean, natural: number, dt: number) {
   const st = a.stroke!, assist = r.spec.assist
-  const verdict = stepStroke(st, { down: a.input.push, scheme: a.spec.scheme!, allowed }, natural, { window: assist.rhythm ?? 0.4, carry: assist.carry ?? 0 }, dt)
+  const help = { window: assist.rhythm ?? 0.4, carry: assist.carry ?? 0 }, poles = a.spec.scheme === 'poles'
+  const verdict = poles ? stepPoles(st, { down: a.input.push, pace: a.input.pace, allowed }, natural, help, dt) : stepStroke(st, { down: a.input.push, scheme: a.spec.scheme!, allowed }, natural, help, dt)
   a.phase = strokePhase(st); a.cadence = 1 / st.length
   if (st.pushed) a.side = -a.side
   if (st.since > st.length * 1.6) a.rhythm *= Math.exp(-dt / 0.8)
-  if (st.pushed && st.carried > 0) a.rhythm *= 0.9
+  if (st.pushed && st.carried > (poles ? 1 : 0)) a.rhythm *= poles ? 0.7 : 0.9
   if (verdict === 'none') return
   a.lastTap = verdict; a.tapAt = r.t; a.combo = verdict === 'perfect' ? a.combo + 1 : verdict === 'good' ? a.combo : 0
   a.rhythm = clamp(a.rhythm + RHYTHM_CHANGE[verdict], -0.6, verdict === 'perfect' ? 1 : Math.max(0.6, a.rhythm))
@@ -188,11 +193,12 @@ function move(r: Race, a: Racer, oi: number, dt: number) {
 
   // --- technique ------------------------------------------------------------------------------
   const down = grade < -0.03 && a.v > 6.5
-  const canPush = !(grade < -0.055 && a.v > 9) && !inp.brake && !(inp.tuck && down)
+  const canPush = !(grade < -0.055 && a.v > 9) && !inp.brake && !inp.edge && !(inp.tuck && down)
   let tech: Technique
   if (a.finished) tech = 'finish'
   else if (inp.brake) tech = 'brake'
   else if (a.techT < 2.6 && a.dist < 26) tech = 'start'
+  else if (inp.edge && a.v > 2.5) tech = 'glide'
   else if (inp.tuck && (down || a.v > 8)) tech = 'tuck'
   else if (!canPush || (a.stroke && a.started && a.stroke.since > a.stroke.length * 1.9 && a.v > 1.5)) tech = 'glide'
   else if (grade > 0.052 || a.v < 3.6) tech = 'v1'
@@ -204,18 +210,18 @@ function move(r: Race, a: Racer, oi: number, dt: number) {
   const natural = naturalLength(grade)
   if (a.stroke) playerStroke(r, a, canPush, natural, dt)
   const pushing = tech === 'v1' || tech === 'v2' || tech === 'double' || tech === 'start'
-  const paceIn = a.stroke ? paceOf(a.stroke, natural) : clamp01(inp.pace)
+  const poles = a.spec.scheme === 'poles', paceIn = a.stroke && !poles ? paceOf(a.stroke, natural) : clamp01(inp.pace)
   if (!a.stroke) followBeat(r, a, tech, pushing, paceIn, dt)
-  const rhythmGain = (1 + a.rhythm * (a.rhythm > 0 ? 0.055 : 0.07))
+  const rhythmGain = a.stroke && poles ? poleThrust(a.stroke, a.rhythm) : 1 + a.rhythm * (a.rhythm > 0 ? 0.055 : 0.07)
 
   // --- metabolism -----------------------------------------------------------------------------
   const cp = b.cp * (1 - 0.16 * b.fatigue)
   const lvl = paceIn < 0.5 ? lerp(0.5, 0.95, paceIn * 2) : paceIn < 0.8 ? lerp(0.95, 1.2, (paceIn - 0.5) / 0.3) : lerp(1.2, b.pMax, (paceIn - 0.8) / 0.2)
-  let want = pushing ? cp * lvl * (1 + clamp(grade * 1.3, -0.25, 0.16)) : tech === 'glide' ? cp * 0.12 : 0
+  let want = pushing ? cp * lvl * (1 + clamp(grade * 1.3, -0.25, 0.16)) : tech === 'glide' ? cp * (inp.edge ? EDGE.power : 0.12) : 0
   const left = b.reserve / b.reserveMax
   if (a.exhausted && left > 0.14) a.exhausted = false
   if (left <= 0.002) a.exhausted = true
-  if (a.stroke && pushing) want *= drive(a.stroke, natural)
+  if (a.stroke && pushing) want *= poles ? poleCost(a.stroke) : drive(a.stroke, natural)
   if (a.exhausted) want = Math.min(want, cp * 0.84)
   else want = Math.min(want, cp * lerp(1.02, b.pMax, smoothstep(0, 0.22, left)))
   if (a.finished) want = 0
@@ -239,12 +245,12 @@ function move(r: Race, a: Racer, oi: number, dt: number) {
   if (a.finished) f -= b.mass * 1.5
 
   // --- cornering ------------------------------------------------------------------------------
-  const need = a.v * a.v * Math.abs(kap), grip = b.grip * (tech === 'tuck' ? 0.68 : inp.brake ? 1.12 : 1) * (offTrack ? 0.6 : 1)
+  const need = a.v * a.v * Math.abs(kap), grip = b.grip * (tech === 'tuck' ? 0.68 : inp.edge ? EDGE.grip : inp.brake ? 1.12 : 1) * (offTrack ? 0.6 : 1)
   const slide = Math.max(0, need - grip)
   a.skid += (clamp01(slide / 4) - a.skid) * Math.min(1, dt * 6)
   if (slide > 0) f -= b.mass * Math.min(3.2, slide * 0.42)
   const outward = kap > 0 ? 1 : -1                                   // left bend pushes to the right
-  const drift = outward * (slide * 0.75 + Math.min(need, grip) * 0.17 * (1 - r.spec.assist.corner * (a.brain ? 1 : 1)) * (a.brain ? 0 : 1))
+  const drift = outward * (slide * 0.75 + Math.min(need, grip) * (inp.edge ? 0.07 : 0.17) * (1 - r.spec.assist.corner * (a.brain ? 1 : 1)) * (a.brain ? 0 : 1))
   const authority = lerp(1.5, 2.7, clamp01(a.v / 9)) * (1 - 0.55 * a.skid)
   const vdT = inp.steer * authority + drift
   a.vd += (vdT - a.vd) * Math.min(1, dt * 5)

@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react'
 import { director } from '../game/director.ts'
-import { latch, paceState, touch } from '../input/input.ts'
+import { latch, paceState, touch, type TouchKey } from '../input/input.ts'
 import { useGame } from '../state/store.ts'
 import { useTick } from './kit.tsx'
-import { EFFORT_NAME } from './pad/cue.ts'
-import { PAD, PAD_LIMIT, layoutKey, place, type PadKind, type PadPiece } from './pad/layout.ts'
-import { PushRing } from './pad/PushRing.tsx'
+import { ActionButton } from './pad/ActionButton.tsx'
+import { EFFORT_NAME, buttonView } from './pad/cue.ts'
+import { PAD, PAD_LIMIT, layoutKey, padKind, piecesOf, place, type PadKind, type PadPiece, type PieceId } from './pad/layout.ts'
 import { StickView, useStick } from './pad/Stick.tsx'
 
 export const coarse = () => matchMedia('(pointer: coarse)').matches || new URLSearchParams(location.search).has('touch')
@@ -13,56 +13,72 @@ export const coarse = () => matchMedia('(pointer: coarse)').matches || new URLSe
 const SWIPE = 44
 const LOOK_AREA = 0.36
 const LOOK_TRAVEL = 130
-type Role = 'stick' | 'push' | 'look'
-interface Finger { role: Role; x: number; y: number; swiped: boolean }
+/** A tap beside a button still counts for the nearest one up to this many px from its edge. */
+const NEAR = 34
+interface Finger { role: 'stick' | 'look' | 'button'; key: TouchKey | null; id: string; x: number; y: number }
 
-const press = (key: 'a' | 'b' | 'c', on: boolean) => { touch[key] = on; if (on) latch[key] = true }
+const press = (key: TouchKey, on: boolean) => { touch[key] = on; if (on) latch[key] = true }
 const capture = (e: PointerEvent) => { try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* synthetic event */ } }
 
-/** Steering side: stick. Action side: a tap anywhere pushes, swiping down brakes, dragging in the upper part looks around. */
-export function Pad({ kind }: { kind: PadKind }) {
+/** The button under or closest to a point, with the distance to its edge (negative inside). */
+function nearestButton(root: HTMLElement, x: number, y: number): { id: PieceId; gap: number } | null {
+  let best: { id: PieceId; gap: number } | null = null
+  for (const element of root.querySelectorAll<HTMLElement>('[data-pad]')) {
+    if (element.style.visibility === 'hidden') continue
+    const box = element.getBoundingClientRect(), gap = Math.hypot(x - box.left - box.width / 2, y - box.top - box.height / 2) - box.width / 2
+    if (!best || gap < best.gap) best = { id: element.dataset.pad as PieceId, gap }
+  }
+  return best
+}
+
+/** One surface for all fingers: steering half with the stick, action half with the buttons, looking around at the top. */
+function useFingers(kind: PadKind, root: RefObject<HTMLDivElement | null>) {
   const s = useGame((q) => q.save.settings), stick = useStick(s), fingers = useRef(new Map<number, Finger>())
-  useEffect(() => () => { Object.assign(touch, { a: false, b: false, c: false, look: 0 }) }, [])
-  const roleAt = (e: PointerEvent): Role => {
-    const steering = s.lefty ? e.clientX > innerWidth / 2 : e.clientX < innerWidth / 2
-    if (steering) return 'stick'
-    return e.clientY < innerHeight * LOOK_AREA ? 'look' : 'push'
+  const keyOf = (id: string) => PAD[kind].find((piece) => piece.id === id)?.key ?? null
+  const begin = (e: PointerEvent): Finger => {
+    const at = { x: e.clientX, y: e.clientY }, near = nearestButton(root.current!, at.x, at.y), steering = s.lefty ? at.x > innerWidth / 2 : at.x < innerWidth / 2
+    if (near && (near.gap <= 0 || (!steering && near.gap < NEAR))) return { role: 'button', key: keyOf(near.id), id: near.id, ...at }
+    if (steering) return { role: 'stick', key: null, id: '', ...at }
+    return at.y < innerHeight * LOOK_AREA ? { role: 'look', key: null, id: '', ...at } : { role: 'button', key: 'a', id: 'push', ...at }
+  }
+  const taken = (finger: Finger) => [...fingers.current.values()].some((other) => other.role === finger.role && other.key === finger.key)
+  const change = (finger: Finger, id: string, key: TouchKey) => { press(finger.key!, false); finger.key = key; finger.id = id; press(key, true) }
+  const slide = (finger: Finger, e: PointerEvent) => {
+    const near = nearestButton(root.current!, e.clientX, e.clientY), key = near && near.gap < 0 && near.id !== finger.id ? keyOf(near.id) : null
+    if (key) change(finger, near!.id, key)
+    else if (finger.id === 'push' && kind !== 'jump' && s.gestures && e.clientY - finger.y > SWIPE) change(finger, 'swipe', 'c')
   }
   const down = (e: PointerEvent) => {
     e.preventDefault(); capture(e)
-    const role = roleAt(e)
-    if ([...fingers.current.values()].some((f) => f.role === role)) return
-    fingers.current.set(e.pointerId, { role, x: e.clientX, y: e.clientY, swiped: false })
-    if (role === 'stick') stick.begin(e)
-    if (role === 'push') press('a', true)
+    const finger = begin(e); if (taken(finger)) return
+    fingers.current.set(e.pointerId, finger)
+    if (finger.role === 'stick') stick.begin(e)
+    if (finger.key) press(finger.key, true)
   }
   const move = (e: PointerEvent) => {
     const finger = fingers.current.get(e.pointerId)
     if (finger?.role === 'stick') stick.move(e)
     if (finger?.role === 'look') touch.look = Math.max(-1, Math.min(1, (e.clientX - finger.x) / LOOK_TRAVEL))
-    if (finger?.role === 'push' && kind === 'race' && s.gestures && !finger.swiped && e.clientY - finger.y > SWIPE) { finger.swiped = true; press('a', false); press('c', true) }
+    if (finger?.role === 'button') slide(finger, e)
   }
   const up = (e: PointerEvent) => {
     const finger = fingers.current.get(e.pointerId); fingers.current.delete(e.pointerId)
     if (finger?.role === 'stick') stick.end()
     if (finger?.role === 'look') touch.look = 0
-    if (finger?.role === 'push') { press('a', false); press('c', false) }
+    if (finger?.key) press(finger.key, false)
   }
-  const [push, second] = PAD[kind] as [PadPiece, PadPiece], pace = PAD.race[2]!
-  return <div className="pad" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()}>
-    <StickView handle={stick} fixed={s.stick === 'fixed'} right={s.lefty} />
-    <div className="disc" data-pad="a" style={place(kind, push, s)}><PushRing /></div>
-    <SideButton kind={kind} piece={second} />
-    {kind === 'race' && s.scheme === 'beat' && <PaceColumn piece={pace} />}
-  </div>
+  return { stick, on: { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up } }
 }
 
-/** Brake in the race, parallel landing in the air. */
-function SideButton({ kind, piece }: { kind: PadKind; piece: PadPiece }) {
-  const s = useGame((q) => q.save.settings), ref = useRef<HTMLButtonElement>(null), key = kind === 'jump' ? 'b' : 'c'
-  useTick(() => { if (kind === 'jump' && ref.current && director.jump) ref.current.style.visibility = director.jump.hud.phase === 'flight' ? 'visible' : 'hidden' })
-  const set = (on: boolean) => (e: PointerEvent) => { e.stopPropagation(); if (on) { e.preventDefault(); capture(e) } press(key, on); ref.current!.dataset.on = String(on) }
-  return <button type="button" ref={ref} className="disc side" data-pad={key} style={place(kind, piece, s)} onPointerDown={set(true)} onPointerUp={set(false)} onPointerCancel={set(false)}>{piece.label}</button>
+export function Pad({ scene }: { scene: 'jump' | 'race' }) {
+  const s = useGame((q) => q.save.settings), kind = padKind(scene, s.scheme), root = useRef<HTMLDivElement>(null), { stick, on } = useFingers(kind, root)
+  useEffect(() => () => { Object.assign(touch, { a: false, b: false, c: false, d: false, hard: false, sprint: false, look: 0 }) }, [])
+  const pace = kind === 'race' && s.scheme === 'beat' ? PAD.race[2]! : null
+  return <div className="pad" ref={root} {...on} onContextMenu={(e) => e.preventDefault()}>
+    <StickView handle={stick} scene={scene} right={s.lefty} />
+    {piecesOf(kind, s.scheme).filter((piece) => piece.key).map((piece) => <ActionButton key={piece.id} id={piece.id} style={place(kind, piece, s)} big={piece.id === 'push'} read={() => buttonView(piece.id, director.jump, director.race)} />)}
+    {pace && <PaceColumn piece={pace} />}
+  </div>
 }
 
 function PaceColumn({ piece }: { piece: PadPiece }) {
@@ -81,11 +97,10 @@ export function PadEditor({ kind }: { kind: PadKind }) {
     setting({ layout: { ...s.layout, [d.key]: [within(d.from[0] + inward * (e.clientX - d.x), PAD_LIMIT.maxX), within(d.from[1] - (e.clientY - d.y), PAD_LIMIT.maxY)] } })
   }
   const stop = () => { drag.current = null }
-  const pieces = PAD[kind].filter((piece) => piece.id !== 'pace' || s.scheme === 'beat')
   return <div className="padedit" onPointerMove={move} onPointerUp={stop} onPointerCancel={stop}>
-    {pieces.map((piece) => <div key={piece.id} className="disc side" style={place(kind, piece, s)} onPointerDown={(e) => {
+    {piecesOf(kind, s.scheme).map((piece) => <div key={piece.id} className="act edit" style={place(kind, piece, s)} onPointerDown={(e) => {
       const key = layoutKey(kind, piece.id)
       e.currentTarget.parentElement!.setPointerCapture(e.pointerId); drag.current = { key, x: e.clientX, y: e.clientY, from: s.layout[key] ?? [0, 0] }
-    }}>{piece.label}</div>)}
+    }}><span><b>{piece.label}</b></span></div>)}
   </div>
 }

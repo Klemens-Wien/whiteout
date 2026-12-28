@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { AthleteModel, type AthleteOptions } from '../render/athlete/AthleteModel.ts'
 import * as P from '../render/athlete/pose.ts'
-import type { Stage } from '../render/Stage.ts'
+import { NO_SHIFT, type Stage } from '../render/Stage.ts'
 import { venueBoard } from './boards.ts'
 import { PodiumFlags } from './podiumFlags.ts'
 import { podiumShot, tourShot, venueShot } from './showShots.ts'
@@ -9,6 +9,7 @@ import { exhale } from './vapour.ts'
 import { crowdState } from '../render/world/crowd.ts'
 import { clamp, damp, lerp, smooth } from '../sim/math.ts'
 
+const OVERVIEW = { wide: 0, tall: 0.26 }
 const PLACES = [{ x: 0, height: 0.62 }, { x: -1.55, height: 0.42 }, { x: 1.55, height: 0.28 }]
 export type ShowMode = 'hero' | 'figure' | 'podium' | 'hill' | 'tour'
 /** Scenes behind menus: hero shot, athlete viewer, medal ceremony, view of the venue and flight along the loop. */
@@ -67,7 +68,7 @@ export class Showcase {
       if (port) { look.y -= half * (podium ? podium.fov > 30 ? 0.86 : 0.7 : 0.62) } else { const s = -this.side * half * Math.min(2, st.camera.aspect); look.addScaledVector(right, s); pos.addScaledVector(right, s * 0.35) }
     }
     st.focus.copy(B); if (this.mode === 'hill' && v.hills[0]) st.focus.set(0, -20, 60); if (this.mode === 'tour') st.focus.copy(look); st.shadowRadius = this.mode === 'hill' ? 130 : this.mode === 'tour' ? 45 : 11
-    st.shift = port && (this.mode === 'hill' || this.mode === 'tour') ? 0.26 : 0; st.aim({ pos, look, fov, blur }, this.cut ? 0 : rate, dt); this.cut = false
+    st.shift = this.mode === 'hill' || this.mode === 'tour' ? OVERVIEW : NO_SHIFT; st.aim({ pos, look, fov, blur }, this.cut ? 0 : rate, dt); this.cut = false
   }
   recut() { this.cut = true }
   hide() { this.clear(); this.key = ''; this.group.removeFromParent(); this.holder = null }

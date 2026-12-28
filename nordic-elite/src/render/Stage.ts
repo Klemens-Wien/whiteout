@@ -11,6 +11,7 @@ import { WallFeed } from './world/videoWall.ts'
 
 /** `blur` softens everything behind the subject on the levels with post-processing. */
 export interface Shot { pos: THREE.Vector3; look: THREE.Vector3; fov: number; blur?: number }
+export const NO_SHIFT = { wide: 0, tall: 0 }
 /** Renderer, camera and the loaded venue. Scenes move the camera through `aim`. */
 export class Stage {
   gl: THREE.WebGLRenderer
@@ -21,8 +22,8 @@ export class Stage {
   focus = new THREE.Vector3()
   shadowRadius = 26
   shake = 0
-  /** Moves the picture up by this share of the height (phones, where thumbs and displays cover the lower part). */
-  shift = 0
+  /** Moves the picture up by this share of the height on phones, where thumbs cover the lower part: held wide and held upright. */
+  shift = NO_SHIFT
   private size = { w: 1280, h: 720 }
   height = 720
   /** Smoothed frame time and the resolution factor derived from it. */
@@ -69,7 +70,7 @@ export class Stage {
     if (this.shake > 0.001) { const s = this.shake * 0.05; cam.position.x += Math.sin(this.t * 41) * s; cam.position.y += Math.sin(this.t * 53 + 1) * s }
     const fov = a < 1 ? clamp(2 * Math.atan(Math.tan((c.fov * Math.PI) / 360) * lerpPortrait(a)) * (180 / Math.PI), 20, 92) : c.fov
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix() }
-    const { w, h } = this.size, sh = a < 0.9 || h < 430 ? this.shift : 0; if (sh > 0) cam.setViewOffset(w, h, 0, sh * h, w, h); else if (cam.view?.enabled) cam.clearViewOffset()
+    const { w, h } = this.size, sh = a < 0.9 ? this.shift.tall : h < 430 ? this.shift.wide : 0; if (sh > 0) cam.setViewOffset(w, h, 0, sh * h, w, h); else if (cam.view?.enabled) cam.clearViewOffset()
     cam.lookAt(this.look); cam.updateMatrixWorld()
   }
   /** For devices that stay slow at the lowest resolution: fewer athletes in full detail, shadows every other frame. */

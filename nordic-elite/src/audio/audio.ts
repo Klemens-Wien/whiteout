@@ -47,6 +47,7 @@ function on(e: GameEvent, v = 0) {
     case 'perfect': shot(three('pole'), 0.55, vary()); shot('tick', 0.12, 1 + Math.min(12, v) * 0.018); break
     case 'stroke': shot(three('stroke'), 0.26 + clamp(v / 40, 0, 0.2), vary()); break
     case 'split': shot('split', 0.35); break
+    case 'spent': shot('tick', 0.4, 0.4); break
     case 'overtake': voice('hurra', 0.25); break
     case 'finish': voice('roar', v <= 3 ? 1 : v <= 10 ? 0.7 : 0.45); break
     case 'ceremony': if (loops) { fanfare.stop(); fanfare.volume(gain('music') * 0.95); fanfare.play(); fanfareOn = 1; voice('roar', 0.8) } break

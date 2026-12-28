@@ -13,11 +13,11 @@ export interface Settings {
   lefty: boolean; btnScale: number; btnAlpha: number; stick: 'float' | 'fixed'; sens: number; gestures: boolean; vibrate: boolean; layout: Record<string, [number, number]>
   camJump: JumpCam; camRace: RaceCam
   master: number; music: number; sfx: number; crowd: number; speaker: boolean
-  scheme: PushScheme; takeoff: 'release' | 'tap'; rhythm: number; carry: number; autoTuck: boolean; autoBrake: boolean; autoJump: boolean; autoLand: boolean; holdLanding: boolean
+  scheme: PushScheme; latch: boolean; takeoff: 'release' | 'tap'; rhythm: number; carry: number; autoTuck: boolean; autoBrake: boolean; autoJump: boolean; autoLand: boolean; holdLanding: boolean
   keys: Partial<Bindings<string>>; pad: Partial<Bindings<number>>; padSens: number; padDead: number; lookSens: number; lag: number
   balance: number; corner: number; level: number; length: LengthId; tips: boolean; server: string; field: number
 }
-export const DEFAULTS: Settings = { quality: 'auto', saver: false, shadows: true, lefty: false, btnScale: 1, btnAlpha: 0.8, stick: 'float', sens: 1, gestures: true, vibrate: true, layout: {}, camJump: 'chase', camRace: 'chase', master: 0.9, music: 0.5, sfx: 0.9, crowd: 0.7, speaker: true, ...LEVELS.standard, keys: {}, pad: {}, padSens: 1, padDead: 0.12, lookSens: 1, lag: 0, level: 0, length: 'short', tips: true, server: '', field: 30 }
+export const DEFAULTS: Settings = { quality: 'auto', saver: false, shadows: true, lefty: false, btnScale: 1, btnAlpha: 0.8, stick: 'float', sens: 1, gestures: true, vibrate: true, layout: {}, camJump: 'chase', camRace: 'chase', master: 0.9, music: 0.5, sfx: 0.9, crowd: 0.7, speaker: true, ...LEVELS.standard, latch: true, keys: {}, pad: {}, padSens: 1, padDead: 0.12, lookSens: 1, lag: 0, level: 0, length: 'short', tips: true, server: '', field: 30 }
 export interface LocalScore { board: string; value: number; name: string; date: string; tape: string; distance?: number }
 export interface Stats { jumps: number; metres: number; falls: number; telemarks: number; longest: number; longestHill: string; bestTotal: number; races: number; km: number; events: number; wins: number; podiums: number; perfect: number; overtakes: number; topSpeed: number }
 export const ZERO: Stats = { jumps: 0, metres: 0, falls: 0, telemarks: 0, longest: 0, longestHill: '', bestTotal: 0, races: 0, km: 0, events: 0, wins: 0, podiums: 0, perfect: 0, overtakes: 0, topSpeed: 0 }
@@ -37,12 +37,16 @@ export const persistent = (() => { try { const k = '__ne'; localStorage.setItem(
 const store = (): Store => (persistent ? localStorage : mem)
 
 /** Accepts older or partly damaged data: unknown fields are dropped, missing ones filled with defaults. */
+/** Saves from before the four race buttons keep their help values but move to the new way of pushing. */
+function upgradeControls(s: Settings, known: boolean): Settings {
+  return known || s.scheme !== 'stroke' ? s : { ...s, scheme: 'poles', layout: {} }
+}
 export function migrate(raw: unknown): Save | null {
   if (!raw || typeof raw !== 'object') return null; const r = raw as Partial<Save>, f = freshSave(); if (r.v !== 1) return null
   const obj = <T extends object>(d: T, q: unknown): T => { const o = { ...d }; if (q && typeof q === 'object') for (const k of Object.keys(d) as (keyof T)[]) { const v = (q as T)[k]; if (v !== undefined && typeof v === typeof d[k]) o[k] = v } return o }
   const ser = (q: Series | null | undefined) => (q && Array.isArray(q.events) && typeof q.index === 'number' ? q : null)
   const career = r.career && r.career.v === 1 && r.career.athlete && Array.isArray(r.career.roster) && Array.isArray(r.career.events) ? r.career : null
-  return { ...f, profile: obj(f.profile, r.profile), settings: obj(f.settings, r.settings), stats: obj(f.stats, r.stats), quick: obj(f.quick, r.quick), career, series: ser(r.series), cup: ser(r.cup), scores: Array.isArray(r.scores) ? r.scores.filter((s) => s && typeof s.value === 'number' && typeof s.board === 'string') : [], hillRecords: r.hillRecords && typeof r.hillRecords === 'object' ? r.hillRecords : {}, seen: Array.isArray(r.seen) ? r.seen : [], trophies: Array.isArray(r.trophies) ? r.trophies : [], year: r.year ?? f.year, rosterSeed: r.rosterSeed ?? f.rosterSeed }
+  return { ...f, profile: obj(f.profile, r.profile), settings: upgradeControls(obj(f.settings, r.settings), !!r.settings && 'latch' in r.settings), stats: obj(f.stats, r.stats), quick: obj(f.quick, r.quick), career, series: ser(r.series), cup: ser(r.cup), scores: Array.isArray(r.scores) ? r.scores.filter((s) => s && typeof s.value === 'number' && typeof s.board === 'string') : [], hillRecords: r.hillRecords && typeof r.hillRecords === 'object' ? r.hillRecords : {}, seen: Array.isArray(r.seen) ? r.seen : [], trophies: Array.isArray(r.trophies) ? r.trophies : [], year: r.year ?? f.year, rosterSeed: r.rosterSeed ?? f.rosterSeed }
 }
 const read = (k: string): Save | null => { try { const s = store().getItem(k); return s ? migrate(JSON.parse(s)) : null } catch { return null } }
 export const loadSave = (): Save => read(KEY) ?? read(BACKUP) ?? freshSave()
