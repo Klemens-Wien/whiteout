@@ -4,7 +4,7 @@ import { SKILL_KEYS, overall, type Athlete, type Gender, type Look, type Skills 
 import type { Competition } from './competition.ts'
 import { clamp } from './math.ts'
 import { hashSeed, makeRng } from './rng.ts'
-import { SEASON_WEEKS, addPoints, contiCalendar, eventCompetition, juniorCalendar, nationalEvent, nextRoster, tableOf, worldCalendar, type CupId, type Points, type SeasonEvent } from './season.ts'
+import { SEASON_WEEKS, addPoints, addTrophies, contiCalendar, eventCompetition, juniorCalendar, nationalEvent, newTrophies, nextRoster, tableOf, worldCalendar, type CupId, type Points, type SeasonEvent, type Trophies } from './season.ts'
 
 export type Tier = 'junior' | 'conti' | 'world'
 export const TIER_NAME: Record<Tier, string> = { junior: 'Junioren', conti: 'Kontinentalcup', world: 'Weltcup' }
@@ -24,7 +24,7 @@ export interface GoalState { id: string; text: string; need: number; have: numbe
 export interface Career {
   v: 1; seed: number; year: number; week: number; tier: Tier; athlete: Athlete; club: string; bib: number; helmet: number; roster: Athlete[]
   form: number; fatigue: number; plan: [AreaId, AreaId, AreaId]; xp: number
-  events: SeasonEvent[]; cups: Partial<Record<CupId, Points>>; nations: Points
+  events: SeasonEvent[]; cups: Partial<Record<CupId, Points>>; nations: Points; trophies?: Trophies
   results: CareerResult[]; goals: GoalState[]; honours: { year: number; text: string; kind: 'gold' | 'silver' | 'bronze' | 'cup' | 'step' }[]
   news: { year: number; week: number; text: string }[]; bests: { distance: number; hill: string; total: number; race: number }; history: { year: number; tier: Tier; rank: number; points: number; ov: number }[]; length: LengthId; drill?: { k: string; n: number }
 }
@@ -73,7 +73,7 @@ const goal = (c: Career, id: string, n: number, abs = false) => { const g = c.go
 export function bookEvent(c0: Career, e0: SeasonEvent, comp: Competition): Career {
   const c: Career = structuredClone(c0), e = c.events.find((q) => q.id === e0.id)!, res = comp.final, me = res.find((s) => s.entry.isPlayer), team = comp.def.team > 1
   e.done = true; e.winner = res[0]!.entry.name; e.podium = res.slice(0, 3).map((s) => s.entry.name); e.myRank = me?.rank
-  const cup = (c.cups[e.cup] ??= {}); addPoints(cup, c.nations, res, team); if (e.cup === 'tour') addPoints((c.cups.world ??= {}), {}, res, team)
+  const cup = (c.cups[e.cup] ??= {}); addPoints(cup, c.nations, res, team); if (e.cup === 'tour') addPoints((c.cups.world ??= {}), {}, res, team); if (e.cup === 'world' || e.cup === 'tour') addTrophies((c.trophies ??= newTrophies()), comp)
   if (me) {
     const js = comp.jumps.filter((j) => j.entry.isPlayer), far = Math.max(0, ...js.map((j) => j.score.distance)), n = res.length
     c.results.push({ year: c.year, week: e.week, cup: e.cup, event: e.name, venue: e.venue, format: e.format, rank: me.rank, jumpRank: me.jumpRank, distance: far, points: pointsFor(me.rank, team), field: n }); if (c.results.length > 400) c.results.shift()
@@ -91,7 +91,7 @@ export function bookEvent(c0: Career, e0: SeasonEvent, comp: Competition): Caree
 }
 /** Runs the events of the week in which the player does not start. Headless, same simulation. */
 export function backgroundEvents(c: Career): SeasonEvent[] { return c.events.filter((e) => !e.done && e.week <= c.week && !playable(c, e) && e.cup !== 'jchamp') }
-export const simulateEvent = (c: Career, e: SeasonEvent) => { const comp = eventCompetition(e, { year: c.year, roster: c.roster, gender: c.athlete.gender, length: 'short', ranking: c.cups[e.cup === 'tour' ? 'world' : e.cup] }); comp.simulateAll(); return comp }
+export const simulateEvent = (c: Career, e: SeasonEvent) => { const comp = eventCompetition(e, { year: c.year, roster: c.roster, gender: c.athlete.gender, length: 'short', ranking: c.cups[e.cup === 'tour' ? 'world' : e.cup], trophies: ['world', 'tour'].includes(e.cup) ? c.trophies : undefined }); comp.simulateAll(); return comp }
 /** Ends the week. Returns the skill gains and whether a new season has begun. */
 export function advanceWeek(c0: Career, quality = c0.drill?.k === `${c0.year}-${c0.week}` && c0.drill.n >= 3 ? 1.2 : 1): { career: Career; gains: Partial<Record<keyof Skills, number>>; newSeason: boolean } {
   const c: Career = structuredClone(c0); for (const e of c.events) if (!e.done && e.week <= c.week && playable(c, e)) { e.done = true; e.winner = undefined }
@@ -102,7 +102,7 @@ function endSeason(c: Career) {
   if (rank <= (c.tier === 'conti' ? 3 : 10)) goal(c, 'cup10', 1); if (rank <= 3) c.honours.unshift({ year: c.year, text: `${rank}. Platz ${TIER_NAME[c.tier]}-Gesamtwertung`, kind: (['gold', 'silver', 'bronze'] as const)[rank - 1]! }); if (c.tier === 'world' && rank === 1) goal(c, 'cup', 1)
   const podiums = c.results.filter((r) => r.year === c.year && r.cup === cup && r.rank <= 3).length, old = c.tier
   if (c.tier === 'junior' && (rank <= 10 || age(c) >= 20)) c.tier = 'conti'; else if (c.tier === 'conti' && (rank <= 3 || podiums >= 2)) c.tier = 'world'; else if (c.tier === 'world' && rank > 40) c.tier = 'conti'
-  c.year++; c.week = 1; c.roster = nextRoster(c.roster, c.year, c.seed); c.fatigue = 8; c.form = 45; c.cups = {}; c.nations = {}
+  c.year++; c.week = 1; c.roster = nextRoster(c.roster, c.year, c.seed); c.fatigue = 8; c.form = 45; c.cups = {}; c.nations = {}; c.trophies = newTrophies()
   const a = age(c); if (a >= 31) for (const k of ['jumpPower', 'sprint', 'xcSpeed', 'endurance'] as const) c.athlete.skills[k] = Math.max(30, c.athlete.skills[k] - (a - 30) * 0.7)
   c.goals = [...seasonGoals(c.tier, c.year), ...c.goals.filter((g) => !g.season)]; c.events = calendarFor(c)
   if (c.tier !== old) { const up = old === 'junior' || c.tier === 'world'; c.news.unshift({ year: c.year, week: 1, text: up ? `Aufstieg: ab dieser Saison im ${TIER_NAME[c.tier]}.` : 'Zurück in den Kontinentalcup. Zwei Podien oder die Top 3 bringen den Weltcupplatz zurück.' }); if (up) c.honours.unshift({ year: c.year, text: `Aufstieg in den ${TIER_NAME[c.tier]}`, kind: 'step' }) } else c.news.unshift({ year: c.year, week: 1, text: `Neue Saison ${c.year}/${String(c.year + 1).slice(2)}. Die Vorbereitung beginnt.` })

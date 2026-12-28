@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { AthleteModel } from '../athlete/AthleteModel.ts'
 import { CHEER, stand, mix } from '../athlete/pose.ts'
-import { NATIONS, drawFlag } from '../../data/nations.ts'
+import { NATIONS, drawFlag, nationByCode } from '../../data/nations.ts'
 import { makeRng } from '../../sim/rng.ts'
 import type { Seat } from './HillModel.ts'
 
@@ -20,7 +20,7 @@ export function bakeCrowd(r: THREE.WebGLRenderer): THREE.Texture {
   for (let i = 0; i < PEOPLE; i++) {
     // three passes: dark trousers, a thicker jacket, the head. Clipping planes join them at hip and collar.
     const look = { face: i % 5, skin: rng.int(0, 5), hair: i, hairColor: i % 7, build: 0.4 + rng.next() * 0.6, height: rng.range(0.92, 1.05) }, turn = rng.range(-0.5, 0.5), g = i % 2 ? 'w' as const : 'm' as const, dark = ['#1c2026', '#2a2f38', '#23272c', '#39342e'][i % 4]!, jc = cols[i]!
-    const mk = (primary: string, second: string) => { const m = new AthleteModel({ gender: g, outfit: 'podium', hat: i % 4 !== 3, look, kit: { primary, secondary: second, accent: primary, helmet: '#222', design: i % 3, lens: '#333' } }); m.rig.skiL.visible = m.rig.skiR.visible = m.rig.poleL.visible = m.rig.poleR.visible = false; m.rotation.y = turn; return m }
+    const mk = (primary: string, second: string) => { const m = new AthleteModel({ gender: g, outfit: 'podium', hat: i % 4 !== 3, look, kit: { ...nationByCode('AUT').kit, primary, secondary: second, accent: primary, xc: [primary, second, primary, primary], jump: [primary, second, primary, primary], lens: '#333' } }); m.rig.skiL.visible = m.rig.skiR.visible = m.rig.poleL.visible = m.rig.poleR.visible = false; m.rotation.y = turn; return m }
     const body = mk(dark, dark), coat = mk(jc, i % 3 === 0 ? cols[(i + 5) % 12]! : jc); body.scale.multiply(new THREE.Vector3(1.12, 1, 1.12)); coat.scale.multiply(new THREE.Vector3(1.4, 1.01, 1.42))
     for (let p = 0; p < POSES; p++) {
       const ps = p === 0 ? stand(i * 3.1) : p === 1 ? mix(stand(i), CHEER(0.25 * i), 0.62) : CHEER(0.45 + i)

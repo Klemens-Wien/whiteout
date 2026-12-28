@@ -9,10 +9,12 @@ import type { Course } from '../sim/course.ts'
 import { clamp, clamp01, damp, lerp, smooth, smoothstep, wrapAngle } from '../sim/math.ts'
 import { RACE_DT, gradeAt, idleInput, liveGap, stepRace, type Race, type RaceInput, type Racer } from '../sim/race.ts'
 import { quantRace, raceTape } from '../sim/replay.ts'
+import type { BibRole } from '../sim/competition.ts'
+import { bibStyle } from './bibs.ts'
 import { emit } from './events.ts'
 
 export type RaceCam = 'chase' | 'close' | 'heli'
-export interface RaceSetup { race: Race; playerId: string | null; camera: RaceCam; bibs: Record<string, number | string>; bibColor?: Record<string, string>; pursuit: boolean; laps: number; ghost?: { race: Race; tape: string; look: AthleteOptions }; live?: LiveField }
+export interface RaceSetup { race: Race; playerId: string | null; camera: RaceCam; bibs: Record<string, number | string>; bibRoles?: Record<string, BibRole>; team?: boolean; pursuit: boolean; laps: number; ghost?: { race: Race; tape: string; look: AthleteOptions }; live?: LiveField }
 /** Opponents skiing on other devices. `peek` returns the newest known state of each of them. */
 export interface LiveField { riders: { id: string; name: string; look: AthleteOptions }[]; peek: (id: string) => LiveSample | null; hold: () => boolean; send: (s: LiveSample) => void }
 export interface LiveSample { dist: number; d: number; v: number; phase: number; tech: number; time: number; age: number }
@@ -44,7 +46,7 @@ export class RacePlay {
   }
   private model(r: Racer) {
     const a = r.athlete, n = nationByCode(a.nation), id = r.id
-    const m = new AthleteModel({ gender: a.gender, outfit: 'xc', kit: n.kit, look: a.look, bib: this.setup.bibs[id] ?? r.index + 1, bibColor: this.setup.bibColor?.[id] }); m.rotation.order = 'YXZ'; return m
+    const m = new AthleteModel({ gender: a.gender, outfit: 'xc', kit: n.kit, look: a.look, bib: this.setup.bibs[id] ?? r.index + 1, bibStyle: bibStyle(a.nation, this.setup.bibRoles?.[id], this.setup.team) }); m.rotation.order = 'YXZ'; return m
   }
   private go(s: RaceStageName) { if (this.hud.stage !== s) { this.hud.stage = s; this.t = 0; this.cut = true; this.onStage?.(s) } }
   get me(): Racer | null { return this.setup.playerId ? this.race.racers.find((r) => r.id === this.setup.playerId) ?? null : null }

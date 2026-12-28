@@ -2,7 +2,7 @@ import { ageAthlete, makeAthlete, makeRoster, strongFirst } from '../data/roster
 import { FORMATS, pointsFor, type FormatId, type LengthId } from '../data/rules.ts'
 import { HOME_VENUES, REAL_VENUES, VENUES, rollConditions, venueById } from '../data/venues.ts'
 import { type Athlete, type Gender } from './athlete.ts'
-import { Competition, individualEntries, teamEntries, type Standing } from './competition.ts'
+import { Competition, individualEntries, teamEntries, type BibRole, type Standing } from './competition.ts'
 import { hashSeed, makeRng } from './rng.ts'
 
 /** Calendars, standings and series. Used by the World Cup mode, tournaments and the career. */
@@ -43,13 +43,28 @@ export function fieldFor(cup: CupId, roster: Athlete[], gender: Gender, year: nu
   if (player && player.gender === gender) l = [player, ...l.filter((a) => a.id !== player.id)].slice(0, Math.max(l.length, 1))
   return l
 }
-export interface EventContext { year: number; roster: Athlete[]; gender: Gender; player?: Athlete; length: LengthId; ranking?: Points; shape?: Record<string, { jump: number; xc: number }>; assist?: { balance: number; corner: number }; size?: number; level?: number }
+/** Points for the best jump result and the best skiing time of every individual event. */
+export interface Trophies { jump: Points; ski: Points }
+export const newTrophies = (): Trophies => ({ jump: {}, ski: {} })
+export function addTrophies(t: Trophies, comp: Competition) {
+  if (comp.def.team > 1) return
+  const add = (p: Points, ids: string[]) => ids.forEach((id, i) => { const n = pointsFor(i + 1, false); if (n) p[id] = (p[id] ?? 0) + n })
+  add(t.jump, comp.jumpStandings().map((s) => s.entry.id))
+  add(t.ski, comp.skiTimes().map((s) => s.entry.id))
+}
+/** The overall leader's bib outranks the other two; those then pass to the next in the table. */
+export function bibRoles(ranking?: Points, t?: Trophies): Record<string, BibRole> {
+  const out: Record<string, BibRole> = {}, first = (p: Points | undefined, role: BibRole) => { const x = p && tableOf(p).find((q) => !out[q.id]); if (x) out[x.id] = role }
+  first(ranking, 'leader'); first(t?.jump, 'jumper'); first(t?.ski, 'skier'); return out
+}
+export interface EventContext { year: number; roster: Athlete[]; gender: Gender; player?: Athlete; length: LengthId; ranking?: Points; trophies?: Trophies; shape?: Record<string, { jump: number; xc: number }>; assist?: { balance: number; corner: number }; size?: number; level?: number }
 export function eventCompetition(e: SeasonEvent, cx: EventContext): Competition {
   const v = venueById(e.venue), d = FORMATS[e.format], rk: Points = {}; if (cx.ranking) tableOf(cx.ranking).forEach((x) => { rk[x.id] = x.rank })
   const lift = (a: Athlete): Athlete => (!cx.level || a.id === cx.player?.id ? a : { ...a, skills: Object.fromEntries(Object.entries(a.skills).map(([k, x]) => [k, Math.max(10, Math.min(99, x + cx.level!))])) as unknown as Athlete['skills'] })
   const size = Math.min(cx.size ?? d.field, d.field), roster = cx.roster.map(lift), entries = d.team > 1
     ? teamEntries(roster.filter((a) => a.id !== cx.player?.id).concat(cx.player ?? []), d.team, d.genders ?? Array(d.team).fill(cx.gender) as Gender[], d.field, cx.player)
     : individualEntries(fieldFor(e.cup, roster, cx.gender, cx.year, size, cx.player, cx.player?.nation), cx.player?.id, rk)
+  const roles = bibRoles(cx.ranking, cx.trophies); for (const q of entries) if (d.team === 1 && roles[q.id]) q.role = roles[q.id]
   return new Competition({ id: e.id, name: e.name, venue: v, hillIndex: Math.min(e.hill, v.hills.length - 1), format: e.format, gender: d.genders ? 'x' : cx.gender, length: cx.length, seed: e.seed, cond: rollConditions(v, e.seed, e.night), entries, pressure: { world: 0.6, tour: 0.7, champ: 1, jchamp: 0.8, nation: 0.4, conti: 0.4, junior: 0.3, custom: 0.4 }[e.cup], shape: cx.shape, assist: cx.assist })
 }
 /** Adds World Cup points. Teams score for the nations cup, individuals for both. */
@@ -58,16 +73,16 @@ export function addPoints(p: Points, nations: Points, res: Standing[], team: boo
 }
 
 /** A run of events with one table: World Cup season, championships, tour or a tournament put together by the player. */
-export interface Series { id: string; name: string; kind: 'world' | 'champ' | 'tour' | 'custom'; year: number; seed: number; gender: Gender; athleteId: string; events: SeasonEvent[]; points: Points; nations: Points; medals: Record<string, [number, number, number]>; index: number; length: LengthId; results: { event: string; rank: number }[] }
+export interface Series { id: string; name: string; kind: 'world' | 'champ' | 'tour' | 'custom'; year: number; seed: number; gender: Gender; athleteId: string; events: SeasonEvent[]; points: Points; nations: Points; trophies?: Trophies; medals: Record<string, [number, number, number]>; index: number; length: LengthId; results: { event: string; rank: number }[] }
 export function makeSeries(kind: Series['kind'], o: { seed: number; year: number; athlete: Athlete; length: LengthId; events?: { venue: string; hill: number; format: FormatId }[]; name?: string }): Series {
   const { seed, year, athlete } = o
   const champ = (): SeasonEvent[] => { const v = champVenue(hashSeed(seed)); return [ev(seed, 1, 'champ', v, 1, 'gundersen', 'WM Normalschanze'), ev(seed, 2, 'champ', v, 1, 'mass', 'WM Massenstart'), ev(seed, 3, 'champ', v, 1, 'mixed', 'WM Mixed Team'), ev(seed, 4, 'champ', v, 0, 'gundersen', 'WM Großschanze'), ev(seed, 5, 'champ', v, 0, 'team', 'WM Team')] }
   const events = kind === 'world' ? worldCalendar(seed, year) : kind === 'champ' ? champ() : kind === 'tour' ? worldCalendar(seed, year).filter((e) => e.cup === 'tour') : (o.events ?? []).map((e, i) => ({ ...ev(seed, i + 1, 'custom', e.venue, e.hill, e.format, `${i + 1}. Wettbewerb, ${venueById(e.venue).place}`), id: `custom-${i}` }))
-  return { id: `${kind}-${seed.toString(36)}`, name: o.name ?? ({ world: `Weltcup ${year}/${String(year + 1).slice(2)}`, champ: 'Weltmeisterschaft', tour: 'Seefeld-Triple', custom: 'Eigenes Turnier' })[kind], kind, year, seed, gender: athlete.gender, athleteId: athlete.id, events, points: {}, nations: {}, medals: {}, index: 0, length: o.length, results: [] }
+  return { id: `${kind}-${seed.toString(36)}`, name: o.name ?? ({ world: `Weltcup ${year}/${String(year + 1).slice(2)}`, champ: 'Weltmeisterschaft', tour: 'Seefeld-Triple', custom: 'Eigenes Turnier' })[kind], kind, year, seed, gender: athlete.gender, athleteId: athlete.id, events, points: {}, nations: {}, trophies: newTrophies(), medals: {}, index: 0, length: o.length, results: [] }
 }
 export function bookSeries(s: Series, comp: Competition): Series {
   const n: Series = structuredClone(s), e = n.events[n.index]!, res = comp.final, team = comp.def.team > 1
-  addPoints(n.points, n.nations, res, team); e.done = true; e.winner = res[0]!.entry.name; e.podium = res.slice(0, 3).map((r) => r.entry.id); const me = res.find((r) => r.entry.isPlayer); e.myRank = me?.rank
+  addPoints(n.points, n.nations, res, team); addTrophies((n.trophies ??= newTrophies()), comp); e.done = true; e.winner = res[0]!.entry.name; e.podium = res.slice(0, 3).map((r) => r.entry.id); const me = res.find((r) => r.entry.isPlayer); e.myRank = me?.rank
   if (me) n.results.push({ event: e.id, rank: me.rank }); if (e.cup === 'champ') res.slice(0, 3).forEach((r, i) => { const m = (n.medals[r.entry.nation] ??= [0, 0, 0]); m[i]!++ }); n.index++; return n
 }
 export function nextRoster(roster: Athlete[], year: number, seed: number, keep?: string): Athlete[] {

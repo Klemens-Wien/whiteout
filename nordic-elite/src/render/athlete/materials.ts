@@ -1,7 +1,11 @@
 import * as THREE from 'three'
-import type { AthleteAssets } from './assets.ts'
+import { drawFlag, type FlagSpec } from '../../data/flags.ts'
+import { RIG, suitMask, type AthleteAssets } from './assets.ts'
+import type { Gender } from '../../sim/athlete.ts'
 
-export interface Kit { primary: string; secondary: string; accent: string; helmet: string; design: number; lens: string }
+export type Four = [base: string, b: string, c: string, d: string]
+/** National outfit. `code` selects the pattern, the two colour sets paint the jumping and the skiing suit. */
+export interface Kit { code: string; primary: string; secondary: string; accent: string; jump: Four; xc: Four; helmet: string; helmet2: string; helmet3: string; shell: number; lens: string }
 export const SKIN_TONES = ['#e2b196', '#d9a184', '#c98d6c', '#e8bfa8', '#b87a57', '#8a5638']
 export const HAIR_COLORS = ['#2a1c14', '#4a3220', '#8a6a42', '#c2a068', '#15110f', '#7a3f22', '#5b4a3c']
 export const EYE_COLORS = ['#4d6f8c', '#5a4632', '#56705a', '#3a2b20']
@@ -13,7 +17,7 @@ export function palette(kit: Kit, skin: string, hair: string, eye: string, hat: 
   return [
     [skin, 0.55, 0], [kit.primary, 0.62, 0], ['#17191c', 0.7, 0], ['#e9ecee', 0.42, 0.05], ['#1b1d20', 0.8, 0], [kit.helmet, 0.24, 0.05],
     ['#16181b', 0.38, 0.1], [kit.lens, 0.07, 0.95], ['#202327', 0.75, 0], [hair, 0.6, 0], ['#e6e2de', 0.22, 0], [eye, 0.15, 0],
-    ['#050505', 0.08, 0], [hat, 0.85, 0], [kit.secondary, 0.62, 0], [kit.accent, 0.62, 0], ['#f2f3f4', 0.8, 0],
+    ['#050505', 0.08, 0], [hat, 0.88, 0], [kit.secondary, 0.62, 0], [kit.accent, 0.62, 0], ['#f2f3f4', 0.8, 0],
   ]
 }
 const paletteUniform = (p: Slot[]) => ({ value: Array.from({ length: SLOTS }, (_, i) => { const s = p[i]!, c = new THREE.Color(s[0]); return new THREE.Vector4(c.r, c.g, c.b, s[1]) }) })
@@ -25,30 +29,49 @@ const BOUNCE = /* glsl */`
   outgoingLight += diffuseColor.rgb * uBounce * up_ * up_;`
 export const bounce = { value: new THREE.Color(0.1, 0.12, 0.15) }
 
-export function gearMaterial(p: Slot[], bare = false): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide })
-  const u = { uPal: paletteUniform(p), uMet: metalUniform(p), uBounce: bounce, uBare: { value: bare ? 1 : 0 } }
+const EDGE = /* glsl */`float cut_(float v) { float w = max(fwidth(v), 1e-5) * .75; return smoothstep(-w, w, v); }`
+export function gearMaterial(p: Slot[], kit: Kit, gender: Gender, bare = false, xc = false, band = false): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), head = RIG[gender].joints.head!
+  const u = { uPal: paletteUniform(p), uMet: metalUniform(p), uBounce: bounce, uBare: { value: bare ? 1 : 0 }, uXc: { value: xc ? 1 : 0 }, uBand: { value: band ? 1 : 0 }, uHead: { value: new THREE.Vector3(head[0], head[1], head[2]) }, uShell: { value: kit.shell }, uH2: { value: new THREE.Color(kit.helmet2) }, uH3: { value: new THREE.Color(kit.helmet3) }, uK2: { value: new THREE.Color(kit.secondary) }, uK3: { value: new THREE.Color(kit.accent) } }
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u)
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float _matid; uniform vec4 uPal[${SLOTS}]; uniform float uMet[${SLOTS}]; uniform float uBare; varying vec4 vPal; varying float vMet;`)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nint id_ = int(_matid + .5); vPal = uPal[id_]; vMet = uMet[id_]; if (uBare > .5 && (id_ == 6 || id_ == 7)) transformed = vec3(0., 1.6, 0.);')
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vPal; varying float vMet; uniform vec3 uBounce;')
-      .replace('#include <color_fragment>', 'diffuseColor.rgb = vPal.rgb;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float _matid; uniform vec4 uPal[${SLOTS}]; uniform float uMet[${SLOTS}]; uniform float uBare, uBand; uniform vec3 uHead; varying vec4 vPal; varying float vMet; varying vec3 vB; varying float vY; flat varying float vId;`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nint id_ = int(_matid + .5); vPal = uPal[id_]; vMet = uMet[id_]; vId = float(id_); vB = position - uHead; vY = position.y; if (uBand > .5 && id_ == 9) { float k = smoothstep(.05, .022, abs(vB.y - .092)); vec2 c = vec2(0., uHead.z + .012); transformed.xz = c + (transformed.xz - c) * (1. - .085 * k); } if (uBare > .5 && (id_ == 6 || id_ == 7)) transformed = vec3(0., 1.6, 0.);')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vPal; varying float vMet; varying vec3 vB; varying float vY; flat varying float vId; uniform float uXc; uniform vec3 uBounce, uH2, uH3, uK2, uK3; uniform float uShell; ${EDGE}
+        float hs_(float n) { return fract(sin(n * 127.1) * 43758.5453); } float ns_(float x) { float i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(hs_(i), hs_(i + 1.), f); }`)
+      .replace('#include <color_fragment>', `diffuseColor.rgb = vPal.rgb; float bump_ = 0.;
+        if (vId == 5.) { float x = abs(vB.x), y = vB.y, z = vB.z, a = 0., b = 0.;                  // helmet shells
+          if (uShell < .5) { a = cut_(.02 - x); b = cut_(.026 - x) - a; }
+          else if (uShell < 1.5) { a = cut_(.034 - x) * cut_(x - .012); b = cut_(.041 - x) * cut_(x - .037); }
+          else if (uShell < 2.5) { float w = .012 - z - (y - .1) * .75; a = cut_(w); b = cut_(w + .012) - a; }
+          else if (uShell < 3.5) { float w = .088 + .35 * (z - .03) - y; a = cut_(w); b = cut_(w + .009) - cut_(w + .003); }
+          else { float w = vB.x * .8 + (z - .02) * .35; a = cut_(w); b = cut_(w + .01) - a; }
+          diffuseColor.rgb = mix(mix(diffuseColor.rgb, uH2, a), uH3, clamp(b, 0., 1.)); }
+        else if (vId == 3.) { float c = uXc > .5 ? cut_(vY - .125 - vB.z * .25) : cut_(vY - .205); diffuseColor.rgb = mix(diffuseColor.rgb, uXc > .5 ? vec3(.012, .014, .018) : uK2 * .5, c); diffuseColor.rgb = mix(diffuseColor.rgb, uXc > .5 ? vec3(.62, .85, .02) : uK3, cut_(.006 - abs(vY - (uXc > .5 ? .118 + vB.z * .25 : .198)))); }
+        else if (vId == 13.) { float y = vB.y; diffuseColor.rgb = mix(diffuseColor.rgb, uK2, cut_(.0125 - abs(y - .092))); diffuseColor.rgb = mix(diffuseColor.rgb, uK3, max(cut_(.0022 - abs(y - .109)), cut_(.0022 - abs(y - .075)))); float an = atan(vB.x, vB.z - .02); bump_ = sin(an * 130.) * smoothstep(.03, .008, fwidth(an)); diffuseColor.rgb *= .93 + .07 * bump_; }
+        else if (vId == 9.) { float an = atan(vB.x, vB.z - .035), st = ns_(an * 46. + vB.y * 60. + ns_(vB.y * 90.) * 1.5) * .6 + ns_(an * 118. + vB.y * 85.) * .4, k = smoothstep(.05, .012, fwidth(an)); diffuseColor.rgb *= mix(1., .5 + st * .95, k); bump_ = (st - .5) * k * 1.6; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vPal.a;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMet;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if (bump_ != 0.) normal = normalize(normal + vec3(bump_ * .22, 0., 0.));')
       .replace('#include <opaque_fragment>', BOUNCE + '\n#include <opaque_fragment>')
   }
   m.customProgramCacheKey = () => 'ne-gear'
   return m
 }
 
-export function suitMaterial(a: AthleteAssets, kit: Kit, loose: boolean): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ map: a.suitMasks[kit.design % a.suitMasks.length]!, normalMap: a.suitNormal, normalScale: new THREE.Vector2(loose ? 1.5 : 0.7, loose ? 1.5 : 0.7), roughness: loose ? 0.74 : 0.58 })
-  const u = { uA: { value: new THREE.Color(kit.primary) }, uB: { value: new THREE.Color(kit.secondary) }, uC: { value: new THREE.Color(kit.accent) }, uBounce: bounce }
+/** Race suit: colour regions from distance fields, shared folds and seams, collar line above which the neck shows. */
+export function suitMaterial(a: AthleteAssets, kit: Kit, gender: Gender, disc: 'jump' | 'xc'): THREE.MeshStandardMaterial {
+  const loose = disc === 'jump', nk = RIG[gender].joints.neck!, col = kit[disc]
+  const m = new THREE.MeshStandardMaterial({ map: suitMask(kit.code, disc), normalMap: a.suitNormal, normalScale: new THREE.Vector2(loose ? 1.6 : 0.75, loose ? 1.6 : 0.75), roughness: loose ? 0.78 : 0.52 })
+  const u = { uK: { value: col.map((c) => new THREE.Color(c)) }, uShade: { value: a.suitShade }, uNeck: { value: new THREE.Vector3(nk[1] + (gender === 'm' ? 0.019 : 0.024), nk[2], loose ? 1 : 0) }, uBounce: bounce }
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u)
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uA, uB, uC, uBounce;')
-      .replace('#include <map_fragment>', `vec3 k_ = texture2D(map, vMapUv).rgb; diffuseColor.rgb = mix(mix(uA, uB, k_.r), uC, k_.g) * (.45 + .55 * k_.b);
-        float weave_ = sin(vMapUv.x * 5200.) * sin(vMapUv.y * 5200.); diffuseColor.rgb *= 1. + weave_ * .04 * smoothstep(.0006, .0001, fwidth(vMapUv.x));`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = position;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 uK[4], uNeck, uBounce; uniform sampler2D uShade; varying vec3 vB;`)
+      .replace('#include <map_fragment>', `vec3 k_ = texture2D(map, vMapUv).rgb - .5, w_ = max(fwidth(k_) * .7, vec3(.012)); k_ = smoothstep(-w_, w_, k_); float sh_ = texture2D(uShade, vMapUv).r;
+        diffuseColor.rgb = mix(mix(mix(uK[0], uK[1], k_.r), uK[2], k_.g), uK[3], k_.b) * (.45 + .55 * sh_);
+        float fw_ = fwidth(vMapUv.x) + fwidth(vMapUv.y); if (uNeck.z > .5) { vec2 q_ = fract(vMapUv * 420.) - .5; diffuseColor.rgb *= 1. - .10 * smoothstep(.2, .12, length(q_)) * smoothstep(.0016, .0004, fw_); } else { float kn_ = sin((vMapUv.x + vMapUv.y) * 3600.) * sin((vMapUv.x - vMapUv.y) * 3600.); diffuseColor.rgb *= 1. + kn_ * .05 * smoothstep(.0009, .0002, fw_); }
+        if (abs(vB.x) < .1 && (vB.y > uNeck.x || (vB.z - uNeck.y > .088 && vB.y > uNeck.x - .024))) discard;`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor -= k_.b * .10;')
       .replace('#include <opaque_fragment>', `float rim_ = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += diffuseColor.rgb * rim_ * .12;` + BOUNCE + '\n#include <opaque_fragment>')
   }
   m.customProgramCacheKey = () => 'ne-suit'
@@ -73,26 +96,34 @@ export function headMaterial(a: AthleteAssets, p: Slot[], beard: number): THREE.
 }
 
 // ---- bibs and skis -------------------------------------------------------------------------------
+export interface BibStyle { color?: string; ink?: string; band?: string; code?: string; flag?: FlagSpec; tag?: string }
 const bibCache = new Map<string, THREE.CanvasTexture>()
-export function bibTexture(num: number | string, color = '#f4f5f6', ink = '#14171b', band = '#2b3036'): THREE.CanvasTexture {
-  const key = `${num}|${color}|${ink}|${band}`
+/**
+ * Start number, laid out after the size limits in the FIS advertising rules 2024/25: digits at least 10 cm high, lower band
+ * up to 8 cm, small numbers of up to 6 cm on both sides. The sheet is 0.46 m high, so 512 px = 0.46 m.
+ */
+export function bibTexture(num: number | string, o: BibStyle = {}): THREE.CanvasTexture {
+  const { color = '#f6f7f8', ink = '#10141a', band = '#0d2347', code, flag, tag } = o, key = `${num}|${color}|${ink}|${band}|${code}|${tag}`
   let t = bibCache.get(key)
   if (t) return t
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 256
-  const g = c.getContext('2d')!
-  g.fillStyle = color; g.fillRect(0, 0, 1024, 256)
-  g.fillStyle = band; g.fillRect(0, 196, 1024, 60); g.fillRect(0, 0, 1024, 10)
-  const label = (x: number) => {
-    g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'
-    g.font = '800 132px "Archivo Variable", Arial, sans-serif'; g.fillText(String(num), x, 124)
-    g.fillStyle = color; g.font = '700 34px "Archivo Variable", Arial, sans-serif'; g.fillText('NORDIC ELITE', x, 226)
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 512
+  const g = c.getContext('2d')!, F = '"Archivo Variable", Arial, sans-serif'; g.fillStyle = color; g.fillRect(0, 0, 2048, 512); g.fillStyle = band; g.fillRect(0, 428, 2048, 84); g.fillRect(0, 0, 2048, 14)
+  g.fillStyle = 'rgba(20,30,50,.05)'; for (let y = 20; y < 428; y += 8) g.fillRect(0, y, 2048, 2)
+  g.textAlign = 'center'; g.textBaseline = 'middle'
+  const face = (x: number) => {
+    const s = String(num); g.fillStyle = ink; let px = 356; do { g.font = `850 ${px}px ${F}`; px -= 8 } while (g.measureText(s).width > 500); g.fillText(s, x, 196)
+    if (code) { const w = 78, h = 50, tw = 118, x0 = x - (w + tw) / 2; if (flag) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x0 - 2, 352, w + 4, h + 4); drawFlag(g, flag, x0, 354, w, h) } g.fillStyle = ink; g.font = `800 56px ${F}`; g.fillText(code, x0 + w + tw / 2 + 6, 382) }
+    g.fillStyle = band === color ? ink : '#ffffff'; g.font = `800 50px ${F}`; g.fillText(tag ?? 'NORDIC ELITE', x, 472, 470)
   }
-  label(512); label(0); label(1024)
-  t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4
-  if (bibCache.size > 90) { const k = bibCache.keys().next().value!; bibCache.get(k)!.dispose(); bibCache.delete(k) }
+  for (const x of [1024, 0, 2048]) face(x)
+  for (const x of [512, 1536]) { g.strokeStyle = ink; g.globalAlpha = 0.35; g.lineWidth = 3; g.strokeRect(x - 39, 300, 78, 78); g.globalAlpha = 1; g.fillStyle = ink; g.font = `800 58px ${F}`; g.fillText(String(num), x, 342, 70) }
+  t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8
+  if (bibCache.size > 70) { const k = bibCache.keys().next().value!; bibCache.get(k)!.dispose(); bibCache.delete(k) }
   bibCache.set(key, t)
   return t
 }
+/** Skis of invented makers. */
+export const SKI_STYLES: [base: string, ink: string, brand: string][] = [['#d9f222', '#14181d', 'VARGEN'], ['#ff5c1c', '#ffffff', 'KORVA'], ['#f4f6f8', '#c4142c', 'FIRNWERK'], ['#16b4dc', '#ffffff', 'LYSMARK'], ['#1c2126', '#d9f222', 'BRANDTAL'], ['#ff3d86', '#ffffff', 'TARNQUELL'], ['#29d07c', '#10241a', 'HOLMGARD']]
 const skiTexCache = new Map<string, THREE.CanvasTexture>()
 export function skiTexture(a: string, b: string, brand: string, xc: boolean): THREE.CanvasTexture {
   const key = `${a}${b}${brand}${xc}`

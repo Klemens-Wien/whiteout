@@ -15,7 +15,9 @@ import { airDensity, makeWind, snowFriction, windForStart, type Conditions } fro
  * A competition from the start list to the result. No rendering, no player special cases: the player's jumps and
  * races are recorded through the same functions as those of every opponent.
  */
-export interface Entry { id: string; name: string; nation: string; athletes: Athlete[]; bib: number; isPlayer: boolean; ranking: number }
+/** Holder of a World Cup standing: overall, best jumper, best skier. */
+export type BibRole = 'leader' | 'jumper' | 'skier'
+export interface Entry { id: string; name: string; nation: string; athletes: Athlete[]; bib: number; isPlayer: boolean; ranking: number; role?: BibRole }
 export type WaxId = 'cold' | 'universal' | 'wet'
 export interface CompetitionSpec {
   id: string; name: string; venue: Venue; hillIndex: number; format: FormatId; gender: Gender | 'x'; length: LengthId; seed: number; cond: Conditions; entries: Entry[]
@@ -149,6 +151,8 @@ export class Competition {
     this.stage++; if (this.done) this.conclude()
   }
   private times(race: Race, interval: boolean) { return [...race.racers].map((r) => ({ r, t: interval ? r.time : r.finishTime })).sort((a, b) => a.t - b.t) }
+  /** Pure skiing times of the first race, the basis of the best-skier standing. */
+  skiTimes(): { entry: Entry; time: number }[] { const race = this.races[0]; if (!race) return []; const by = new Map(this.spec.entries.map((e) => [e.id, e])); return race.racers.filter((r) => Number.isFinite(r.time)).map((r) => ({ entry: by.get(r.id)!, time: r.time })).sort((a, b) => a.time - b.time) }
   /** Standings after the race. For race-first formats points are converted and jump points added. */
   raceStandings(): Standing[] {
     const race = this.races.at(-1); if (!race) return []

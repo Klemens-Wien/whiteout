@@ -4,13 +4,14 @@ import type { AthleteOptions } from '../render/athlete/AthleteModel.ts'
 import type { Part } from '../render/world/realgeo.ts'
 import type { Athlete } from '../sim/athlete.ts'
 import { bookEvent } from '../sim/career.ts'
-import { Competition, type JumpRow, type Standing } from '../sim/competition.ts'
+import { Competition, type BibRole, type JumpRow, type Standing } from '../sim/competition.ts'
 import { TAKEOFF_TIME } from '../sim/jump.ts'
 import { bookSeries } from '../sim/season.ts'
 import { TRIAL_ATHLETE, betterThan, jumpTrial, parseBoard, raceTrial, trialConditions, type BoardInfo } from '../sim/trial.ts'
 import { addScore, addStats, game, type SessionCtx } from '../state/store.ts'
 import { director } from './director.ts'
 import { finishRoom, liveField, setStartHandler, type RoomView } from '../net/live.ts'
+import { bibStyle } from './bibs.ts'
 import { emit } from './events.ts'
 import { JumpPlay } from './JumpPlay.ts'
 import { RacePlay } from './RacePlay.ts'
@@ -18,12 +19,11 @@ import { RacePlay } from './RacePlay.ts'
 /** Moves a competition through its stages: briefing, jumps, results, race, ceremony, booking. */
 const S = () => game().session!
 const upd = (p: Partial<NonNullable<ReturnType<typeof game>['session']>>) => { const s = game().session; if (s) game().set({ session: { ...s, ...p }, v: game().v + 1 }) }
-export const look = (a: Athlete, outfit: 'jump' | 'xc', bib: number | string, bibColor?: string): AthleteOptions => ({ gender: a.gender, outfit, kit: kitOf(a), look: a.look, bib, bibColor })
+export const look = (a: Athlete, outfit: 'jump' | 'xc', bib: number | string, role?: BibRole, team = false): AthleteOptions => ({ gender: a.gender, outfit, kit: kitOf(a), look: a.look, bib, bibStyle: bibStyle(a.nation, role, team) })
 export const HELMETS = ['', '#f3f4f6', '#17191d', '#b8182a', '#1d4f8f', '#e0b31f', '#17744f', '#c9682a']
 export const HELMET_NAMES = ['Nationalteam', 'Weiß', 'Schwarz', 'Rot', 'Blau', 'Gelb', 'Grün', 'Orange']
 /** National kit; the career athlete may wear an own helmet. */
-export const kitOf = (a: Athlete, helmet = a.id === 'me' ? game().save.career?.helmet ?? 0 : 0) => { const k = nationByCode(a.nation).kit; return helmet ? { ...k, helmet: HELMETS[helmet]! } : k }
-export const LEADER_BIB = '#f2c531'
+export const kitOf = (a: Athlete, helmet = a.id === 'me' ? game().save.career?.helmet ?? 0 : 0) => { const k = nationByCode(a.nation).kit; return helmet ? { ...k, helmet: HELMETS[helmet]!, helmet2: HELMETS[helmet]!, shell: 0 } : k }
 
 /** Real venues have two scenes, the hill and the ski stadium. Runs `go` at once when the right one is on screen. */
 function at(c: Competition, part: Part, go: () => void) {
@@ -53,8 +53,8 @@ function toBeat(c: Competition, order: number): number {
 }
 function nextJump() {
   const c = S().comp!, o = c.jumpOrder(), i = c.runJumps(c.jumpsDone(), (e) => e.isPlayer); if (i >= o.length) { c.finishJump(); board('board'); return }
-  const { entry, athlete } = o[i]!, st = game().save.settings, lead = c.spec.entries.find((e) => e.ranking === 1)
-  const play = new JumpPlay(director.stage!, { hillIndex: c.spec.hillIndex, env: c.jumpEnv(i), params: c.params(athlete, true), look: look(athlete, 'jump', entry.bib, lead?.id === entry.id ? LEADER_BIB : undefined), control: 'player', camera: st.camJump, beat: toBeat(c, i), scoring: c.scoring() })
+  const { entry, athlete } = o[i]!, st = game().save.settings
+  const play = new JumpPlay(director.stage!, { hillIndex: c.spec.hillIndex, env: c.jumpEnv(i), params: c.params(athlete, true), look: look(athlete, 'jump', entry.bib, entry.role, c.def.team > 1), control: 'player', camera: st.camJump, beat: toBeat(c, i), scoring: c.scoring() })
   director.start(play); game().set({ screen: 'play', paused: false }); upd({ phase: 'jump', order: i, row: null })
   play.onScore = (score, state) => {
     c.record(i, entry, athlete, score); const row = c.jumps.at(-1)!; addStats({ jumps: 1, metres: Math.round(score.distance), falls: score.crashed ? 1 : 0, telemarks: score.telemark ? 1 : 0 }, { longest: score.crashed ? 0 : score.distance, longestHill: c.hill.spec.name, bestTotal: score.total })
@@ -70,15 +70,15 @@ export function afterJump() { const s = S(); if (s.ctx.kind === 'practice') { pr
 export function watch(row: JumpRow) {
   const c = S().comp!, env = { ...c.jumpEnv(row.order, row.round), gate: row.gate }, back = S().phase; if (row.entry.isPlayer) return
   if (!director.at(c.spec.venue, 'jump')) { at(c, 'jump', () => watch(row)); return }
-  const play = new JumpPlay(director.stage!, { hillIndex: c.spec.hillIndex, env, params: c.params(row.athlete), look: look(row.athlete, 'jump', row.entry.bib), control: 'ai', camera: game().save.settings.camJump === 'ego' ? 'chase' : game().save.settings.camJump, beat: 0, scoring: c.scoring(), pressure: c.spec.pressure, auto: true })
+  const play = new JumpPlay(director.stage!, { hillIndex: c.spec.hillIndex, env, params: c.params(row.athlete), look: look(row.athlete, 'jump', row.entry.bib, row.entry.role, c.def.team > 1), control: 'ai', camera: game().save.settings.camJump === 'ego' ? 'chase' : game().save.settings.camJump, beat: 0, scoring: c.scoring(), pressure: c.spec.pressure, auto: true })
   director.start(play); game().set({ screen: 'play' }); upd({ phase: 'watch', row, note: back })
 }
 export function endWatch() { board((S().note as 'board' | 'raceboard') ?? 'board') }
 
 function startRace(playerDrives = true) {
   const c = S().comp!, mine = c.raceField().find((f) => f.entry.isPlayer); if (!mine && playerDrives) { simulateStage(); return }
-  const race = c.buildRace(playerDrives), st = game().save.settings, rd = c.current!.race!, field = c.raceField(), bibs = Object.fromEntries(field.map((f, i) => [f.entry.id, rd.start === 'pursuit' || rd.start === 'order' ? i + 1 : f.entry.bib])), lead = field.find((f) => f.entry.ranking === 1)
-  const play = new RacePlay(director.stage!, { race, playerId: playerDrives ? mine!.entry.id : null, camera: st.camRace, bibs, bibColor: lead ? { [lead.entry.id]: LEADER_BIB } : undefined, pursuit: rd.start !== 'interval', laps: rd.legs ? rd.legs[c.spec.length].length : rd.laps[c.spec.length] })
+  const race = c.buildRace(playerDrives), st = game().save.settings, rd = c.current!.race!, field = c.raceField(), bibs = Object.fromEntries(field.map((f, i) => [f.entry.id, rd.start === 'pursuit' || rd.start === 'order' ? i + 1 : f.entry.bib]))
+  const play = new RacePlay(director.stage!, { race, playerId: playerDrives ? mine!.entry.id : null, camera: st.camRace, bibs, bibRoles: Object.fromEntries(field.flatMap((f) => (f.entry.role ? [[f.entry.id, f.entry.role]] : []))), team: c.def.team > 1, pursuit: rd.start !== 'interval', laps: rd.legs ? rd.legs[c.spec.length].length : rd.laps[c.spec.length] })
   director.start(play); game().set({ screen: 'play', paused: false }); upd({ phase: 'race' }); play.onStage = (s) => { if (s === 'over') endRace() }
 }
 export const watchRace = () => at(S().comp!, 'race', () => startRace(false))
@@ -88,7 +88,7 @@ export function endRace() {
   c.recordRace(race); board('raceboard')
 }
 function ceremony(c: Competition) {
-  director.stop(); const top = c.final.slice(0, 3); director.show?.podium(top.map((s) => look(s.entry.athletes[0]!, 'xc', s.entry.bib))); emit('ceremony'); game().set({ screen: 'event' })
+  director.stop(); const top = c.final.slice(0, 3); director.show?.podium(top.map((s) => look(s.entry.athletes[0]!, 'xc', s.entry.bib, s.entry.role, c.def.team > 1))); emit('ceremony'); game().set({ screen: 'event' })
 }
 export const myResult = (c: Competition): Standing | undefined => c.final.find((s) => s.entry.isPlayer)
 export function finishSession() {

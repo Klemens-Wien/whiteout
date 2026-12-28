@@ -2,12 +2,12 @@ import * as THREE from 'three'
 import type { Gender, Look } from '../../sim/athlete.ts'
 import { damp } from '../../sim/math.ts'
 import { athleteAssets } from './assets.ts'
-import { EYE_COLORS, HAIR_COLORS, SKIN_TONES, bibTexture, gearMaterial, headMaterial, palette, poleGeometry, skiGeometry, skiTexture, suitMaterial, type Kit } from './materials.ts'
+import { EYE_COLORS, HAIR_COLORS, SKIN_TONES, bibTexture, gearMaterial, headMaterial, palette, poleGeometry, skiGeometry, skiTexture, suitMaterial, SKI_STYLES, type BibStyle, type Kit } from './materials.ts'
 import { blend, copyPose, pose, type Pose } from './pose.ts'
 import { Rig } from './Rig.ts'
 
 export type Outfit = 'jump' | 'xc' | 'podium'
-export interface AthleteOptions { gender: Gender; outfit: Outfit; kit: Kit; look: Look; bib?: number | string; bibColor?: string; bibInk?: string; hair?: number; brand?: string; hat?: boolean }
+export interface AthleteOptions { gender: Gender; outfit: Outfit; kit: Kit; look: Look; bib?: number | string; bibStyle?: BibStyle; hair?: number; ski?: number; hat?: boolean }
 
 /** Skinned athlete with three detail levels. `update` eases the skeleton towards the requested pose. */
 export class AthleteModel extends THREE.Group {
@@ -29,10 +29,9 @@ export class AthleteModel extends THREE.Group {
     this.rig = new Rig(opts.gender)
     this.add(this.rig.root)
     const { kit, look, gender } = opts, G = a.meshes[gender], jump = opts.outfit === 'jump'
-    const hatColor = look.hair % 2 ? kit.secondary : kit.primary
-    const pal = palette(kit, SKIN_TONES[look.skin % SKIN_TONES.length]!, HAIR_COLORS[look.hairColor % HAIR_COLORS.length]!, EYE_COLORS[(look.face + look.hairColor) % EYE_COLORS.length]!, hatColor)
-    const gear = gearMaterial(pal, opts.outfit === 'podium'), suit = suitMaterial(a, kit, jump), head = headMaterial(a, pal, gender === 'm' ? [0, 0.35, 0.75, 0.15, 0][look.face % 5]! : 0)
-    const bib = new THREE.MeshStandardMaterial({ map: bibTexture(opts.bib ?? 1, opts.bibColor, opts.bibInk), roughness: 0.75, side: THREE.DoubleSide })
+    const skin = SKIN_TONES[look.skin % SKIN_TONES.length]!, pal = palette(kit, skin, HAIR_COLORS[look.hairColor % HAIR_COLORS.length]!, EYE_COLORS[(look.face + look.hairColor) % EYE_COLORS.length]!, kit.primary)
+    const gear = gearMaterial(pal, kit, gender, opts.outfit === 'podium', !jump, opts.outfit === 'xc' && !(opts.hat ?? (look.hair % 3 === 2 && gender === 'm'))), suit = suitMaterial(a, kit, gender, jump ? 'jump' : 'xc'), head = headMaterial(a, pal, gender === 'm' ? [0, 0.35, 0.75, 0.15, 0][look.face % 5]! : 0)
+    const bib = new THREE.MeshStandardMaterial({ map: bibTexture(opts.bib ?? 1, opts.bibStyle), roughness: 0.75, side: THREE.DoubleSide })
     this.mats.push(gear, suit, head, bib)
     const add = (geo: THREE.BufferGeometry | undefined, mat: THREE.Material, parent: THREE.Object3D) => {
       if (!geo) return null
@@ -60,7 +59,7 @@ export class AthleteModel extends THREE.Group {
     const lodKind = jump ? 'jump' : 'xc'
     for (const n of [1, 2]) { const m = add(G[`lod${n}_${lodKind}`], gear, this); if (m) { m.visible = false; this.lods.push(m) } }
     // skis and poles
-    const sk = jump ? 'jump' : 'xc', skiMat = new THREE.MeshStandardMaterial({ map: skiTexture(kit.primary, kit.accent, opts.brand ?? 'VARGEN', !jump), roughness: 0.32, metalness: 0.05 })
+    const sk = jump ? 'jump' : 'xc', [sa, sb, brand] = SKI_STYLES[(opts.ski ?? look.face * 3 + look.hair + look.hairColor) % SKI_STYLES.length]!, skiMat = new THREE.MeshStandardMaterial({ map: skiTexture(sa, sb, brand, !jump), roughness: 0.32, metalness: 0.05 })
     this.mats.push(skiMat)
     for (const o of [this.rig.skiL, this.rig.skiR]) { const m = new THREE.Mesh(skiGeometry(sk), skiMat); m.castShadow = true; m.frustumCulled = false; o.add(m) }
     if (!jump) {
