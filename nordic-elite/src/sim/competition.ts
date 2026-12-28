@@ -51,7 +51,7 @@ export class Competition {
   private k: number                                 // raced distance / official distance
   constructor(spec: CompetitionSpec) {
     this.spec = spec; this.def = FORMATS[spec.format]; this.hill = buildHill(spec.venue.hills[spec.hillIndex]!); this.courses = spec.venue.courses.map(buildCourse)
-    const races = this.def.races[spec.gender === 'w' ? 'w' : 'm'], J: StageInfo[] = Array.from({ length: this.def.jumps }, (_, i) => ({ kind: 'jump', index: i, round: i, label: this.def.jumps > 1 ? `${i + 1}. Sprung` : 'Skispringen' })), R: StageInfo[] = races.map((race, i) => ({ kind: 'race', index: i, round: i, race, label: race.label }))
+    const races = this.def.races[spec.gender === 'w' ? 'w' : 'm'], J: StageInfo[] = Array.from({ length: this.def.jumps }, (_, i) => ({ kind: 'jump', index: i, round: i, label: this.def.jumps > 1 ? `${i + 1}. Sprung` : 'Skispringen' })), R: StageInfo[] = races.map((race, i) => ({ kind: 'race', index: i, round: i, race, label: this.labelOf(race) }))
     this.stages = this.def.first === 'jump' ? [...J, ...R] : [...R, ...J]
     this.k = this.distanceOf(races[0]!) / races[0]!.official; if (this.def.id === 'elimination') this.k = 1
     const top = spec.entries.flatMap((e) => e.athletes).map((a) => 0.34 * a.skills.jumpPower + 0.26 * a.skills.jumpTech + 0.28 * a.skills.flight + 0.12 * a.skills.landing).sort((a, b) => b - a).slice(0, 5)
@@ -62,6 +62,8 @@ export class Competition {
   get done() { return this.stage >= this.stages.length }
   get scale() { return this.k }
   distanceOf(r: RaceDef): number { return r.legs ? r.legs[this.spec.length].reduce((a, b) => a + b, 0) : r.laps[this.spec.length] * this.courses[r.course]!.length }
+  /** Name with the distance that is really raced. */
+  labelOf(r: RaceDef): string { const km = `${(this.distanceOf(r) / 1000).toFixed(1).replace(/\.0$/, '').replace('.', ',')} km`; return r.legs || r.advance || r.start === 'order' ? r.label : `${km} ${{ pursuit: 'Verfolgung', mass: 'Massenstart', interval: 'Einzelstart' }[r.start]}` }
   courseOf(r: RaceDef): Course { return r.legs && r.legs[this.spec.length].every((l) => l === 750 || l === 1500) ? this.courses[1]! : this.courses[r.course]! }
 
   // ---- shape of the day --------------------------------------------------------------------------------------

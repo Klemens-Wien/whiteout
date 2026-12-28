@@ -1,0 +1,46 @@
+import { create } from 'zustand'
+import { makeRoster } from '../data/roster.ts'
+import type { Athlete } from '../sim/athlete.ts'
+import type { Competition, JumpRow } from '../sim/competition.ts'
+import type { SeasonEvent } from '../sim/season.ts'
+import { allBoards, betterThan, parseBoard, type BoardInfo } from '../sim/trial.ts'
+import { loadSave, persistent, writeSave, type LocalScore, type Save, type Settings, type Stats } from './save.ts'
+
+export type Screen = 'home' | 'quick' | 'comps' | 'series' | 'training' | 'athletes' | 'ranks' | 'stats' | 'settings' | 'career' | 'create' | 'event' | 'play' | 'help'
+export type SessionCtx = { kind: 'quick' } | { kind: 'series'; slot: 'series' | 'cup' } | { kind: 'career'; event: SeasonEvent } | { kind: 'trial'; board: BoardInfo; rival: { name: string; value: number; tape: string } | null } | { kind: 'practice' }
+export type Phase = 'brief' | 'jump' | 'card' | 'board' | 'race' | 'raceboard' | 'podium' | 'watch' | 'trialcard'
+export interface Session { comp: Competition | null; ctx: SessionCtx; phase: Phase; row: JumpRow | null; order: number; note?: string; trial?: { value: number; best: number | null; distance?: number; tape: string; rank: number; rivalBeaten: boolean | null } }
+export interface State {
+  save: Save; screen: Screen; tab: string; session: Session | null; loading: { f: number; text: string } | null; toast: string | null; paused: boolean; ready: boolean; stored: boolean; v: number; error: string | null
+  go: (s: Screen, tab?: string) => void
+  patch: (f: (s: Save) => Partial<Save>) => void
+  set: (p: Partial<State>) => void
+  setting: (p: Partial<Settings>) => void
+  bump: () => void
+  say: (t: string) => void
+}
+let toastT = 0, saveT = 0
+const persist = () => { clearTimeout(saveT); saveT = window.setTimeout(() => { useGame.setState({ stored: writeSave(useGame.getState().save) }) }, 150) }
+export const useGame = create<State>()((set, get) => ({
+  save: loadSave(), screen: 'home', tab: '', session: null, loading: null, toast: null, paused: false, ready: false, stored: persistent, v: 0, error: null,
+  go: (screen, tab = '') => set({ screen, tab }),
+  patch: (f) => { set({ save: { ...get().save, ...f(get().save) } }); persist() },
+  set: (p) => set(p),
+  setting: (p) => { set({ save: { ...get().save, settings: { ...get().save.settings, ...p } } }); persist() },
+  bump: () => set({ v: get().v + 1 }),
+  say: (toast) => { set({ toast }); clearTimeout(toastT); toastT = window.setTimeout(() => set({ toast: null }), 3200) },
+}))
+if (typeof window !== 'undefined') window.addEventListener('pagehide', () => { writeSave(useGame.getState().save) })
+export const game = () => useGame.getState()
+let cache: { k: string; r: Athlete[] } | null = null
+/** World field outside the career. */
+export function roster(): Athlete[] { const s = game().save, k = `${s.rosterSeed}-${s.year}`; if (cache?.k !== k) cache = { k, r: makeRoster(s.rosterSeed, s.year) }; return cache.r }
+export const addStats = (d: Partial<Record<keyof Stats, number>>, max: Partial<Pick<Stats, 'longest' | 'longestHill' | 'bestTotal' | 'topSpeed'>> = {}) => game().patch((s) => { const t = { ...s.stats }; for (const [k, v] of Object.entries(d)) (t as unknown as Record<string, number>)[k]! += v as number; if ((max.longest ?? 0) > t.longest) { t.longest = max.longest!; t.longestHill = max.longestHill ?? '' } t.bestTotal = Math.max(t.bestTotal, max.bestTotal ?? 0); t.topSpeed = Math.max(t.topSpeed, max.topSpeed ?? 0); return { stats: t } })
+/** Keeps the ten best local results per board and returns the rank of the new one (0 = not in the list). */
+export function addScore(e: LocalScore): { rank: number; best: number | null } {
+  const b = parseBoard(e.board), mine = game().save.scores.filter((s) => s.board === e.board).sort((x, y) => (betterThan(b, x.value, y.value) ? -1 : 1)), best = mine[0]?.value ?? null, rank = mine.filter((s) => !betterThan(b, e.value, s.value)).length + 1
+  if (rank > 10) return { rank: 0, best }
+  mine.splice(rank - 1, 0, e); const keep = mine.slice(0, 10).map((s, i) => (i < 3 ? s : { ...s, tape: '' })); game().patch((s) => ({ scores: [...s.scores.filter((q) => q.board !== e.board), ...keep] })); return { rank, best }
+}
+export const BOARDS = allBoards()
+export const mark = (id: string) => { if (!game().save.seen.includes(id)) game().patch((s) => ({ seen: [...s.seen, id] })) }

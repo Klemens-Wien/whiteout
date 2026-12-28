@@ -1,3 +1,4 @@
+import { quantJump } from './replay.ts'
 import type { Skills } from './athlete.ts'
 import { sk } from './athlete.ts'
 import type { Hill } from './hill.ts'
@@ -253,6 +254,6 @@ export function makePilot(env: JumpEnv, j: JumperParams, rng: Rng, pressure = 0)
 export function runJump(env: JumpEnv, j: JumperParams, pilot: JumpPilot): JumpState {
   const s = newJump(env)
   startJump(s)
-  for (let i = 0; i < 120 * 40 && s.phase !== 'done'; i++) stepJump(s, pilot.control(s), env, j)
+  for (let i = 0; i < 120 * 40 && s.phase !== 'done'; i++) stepJump(s, quantJump(pilot.control(s)), env, j)
   return s
 }

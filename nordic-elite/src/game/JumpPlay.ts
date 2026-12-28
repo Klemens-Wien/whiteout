@@ -55,12 +55,12 @@ export class JumpPlay {
   update(dt: number) {
     if (this.paused) dt = 0
     const h = this.hud, s = this.state, env = this.setup.env; this.t += dt; h.t = this.t; const c = readControls(dt)
-    const press = c.a && !this.aHeld, pressB = c.b && !this.bHeld; this.aHeld = c.a; this.bHeld = c.b
+    let press = c.a && !this.aHeld; const pressB = c.b && !this.bHeld; this.aHeld = c.a; this.bHeld = c.b
     if (h.stage === 'intro' && (this.t > this.wait || (press && this.t > 0.4))) { this.go('ready'); this.wantStart = false }
     else if (h.stage === 'ready') {
       const gr = 1.1; h.light = this.t < 0.5 ? 0 : this.t < gr ? 1 : 2; this.hill.setLight(h.light as 0); if (h.light === 2 && this.t - dt < gr) emit('green')
       h.clock = Math.max(0, 10 - Math.max(0, this.t - gr))
-      if (h.light === 2 && ((press && this.t > gr) || this.wantStart || h.clock <= 0 || this.pilot)) { startJump(s); this.prev = { ...s }; this.started = true; this.aHeld = true; this.go('run'); this.cut = false; emit('start') }
+      if (h.light === 2 && ((press && this.t > gr) || this.wantStart || h.clock <= 0 || this.pilot)) { startJump(s); this.prev = { ...s }; this.started = true; this.aHeld = true; press = false; this.go('run'); this.cut = false; emit('start') }
       this.wantStart = false
     }
     if (h.stage === 'run' && dt > 0) {
@@ -98,9 +98,9 @@ export class JumpPlay {
       else if (s.phase === 'inrun') { pos.copy(P).addScaledVector(V, -3.3 - s.v * 0.02).y += 1.6; look.copy(P).addScaledVector(V, 9).y += 0.75; fov = 55 + s.v * 0.32; rate = 26 }
       else if (s.phase === 'flight') { const q = smoothstep(0, 1.2, s.t); pos.copy(P).addScaledVector(V, -3.6 - q * 1.5).y += 1.45 + q * 0.75; pos.x += 0.5 * q; look.copy(P).addScaledVector(V, 11).y += 0.4 - q * 0.6; fov = 60; rate = 15 }
       else if (s.x < H.xU - 4 && s.t < 2.2) { pos.copy(P).addScaledVector(V, -5.2).y += 2.1; look.copy(P).addScaledVector(V, 7).y += 0.8; fov = 56; rate = 10 }
-      else { const side = o.x < -20 ? -1 : 1, zc = H.xEnd - 7; pos.set(o.x + side * 4.5, o.y + H.landY(zc) + 1.9, o.z + zc); look.copy(P).y += 0.95; const d = pos.distanceTo(P); fov = clamp(240 / Math.max(6, d), 3.6, 34); rate = this.lastTv ? 5 : 0; this.lastTv = true; if (h.stage === 'landed') { fov = clamp(170 / Math.max(6, d), 3.6, 28) } }
+      else { const side = o.x < -20 ? -1 : 1, zc = H.xEnd - 7; pos.set(o.x + side * 4.5, o.y + H.landY(zc) + 1.9, o.z + zc); look.copy(P).y += 0.95; const d = pos.distanceTo(P); fov = clamp(310 / Math.max(6, d), 4.6, 34); rate = this.lastTv ? 5 : 0; this.lastTv = true; if (h.stage === 'landed') { fov = clamp(170 / Math.max(6, d), 3.6, 28) } }
     }
-    st.aim({ pos, look, fov }, rate, dt); this.cut = false
+    st.shift = h.stage === 'landed' ? 0 : 0.1; st.aim({ pos, look, fov }, rate, dt); this.cut = false
   }
   private lastTv = false
   /** Television replay from the input tape, slow at take-off and landing. */

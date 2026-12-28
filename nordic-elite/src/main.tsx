@@ -1,7 +1,13 @@
+import { lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AthleteLab } from './render/AthleteLab.tsx'
-import { WorldLab } from './render/WorldLab.tsx'
-import { PlayLab } from './render/PlayLab.tsx'
-import { RaceLab } from './render/RaceLab.tsx'
-const lab = new URLSearchParams(location.search).get('lab')
-createRoot(document.getElementById('root')!).render(lab === 'world' ? <WorldLab /> : lab === 'play' ? <PlayLab /> : lab === 'race' ? <RaceLab /> : <AthleteLab />)
+import { App } from './ui/App.tsx'
+import './ui/ui.css'
+
+/** Developer views stay available with ?lab=athlete|world|play|race and are loaded on demand. */
+const LABS: Record<string, React.LazyExoticComponent<() => React.ReactNode>> = {
+  athlete: lazy(() => import('./render/AthleteLab.tsx').then((m) => ({ default: m.AthleteLab }))), world: lazy(() => import('./render/WorldLab.tsx').then((m) => ({ default: m.WorldLab }))),
+  play: lazy(() => import('./render/PlayLab.tsx').then((m) => ({ default: m.PlayLab }))), race: lazy(() => import('./render/RaceLab.tsx').then((m) => ({ default: m.RaceLab }))),
+}
+const Lab = LABS[new URLSearchParams(location.search).get('lab') ?? '']
+createRoot(document.getElementById('root')!).render(Lab ? <Suspense><Lab /></Suspense> : <App />)
+if (new URLSearchParams(location.search).has('test')) void Promise.all([import('./game/director.ts'), import('./state/store.ts'), import('./game/flow.ts'), import('./input/input.ts')]).then(([d, g, f, i]) => { (window as unknown as { __ne: unknown }).__ne = { director: d.director, game: g.game, flow: f, input: i } })

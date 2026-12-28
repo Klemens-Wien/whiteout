@@ -26,7 +26,7 @@ export interface Career {
   form: number; fatigue: number; plan: [AreaId, AreaId, AreaId]; xp: number
   events: SeasonEvent[]; cups: Partial<Record<CupId, Points>>; nations: Points
   results: CareerResult[]; goals: GoalState[]; honours: { year: number; text: string; kind: 'gold' | 'silver' | 'bronze' | 'cup' | 'step' }[]
-  news: { year: number; week: number; text: string }[]; bests: { distance: number; hill: string; total: number; race: number }; history: { year: number; tier: Tier; rank: number; points: number; ov: number }[]; length: LengthId; over?: boolean
+  news: { year: number; week: number; text: string }[]; bests: { distance: number; hill: string; total: number; race: number }; history: { year: number; tier: Tier; rank: number; points: number; ov: number }[]; length: LengthId; drill?: { k: string; n: number }
 }
 export interface NewAthlete { first: string; last: string; nation: string; gender: Gender; look: Look; club: string; bib: number; helmet: number; focus: 'jump' | 'xc' | 'even'; length: LengthId }
 export const levelOf = (xp: number) => 1 + Math.floor(Math.sqrt(xp / 60))
@@ -93,7 +93,7 @@ export function bookEvent(c0: Career, e0: SeasonEvent, comp: Competition): Caree
 export function backgroundEvents(c: Career): SeasonEvent[] { return c.events.filter((e) => !e.done && e.week <= c.week && !playable(c, e) && e.cup !== 'jchamp') }
 export const simulateEvent = (c: Career, e: SeasonEvent) => { const comp = eventCompetition(e, { year: c.year, roster: c.roster, gender: c.athlete.gender, length: 'short', ranking: c.cups[e.cup === 'tour' ? 'world' : e.cup] }); comp.simulateAll(); return comp }
 /** Ends the week. Returns the skill gains and whether a new season has begun. */
-export function advanceWeek(c0: Career, quality = 1): { career: Career; gains: Partial<Record<keyof Skills, number>>; newSeason: boolean } {
+export function advanceWeek(c0: Career, quality = c0.drill?.k === `${c0.year}-${c0.week}` && c0.drill.n >= 3 ? 1.2 : 1): { career: Career; gains: Partial<Record<keyof Skills, number>>; newSeason: boolean } {
   const c: Career = structuredClone(c0); for (const e of c.events) if (!e.done && e.week <= c.week && playable(c, e)) { e.done = true; e.winner = undefined }
   const { gains } = train(c, quality); c.week++; let newSeason = false; if (c.week > SEASON_WEEKS) { endSeason(c); newSeason = true } return { career: c, gains, newSeason }
 }

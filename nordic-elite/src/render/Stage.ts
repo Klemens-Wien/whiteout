@@ -17,6 +17,8 @@ export class Stage {
   focus = new THREE.Vector3()
   shadowRadius = 26
   shake = 0
+  /** Moves the picture up by this share of the height (portrait play, where thumbs cover the lower part). */
+  shift = 0
   height = 720
   /** Smoothed frame time and the resolution factor derived from it. */
   frameMs = 16; scale = 1
@@ -32,7 +34,7 @@ export class Stage {
     gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.info.autoReset = true
   }
   async load(v: Venue, c: Conditions, q: Quality, progress: (f: number) => void) {
-    const key = v.id + q.id
+    const key = v.id + q.id + q.shadow
     while (this.loading) await this.loading
     if (this.key === key && this.venue) { this.venue.setConditions(c); this.expose(); progress(1); return }
     this.loading = (async () => {
@@ -66,6 +68,7 @@ export class Stage {
     if (this.shake > 0.001) { const s = this.shake * 0.05; cam.position.x += Math.sin(this.t * 41) * s; cam.position.y += Math.sin(this.t * 53 + 1) * s }
     const fov = a < 1 ? clamp(2 * Math.atan(Math.tan((c.fov * Math.PI) / 360) * lerpPortrait(a)) * (180 / Math.PI), 20, 92) : c.fov
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix() }
+    const sh = a < 0.9 ? this.shift : 0; if (sh > 0) cam.setViewOffset(1000, 1000, 0, sh * 1000, 1000, 1000); else if (cam.view?.enabled) cam.clearViewOffset()
     cam.lookAt(this.look); cam.updateMatrixWorld()
   }
   render(dt: number) {

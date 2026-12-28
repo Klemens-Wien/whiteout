@@ -1,0 +1,56 @@
+import type { LengthId } from '../data/rules.ts'
+import type { Gender } from '../sim/athlete.ts'
+import type { Career } from '../sim/career.ts'
+import type { Series } from '../sim/season.ts'
+
+export interface Settings {
+  quality: 'auto' | 'low' | 'medium' | 'high'; saver: boolean; shadows: boolean
+  lefty: boolean; btnScale: number; btnAlpha: number; stick: 'float' | 'fixed'; sens: number; gestures: boolean; vibrate: boolean; layout: Record<string, [number, number]>
+  camJump: 'chase' | 'tv' | 'ego'; camRace: 'chase' | 'close' | 'heli'
+  master: number; music: number; sfx: number; crowd: number
+  balance: number; corner: number; level: number; length: LengthId; tips: boolean; server: string; field: number
+}
+export const DEFAULTS: Settings = { quality: 'auto', saver: false, shadows: true, lefty: false, btnScale: 1, btnAlpha: 0.8, stick: 'float', sens: 1, gestures: true, vibrate: true, layout: {}, camJump: 'chase', camRace: 'chase', master: 0.9, music: 0.5, sfx: 0.9, crowd: 0.7, balance: 0.45, corner: 0.55, level: 0, length: 'short', tips: true, server: '', field: 30 }
+export interface LocalScore { board: string; value: number; name: string; date: string; tape: string; distance?: number }
+export interface Stats { jumps: number; metres: number; falls: number; telemarks: number; longest: number; longestHill: string; bestTotal: number; races: number; km: number; events: number; wins: number; podiums: number; perfect: number; overtakes: number; topSpeed: number }
+export const ZERO: Stats = { jumps: 0, metres: 0, falls: 0, telemarks: 0, longest: 0, longestHill: '', bestTotal: 0, races: 0, km: 0, events: 0, wins: 0, podiums: 0, perfect: 0, overtakes: 0, topSpeed: 0 }
+export interface HillRecord { distance: number; name: string; nation: string; year: string }
+export interface Save {
+  v: 1; profile: { name: string; id: string; token: string; nation: string }; settings: Settings; career: Career | null; series: Series | null; cup: Series | null
+  scores: LocalScore[]; hillRecords: Record<string, HillRecord>; stats: Stats; quick: { athlete: string; gender: Gender }; seen: string[]; year: number; rosterSeed: number; trophies: { name: string; date: string; rank: number }[]
+}
+export const freshSave = (): Save => ({ v: 1, profile: { name: '', id: '', token: '', nation: 'AUT' }, settings: { ...DEFAULTS }, career: null, series: null, cup: null, scores: [], hillRecords: {}, stats: { ...ZERO }, quick: { athlete: '', gender: 'm' }, seen: [], year: 2026, rosterSeed: 1, trophies: [] })
+
+const KEY = 'nordic-elite.save', BACKUP = 'nordic-elite.backup'
+export interface Store { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
+const memory = new Map<string, string>()
+const mem: Store = { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => { memory.set(k, v) }, removeItem: (k) => { memory.delete(k) } }
+/** localStorage can be blocked (private mode, embedded frames). Then the game runs from memory and says so. */
+export const persistent = (() => { try { const k = '__ne'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return true } catch { return false } })()
+const store = (): Store => (persistent ? localStorage : mem)
+
+/** Accepts older or partly damaged data: unknown fields are dropped, missing ones filled with defaults. */
+export function migrate(raw: unknown): Save | null {
+  if (!raw || typeof raw !== 'object') return null; const r = raw as Partial<Save>, f = freshSave(); if (r.v !== 1) return null
+  const obj = <T extends object>(d: T, q: unknown): T => { const o = { ...d }; if (q && typeof q === 'object') for (const k of Object.keys(d) as (keyof T)[]) { const v = (q as T)[k]; if (v !== undefined && typeof v === typeof d[k]) o[k] = v } return o }
+  const ser = (q: Series | null | undefined) => (q && Array.isArray(q.events) && typeof q.index === 'number' ? q : null)
+  const career = r.career && r.career.v === 1 && r.career.athlete && Array.isArray(r.career.roster) && Array.isArray(r.career.events) ? r.career : null
+  return { ...f, profile: obj(f.profile, r.profile), settings: obj(f.settings, r.settings), stats: obj(f.stats, r.stats), quick: obj(f.quick, r.quick), career, series: ser(r.series), cup: ser(r.cup), scores: Array.isArray(r.scores) ? r.scores.filter((s) => s && typeof s.value === 'number' && typeof s.board === 'string') : [], hillRecords: r.hillRecords && typeof r.hillRecords === 'object' ? r.hillRecords : {}, seen: Array.isArray(r.seen) ? r.seen : [], trophies: Array.isArray(r.trophies) ? r.trophies : [], year: r.year ?? f.year, rosterSeed: r.rosterSeed ?? f.rosterSeed }
+}
+const read = (k: string): Save | null => { try { const s = store().getItem(k); return s ? migrate(JSON.parse(s)) : null } catch { return null } }
+export const loadSave = (): Save => read(KEY) ?? read(BACKUP) ?? freshSave()
+let last = 0
+export function writeSave(s: Save): boolean {
+  const st = store(), text = JSON.stringify(s)
+  try { const old = st.getItem(KEY); if (old && Date.now() - last > 60000) { last = Date.now(); st.setItem(BACKUP, old) } st.setItem(KEY, text); return persistent } catch { try { st.removeItem(BACKUP); st.setItem(KEY, text); return persistent } catch { return false } }
+}
+export function wipeSave() { try { store().removeItem(KEY); store().removeItem(BACKUP) } catch { /* nothing stored */ } }
+const b64 = (u: Uint8Array) => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s) }
+const pipe = async (u: Uint8Array, t: CompressionStream | DecompressionStream) => new Uint8Array(await new Response(new Blob([u as BlobPart]).stream().pipeThrough(t as unknown as ReadableWritablePair<Uint8Array, Uint8Array>)).arrayBuffer())
+/** Save as text, to move it to another device. */
+export const exportSave = async (s: Save) => 'NES1.' + b64(await pipe(new TextEncoder().encode(JSON.stringify({ ...s, profile: { ...s.profile, token: '' } })), new CompressionStream('gzip')))
+export async function importSave(code: string): Promise<Save> {
+  const c = code.trim(); if (!c.startsWith('NES1.')) throw new Error('Das ist kein Spielstand-Code.')
+  let raw: unknown; try { raw = JSON.parse(new TextDecoder().decode(await pipe(Uint8Array.from(atob(c.slice(5)), (q) => q.charCodeAt(0)), new DecompressionStream('gzip')))) } catch { throw new Error('Der Code ist unvollständig oder beschädigt.') }
+  const s = migrate(raw); if (!s) throw new Error('Der Spielstand passt nicht zu dieser Version.'); return s
+}
