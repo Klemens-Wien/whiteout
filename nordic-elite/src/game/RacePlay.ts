@@ -86,7 +86,7 @@ export class RacePlay {
       const r = a.r, x = lerp(a.px, a.x, f), y = lerp(a.py, a.y, f), z = lerp(a.pz, a.z, f), dx = x - cam.x, dy = y - cam.y, dz = z - cam.z, dist = Math.hypot(dx, dy, dz), behind = dx * fwd.x + dy * fwd.y + dz * fwd.z < -4
       if (r.athlete.id !== a.ath) { a.ath = r.athlete.id; const old = a.m; a.m = this.model(r); old.parent?.add(a.m); old.removeFromParent(); old.dispose() }
       const gone = r.finished && r.v < 0.6 && T - a.seen > 9 && r.id !== this.focusId; if (!r.finished) a.seen = T
-      a.m.visible = !behind && dist < 420 && !gone; if (!a.m.visible) continue
+      a.m.visible = !behind && dist < 420 && !gone && (dist > 2.4 || r.id === this.focusId); if (!a.m.visible) continue
       a.m.setLevel(dist < d0 || r.id === this.focusId ? 0 : dist < d1 ? 1 : 2)
       // far skiers move in coarser steps
       a.acc += dt; if (dist > 70 && a.acc < 0.05) { a.m.position.set(x, y, z); continue } const adt = a.acc; a.acc = 0

@@ -47,7 +47,7 @@ export const VENUES: Venue[] = [
     id: 'adlerjoch', name: 'Adlerjoch-Arena', place: 'Sankt Veitlach', nation: 'AUT', altitude: 1240,
     blurb: 'Kalkwände über dem Stadion, ein Betonturm wie ein Messer und die steilsten Anstiege der Serie.',
     climate: { temp: -5, tempSd: 3.5, wind: 0.2, gust: 0.7, p: { sun: 0.45, cloud: 0.25, snow: 0.18, fog: 0.04, night: 0.08 } },
-    hills: [hill('k120', 'Adlerjoch-Schanze', 'Großschanze', 'concrete', 0), hill('k90', 'Kleine Adler', 'Normalschanze', 'steel', -96)],
+    hills: [hill('k120', 'Adlerjoch-Schanze', 'Großschanze', 'concrete', 0), hill('k90', 'Kleine Adler', 'Normalschanze', 'steel', -96, { k: 95, hs: 106 })],
     courses: [loop('adlerjoch-l', 'Adlerrunde', [
       [0, 40, 0], [90, 42, 0], [172, 28, 1.5], [222, -26, 8], [246, -96, 19], [292, -150, 30], [356, -132, 37], [380, -60, 38], [346, 14, 29], [372, 88, 21], [438, 142, 22], [458, 222, 30],
       [398, 286, 32], [314, 278, 23], [252, 226, 13], [190, 240, 11], [118, 296, 19], [36, 318, 23], [-54, 296, 16], [-116, 226, 8], [-176, 176, 9], [-240, 116, 13], [-258, 56, 7.5], [-206, 24, 1.6], [-120, 38, 0],
@@ -58,7 +58,7 @@ export const VENUES: Venue[] = [
     id: 'skarvdal', name: 'Storåsen Skianlegg', place: 'Skarvdal', nation: 'NOR', altitude: 420,
     blurb: 'Tiefe Sonne, weite Fjellrücken, eine in den Hang gelegte Naturschanze und lange, ehrliche Anstiege.',
     climate: { temp: -8, tempSd: 4.5, wind: 0.1, gust: 0.9, p: { sun: 0.38, cloud: 0.24, snow: 0.2, fog: 0.05, night: 0.13 } },
-    hills: [hill('k120', 'Storåsbakken', 'Großschanze', 'natural', 0, { gamma: 34, alpha: 10.8, s: 2.9, hn: 0.568, r1: 100 }), hill('k90', 'Midtåsbakken', 'Normalschanze', 'natural', -92, { hn: 0.555 })],
+    hills: [hill('k120', 'Storåsbakken', 'Großschanze', 'natural', 0, { k: 123, hs: 138, gamma: 34, alpha: 10.8, s: 2.9, hn: 0.568, r1: 100 }), hill('k90', 'Midtåsbakken', 'Normalschanze', 'natural', -92, { k: 92, hs: 102, hn: 0.555 })],
     courses: [loop('skarvdal-l', 'Storåsløypa', [
       [0, 40, 0], [92, 41, 0], [186, 40, 1], [272, 18, 5], [352, -30, 13], [430, -72, 23], [512, -84, 32], [566, -34, 35], [548, 44, 30], [492, 104, 20], [500, 176, 13], [446, 246, 13],
       [360, 262, 19], [282, 306, 27], [196, 298, 27], [118, 252, 17], [36, 262, 10], [-46, 304, 12], [-134, 290, 17], [-196, 228, 12], [-226, 152, 7], [-262, 88, 6], [-240, 36, 2], [-150, 36, 0],
@@ -69,7 +69,7 @@ export const VENUES: Venue[] = [
     id: 'oberwaldau', name: 'Tannbach-Schanzen', place: 'Oberwaldau', nation: 'GER', altitude: 860,
     blurb: 'Dichter Fichtenwald bis an die Bande, enge Kurven und ein Publikum, das bei jedem Wetter kommt.',
     climate: { temp: -1.5, tempSd: 3, wind: -0.2, gust: 0.8, p: { sun: 0.24, cloud: 0.34, snow: 0.22, fog: 0.12, night: 0.08 } },
-    hills: [hill('k90', 'Tannbachschanze', 'Normalschanze', 'steel', 0, { hn: 0.565, s: 2.5 }), hill('k70', 'Jugendschanze', 'Mittelschanze', 'wood', -84)],
+    hills: [hill('k90', 'Tannbachschanze', 'Normalschanze', 'steel', 0, { k: 98, hs: 108, hn: 0.565, s: 2.5 }), hill('k70', 'Jugendschanze', 'Mittelschanze', 'wood', -84)],
     courses: [loop('oberwaldau-l', 'Tannbachrunde', [
       [0, 40, 0], [88, 42, 0], [168, 34, 1], [214, -8, 5], [204, -70, 12], [250, -112, 19], [306, -82, 20], [298, -20, 14], [342, 30, 11], [404, 14, 17], [446, 62, 21], [418, 130, 15], [354, 158, 9],
       [342, 226, 13], [398, 280, 19], [352, 340, 21], [272, 318, 14], [224, 252, 8], [150, 236, 7], [96, 288, 13], [22, 270, 16], [-22, 214, 10], [-96, 224, 8], [-158, 268, 14], [-226, 232, 14], [-216, 162, 7], [-252, 104, 6], [-224, 44, 1.6], [-128, 38, 0],
@@ -80,7 +80,7 @@ export const VENUES: Venue[] = [
     id: 'lumivaara', name: 'Lumivaara Stadion', place: 'Kaukolahti', nation: 'FIN', altitude: 160,
     blurb: 'Blaue Stunde, Flutlicht und ein zugefrorener See. Die Strecke ist flach, also entscheidet das Tempo.',
     climate: { temp: -13, tempSd: 5, wind: 0.3, gust: 1.0, p: { sun: 0.18, cloud: 0.2, snow: 0.2, fog: 0.04, night: 0.38 } },
-    hills: [hill('k120', 'Lumivaaran suurmäki', 'Großschanze', 'arch', 0, { gamma: 35, alpha: 11, hn: 0.57 }), hill('k70', 'Pikkumäki', 'Mittelschanze', 'steel', -88, { s: 2 })],
+    hills: [hill('k120', 'Lumivaaran suurmäki', 'Großschanze', 'arch', 0, { k: 116, hs: 129, gamma: 35, alpha: 11, hn: 0.57 }), hill('k70', 'Pikkumäki', 'Mittelschanze', 'steel', -88, { k: 72, hs: 80, s: 2 })],
     courses: [loop('lumivaara-l', 'Järvikierros', [
       [0, 40, 0], [100, 41, 0], [204, 42, 0.5], [306, 52, 2], [396, 88, 4], [470, 150, 3], [512, 236, 5], [482, 322, 8], [398, 366, 8], [304, 352, 5], [214, 372, 2.5], [122, 408, 4], [26, 396, 6],
       [-62, 350, 5], [-146, 322, 2.5], [-226, 280, 4], [-288, 214, 7], [-302, 134, 6], [-268, 66, 2.5], [-180, 38, 0.2],
@@ -102,7 +102,7 @@ export const VENUES: Venue[] = [
     id: 'yukigamine', name: 'Yukigamine Park', place: 'Kitanosawa', nation: 'JPN', altitude: 380,
     blurb: 'Pulverschnee ohne Ende, Birken im Flutlicht und Seitenwind vom Meer. Hier gewinnt, wer ruhig bleibt.',
     climate: { temp: -6, tempSd: 3, wind: 0, gust: 1.2, p: { sun: 0.2, cloud: 0.22, snow: 0.38, fog: 0.05, night: 0.15 } },
-    hills: [hill('k120', 'Yukigamine Large', 'Großschanze', 'concrete', 0, { gamma: 35, alpha: 11, r1: 98, hn: 0.575, s: 3 }), hill('k90', 'Yukigamine Normal', 'Normalschanze', 'steel', -94, { gamma: 34.5 })],
+    hills: [hill('k120', 'Yukigamine Large', 'Großschanze', 'concrete', 0, { k: 125, hs: 140, gamma: 35, alpha: 11, r1: 98, hn: 0.575, s: 3 }), hill('k90', 'Yukigamine Normal', 'Normalschanze', 'steel', -94, { gamma: 34.5 })],
     courses: [loop('yukigamine-l', 'Kitanosawa-Runde', [
       [0, 40, 0], [90, 41, 0], [176, 36, 1], [240, 0, 6], [300, -52, 15], [374, -58, 24], [416, 4, 26], [380, 72, 19], [320, 122, 12], [334, 196, 10], [408, 236, 16], [420, 312, 23], [346, 352, 23],
       [264, 322, 15], [204, 256, 9], [130, 244, 8], [66, 292, 14], [-14, 316, 20], [-92, 290, 18], [-128, 224, 10], [-200, 200, 8], [-262, 148, 10], [-268, 78, 6], [-206, 32, 1], [-116, 38, 0],

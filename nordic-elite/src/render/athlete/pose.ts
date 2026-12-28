@@ -51,7 +51,7 @@ export function flight(open: number, lean: number, roll: number, t: number): Pos
     px: -roll * 0.05, py: hipY, pz: hipZ, pp: Math.PI / 2 - a + 0.05, sp: 0.14 + 0.05 * lean, hp: 0.3, pr: roll * 0.16, sr: -roll * 0.12,
     both: {
       hx: 0.33, hy: hipY + 0.02 + br - 0.06 * S(a), hz: hipZ - 0.05, ex: 0.9, ey: 0.35, ez: 0.1,
-      fx: lp(0.13, 0.17, open), ky: 0.29 * open, kr: -0.3 * open, kp: 0.0, heel: 0.5 + 0.1 * open - a * 0.3, kx: 0.0,
+      fx: lp(0.13, 0.31, open), ky: 0.255 * open, kr: -0.3 * open, kp: 0.0, heel: 0.5 + 0.1 * open - a * 0.3, kx: 0.0,
     },
   })
   p.L.hy += roll * 0.16; p.R.hy -= roll * 0.16; p.L.hx += Math.abs(roll) * 0.12; p.R.hx += Math.abs(roll) * 0.12
