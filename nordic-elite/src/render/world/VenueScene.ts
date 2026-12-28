@@ -10,15 +10,19 @@ import { makeForest, type Forest } from './forest.ts'
 import { buildGeo, type VenueGeo } from './geo.ts'
 import { HillModel } from './HillModel.ts'
 import { bannerMaterial } from './signs.ts'
+import { REAL } from '../../data/sites.ts'
+import { buildHouses } from './houses.ts'
+import { buildRealGeo, sunAt, type Part } from './realgeo.ts'
 import { buildTerrain } from './terrain.ts'
-import { loadHeightMap, loadWorldTex, type WorldTex } from './textures.ts'
+import { loadHeightMap, loadSite, loadWorldTex, type WorldTex } from './textures.ts'
 import { Snowfall, Spray, glowPoints } from './weather.ts'
 
-export interface Quality { id: 'low' | 'medium' | 'high'; dpr: number; shadow: number; forest: number; nearTrees: number; terrain: number; crowd: number; sky: number; flakes: number; post: boolean; lod: [number, number] }
+export interface Quality { id: 'low' | 'medium' | 'high' | 'ultra'; dpr: number; shadow: number; forest: number; nearTrees: number; terrain: number; crowd: number; sky: number; flakes: number; post: boolean; lod: [number, number]; chunks: number }
 export const QUALITY: Record<Quality['id'], Quality> = {
-  low: { id: 'low', dpr: 1, shadow: 1024, forest: 0.45, nearTrees: 0, terrain: 7.5, crowd: 0.3, sky: 256, flakes: 700, post: false, lod: [7, 26] },
-  medium: { id: 'medium', dpr: 1.5, shadow: 1536, forest: 0.75, nearTrees: 14, terrain: 5.5, crowd: 0.55, sky: 512, flakes: 1500, post: false, lod: [12, 40] },
-  high: { id: 'high', dpr: 2, shadow: 2048, forest: 1, nearTrees: 26, terrain: 4.2, crowd: 0.85, sky: 1024, flakes: 3000, post: true, lod: [20, 60] },
+  low: { id: 'low', dpr: 1, shadow: 1024, forest: 0.45, nearTrees: 0, terrain: 7.5, crowd: 0.3, sky: 256, flakes: 700, post: false, lod: [7, 26], chunks: 0 },
+  medium: { id: 'medium', dpr: 1.5, shadow: 1536, forest: 0.75, nearTrees: 14, terrain: 5.5, crowd: 0.55, sky: 512, flakes: 1500, post: false, lod: [12, 40], chunks: 2500 },
+  high: { id: 'high', dpr: 2, shadow: 2048, forest: 1, nearTrees: 26, terrain: 4.2, crowd: 0.85, sky: 1024, flakes: 3000, post: true, lod: [20, 60], chunks: 6000 },
+  ultra: { id: 'ultra', dpr: 2, shadow: 4096, forest: 1.3, nearTrees: 60, terrain: 3.2, crowd: 1, sky: 1536, flakes: 5000, post: true, lod: [34, 90], chunks: 12000 },
 }
 
 /** Everything that stands in a venue. Built once, conditions can change without rebuilding. */
@@ -26,7 +30,9 @@ export class VenueScene {
   scene = new THREE.Scene()
   geo: VenueGeo
   hills: HillModel[] = []
-  course: CourseModel
+  course: CourseModel | null = null
+  /** Which facility this scene shows. */
+  part: Part
   forest: Forest
   sun = new THREE.DirectionalLight()
   fill = new THREE.DirectionalLight()
@@ -39,33 +45,36 @@ export class VenueScene {
   private lake: THREE.Mesh | null = null
   private r: THREE.WebGLRenderer; q: Quality
   private disposables: { dispose(): void }[] = []
-  static async load(r: THREE.WebGLRenderer, venue: Venue, cond: Conditions, q: Quality, progress: (f: number) => void = () => {}): Promise<VenueScene> {
+  static async load(r: THREE.WebGLRenderer, venue: Venue, cond: Conditions, q: Quality, part: Part = 'race', progress: (f: number) => void = () => {}): Promise<VenueScene> {
     installAtmosphere()
     const pause = () => new Promise<void>((ok) => setTimeout(ok))
-    const [tex, map] = await Promise.all([loadWorldTex(), loadHeightMap(venue.look.mountains)]); progress(0.3); await pause()
-    const geo = buildGeo(venue, map), forest = await makeForest(geo, tex, q.forest, q.nearTrees); progress(0.6); await pause()
+    const real = venue.real ? REAL[venue.id]! : null
+    const [tex, geo] = await Promise.all([loadWorldTex(), real ? loadSite(real[part].site).then((m) => buildRealGeo(venue, part, m)) : loadHeightMap(venue.look.mountains).then((m) => buildGeo(venue, m))]); progress(0.3); await pause()
+    const forest = await makeForest(geo, tex, q.forest, q.nearTrees); progress(0.6); await pause()
     const v = new VenueScene(r, geo, tex, forest, q); progress(0.9); await pause()
     v.setConditions(cond); return v
   }
   private constructor(r: THREE.WebGLRenderer, geo: VenueGeo, tex: WorldTex, forest: Forest, q: Quality) {
-    this.r = r; this.q = q; this.geo = geo; this.forest = forest; const s = this.scene, { look } = geo.venue
+    this.r = r; this.q = q; this.geo = geo; this.part = geo.part; this.forest = forest; const s = this.scene, { look } = geo.venue
     s.fog = new THREE.Fog('#fff', 1, 2)
     const t = buildTerrain(geo, tex, q.terrain); s.add(t.near, t.far, forest.group); this.disposables.push(t.near.geometry, t.far.geometry, t.mat, forest)
     const structure = structureMaterial(tex.rock), banner = bannerMaterial(); this.disposables.push(structure, banner)
     geo.hills.forEach((p, i) => { const h = new HillModel(p, { geo, tex, structure, banner, accent: look.accent, main: i === 0 }); this.hills.push(h); s.add(h) })
-    this.course = new CourseModel(geo, { tex, structure, banner, accent: look.accent, lamps: true }); s.add(this.course)
+    if (geo.stadium) { this.course = new CourseModel(geo, { tex, structure, banner, accent: look.accent, lamps: true, chunks: q.chunks }); s.add(this.course) }
+    const houses = buildHouses(geo); if (houses) { s.add(houses); this.disposables.push(houses.geometry, houses.material as THREE.Material) }
     const ct = bakeCrowd(r)
     for (const h of this.hills) { const c = buildCrowd(ct, h.seats, q.crowd * (h === this.hills[0] ? 1 : 0.35)); h.add(c); const co = buildCrowd(ct, h.coaches, 0.9, 0.25); h.add(co); this.disposables.push(c.geometry, co.geometry) }
-    const cc = buildCrowd(ct, this.course.seats, q.crowd); s.add(cc); this.disposables.push(cc.geometry)
-    const flags = buildFlags([...this.course.flags, ...this.hills.flatMap((h) => h.flags.map((f) => ({ p: [f.p[0] + h.position.x, f.p[1] + h.position.y, f.p[2] + h.position.z] as [number, number, number], cell: 14, w: 1.15, h: 0.62 })))], look.accent); s.add(flags); this.disposables.push(flags.geometry)
-    this.halos = glowPoints([...this.course.lamps, ...this.hills.flatMap((h) => h.lamps.map((l) => [l[0] + h.position.x, l[1] + h.position.y, l[2] + h.position.z] as [number, number, number]))], 9, '#ffe9c4'); s.add(this.halos)
+    if (this.course) { const cc = buildCrowd(ct, this.course.seats, q.crowd); s.add(cc); this.disposables.push(cc.geometry) }
+    const world = (h: HillModel, p: [number, number, number]) => new THREE.Vector3(...p).applyEuler(h.rotation).add(h.position).toArray() as [number, number, number]
+    const flags = buildFlags([...(this.course?.flags ?? []), ...this.hills.flatMap((h) => h.flags.map((f) => ({ p: world(h, f.p), cell: 22, w: 1.15, h: 0.62 })))], look.accent); s.add(flags); this.disposables.push(flags.geometry)
+    this.halos = glowPoints([...(this.course?.lamps ?? []), ...this.hills.flatMap((h) => h.lamps.map((l) => world(h, l)))], 9, '#ffe9c4'); s.add(this.halos)
     if (geo.lakeY !== null) { const g = new THREE.CircleGeometry(900, 48).rotateX(-Math.PI / 2); this.lake = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#dfe8f0', roughness: 0.42, normalMap: tex.snow, normalScale: new THREE.Vector2(0.12, 0.12) })); this.lake.position.set(60, geo.lakeY, 620); const uv = g.attributes.uv!; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 60, uv.getY(i) * 60); s.add(this.lake); this.disposables.push(g) }
     this.sun.castShadow = q.shadow > 0; this.sun.shadow.mapSize.set(q.shadow, q.shadow); this.sun.shadow.normalBias = 0.05; this.sun.shadow.bias = -0.0006; const c = this.sun.shadow.camera; c.near = 1; c.far = 420
     s.add(this.sun, this.sun.target, this.fill, this.fill.target)
     this.snow = new Snowfall(q.flakes); s.add(this.snow, this.spray)
   }
   setConditions(c: Conditions) {
-    this.conditions = c; const a = this.atm = makeAtmosphere(this.geo.venue.look, c); a.fogBase = -10
+    this.conditions = c; const { geo } = this, day = geo.venue.real?.day, sun = day === undefined || geo.bearing === null ? undefined : sunAt(geo.lat, day, c.hour), a = this.atm = makeAtmosphere(geo.venue.look, c, sun && { az: geo.bearing! - sun.az, el: Math.max(6, sun.el) }); a.fogBase = -10
     applyAtmosphere(a); this.sky?.dispose(); this.sky = bakeSky(this.r, a, this.q.sky, c.hour + Math.round(c.tempC * 7) + 50)
     this.scene.background = this.sky.background; this.scene.environment = this.sky.env; this.scene.environmentIntensity = a.env
     this.sun.color.copy(a.sunColor); this.sun.intensity = a.sunIntensity; this.fill.color.set('#9fc0ff'); this.fill.intensity = a.night ? 0.55 : 0
@@ -83,5 +92,5 @@ export class VenueScene {
     this.snow.u.uT.value = t; this.snow.u.uCam.value.copy(cam.position); this.snow.u.uPx.value = heightPx; this.spray.u.uPx.value = heightPx; this.spray.update(dt)
     const day = this.atm.night ? 0.8 : 1; this.spray.u.uCol.value.copy(this.atm.ground).lerp(new THREE.Color('#ffffff'), 0.5).multiplyScalar(day)
   }
-  dispose() { for (const d of this.disposables) d.dispose(); this.hills.forEach((h) => h.dispose()); this.course.dispose(); this.sky?.dispose(); this.sun.shadow.map?.dispose() }
+  dispose() { for (const d of this.disposables) d.dispose(); this.hills.forEach((h) => h.dispose()); this.course?.dispose(); this.sky?.dispose(); this.sun.shadow.map?.dispose() }
 }

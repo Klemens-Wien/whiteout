@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { VENUES } from '../src/data/venues.ts'
+import { venueById } from '../src/data/venues.ts'
 import { buildCourse } from '../src/sim/course.ts'
 import { makeRace, stepRace, RACE_DT, type Race } from '../src/sim/race.ts'
 import { parseBoard, verify } from '../src/sim/trial.ts'
 import { MEN, raceTapeOf } from './helpers.ts'
 
-const course = buildCourse(VENUES[0]!.courses[0]!)
+const course = buildCourse(venueById('adlerjoch').courses[0]!)
 const field = (n: number, o: { gaps?: number[]; seed?: number; player?: number } = {}): Race => makeRace({ course, entries: MEN.slice(0, n).map((a, i) => ({ id: a.id, legs: [{ athlete: a, dist: 2500 }], startAt: o.gaps?.[i] ?? 0, grid: i, form: 1, wax: 0.96, isPlayer: i === o.player })), distance: 2500, mu: 0.026, rho: 1.2, wind: 0, seed: o.seed ?? 1, gridCols: 5, reserveScale: 0.54, assist: { corner: 0 } })
 const run = (r: Race, dt = 0.1) => { for (let i = 0; i < 20000 && !r.done; i++) stepRace(r, {}, dt); return r }
 

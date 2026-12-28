@@ -1,6 +1,7 @@
 import type { Venue } from '../data/venues.ts'
 import { QUALITY, type Quality } from '../render/world/VenueScene.ts'
 import type { Stage } from '../render/Stage.ts'
+import type { Part } from '../render/world/realgeo.ts'
 import type { Conditions } from '../sim/wind.ts'
 import { game } from '../state/store.ts'
 import { JumpPlay } from './JumpPlay.ts'
@@ -25,12 +26,14 @@ class Director {
   attach(s: Stage) { this.stage = s; this.show = new Showcase(s) }
   onFrame(f: (dt: number) => void) { this.listeners.add(f); return () => { this.listeners.delete(f) } }
   /** Loads a venue behind a progress screen. Returns false when a newer request has replaced this one. */
-  async venue(v: Venue, c: Conditions, text = v.name): Promise<boolean> {
-    const st = this.stage; if (!st) return false; const id = ++this.req, g = game(), q = pickQuality(), same = st.venue?.geo.venue.id === v.id && st.quality.id === q.id
+  async venue(v: Venue, c: Conditions, part: Part = 'race', text = v.real ? `${v.place}, ${part === 'jump' ? 'Schanze' : 'Langlaufstadion'}` : v.name): Promise<boolean> {
+    const st = this.stage; if (!st) return false; const id = ++this.req, g = game(), q = pickQuality(), same = this.at(v, part)
     if (!same) { this.show?.hide(); g.set({ loading: { f: 0.02, text } }); await new Promise((r) => setTimeout(r, 30)) }
-    try { this.onQuality?.(q); await st.load(v, c, q, (f) => { if (id === this.req && !same) game().set({ loading: { f, text } }) }) } catch (e) { game().set({ error: `Der Austragungsort konnte nicht geladen werden. ${(e as Error).message}`, loading: null }); return false }
+    try { this.onQuality?.(q); await st.load(v, c, q, (f) => { if (id === this.req && !same) game().set({ loading: { f, text } }) }, part) } catch (e) { game().set({ error: `Der Austragungsort konnte nicht geladen werden. ${(e as Error).message}`, loading: null }); return false }
     if (id !== this.req) return false; game().set({ loading: null }); return true
   }
+  /** Is this part of the venue on screen already? */
+  at(v: Venue, part: Part) { const s = this.stage?.venue; return !!s && s.geo.venue.id === v.id && (!v.real || s.part === part) && this.stage!.quality.id === pickQuality().id }
   start(p: JumpPlay | RacePlay) { this.stop(); this.show?.hide(); this.play = p }
   stop() { this.play?.dispose(); this.play = null }
   get jump() { return this.play instanceof JumpPlay ? this.play : null }

@@ -2,9 +2,10 @@ import { buildCourse, type Course } from '../../sim/course.ts'
 import { buildHill, type Hill } from '../../sim/hill.ts'
 import { clamp, clamp01, lerp, smooth, smoothstep } from '../../sim/math.ts'
 import type { TowerStyle, Venue, VenueHill } from '../../data/venues.ts'
+import type { Part } from './realgeo.ts'
 
 /** Pure geometry of a venue: where hills and courses stand and how high the ground is. No Three.js in here. */
-export interface PlacedHill { spec: VenueHill; hill: Hill; x0: number; y0: number; z0: number; topU: number; groundAbove(u: number): number }
+export interface PlacedHill { spec: VenueHill; hill: Hill; x0: number; y0: number; z0: number; topU: number; groundAbove(u: number): number; yaw?: number; cos?: number; sin?: number }
 export interface HeightMap { n: number; size: number; data: Float32Array }
 
 const RISE: Record<TowerStyle, number> = { concrete: 0.3, steel: 0.42, natural: 1, wood: 0.5, arch: 0.34, twin: 0.46 }
@@ -19,7 +20,7 @@ export function placeHill(spec: VenueHill): PlacedHill {
     const lift = k >= 1 ? line - 1.15 - 1.6 * smooth(q / 14) : line * k - spec.s * 0.4 - 2.2 * smooth(q / 18)
     return y0 + lerp(-spec.s - 0.3, lift, smooth(q / 7)) + Math.max(0, u - topU - 12) * 0.1
   }
-  return { spec, hill, x0: spec.offsetX, y0, z0, topU, groundAbove }
+  return { spec, hill, x0: spec.offsetX, y0, z0, topU, groundAbove, yaw: 0, cos: 1, sin: 0 }
 }
 
 /** Half width of the prepared landing area, u = metres after the edge. */
@@ -44,6 +45,20 @@ export interface VenueGeo {
   clear(x: number, z: number): number
   courseDist(x: number, z: number): { d: number; h: number }
   lakeY: number | null
+  part: Part
+  /** share of the ground under trees, 0..1 */
+  trees(x: number, z: number, h: number): number
+  houses: { x: number; z: number; len: number; dep: number; yaw: number; h: number }[]
+  /** area of play, gets the fine ground mesh */
+  bounds: { x1: number; x2: number; z1: number; z2: number }
+  /** compass bearing of +z and latitude, null for invented places */
+  bearing: number | null; lat: number
+  /** frame of the ski stadium: finish line at (0, 40), finishing straight along +x */
+  stadium: { x: number; y: number; z: number; yaw: number; courses: Course[] } | null
+}
+export const treeDensity = (x: number, z: number, h: number, look: Venue['look']) => {
+  const n = fbm2(x / 130 + 40, z / 130 - 12, 3) * 0.5 + 0.5, t = 1 - smoothstep(look.treeline * 0.72, look.treeline * 1.12, h + n * 90 - 45)
+  return clamp01((n - 0.62 + look.forest * 0.62) * 4) * t
 }
 
 export function buildGeo(venue: Venue, map: HeightMap | null): VenueGeo {
@@ -114,5 +129,8 @@ export function buildGeo(venue: Venue, map: HeightMap | null): VenueGeo {
     }
     return d
   }
-  return { venue, hills, courses, height, clear, courseDist, lakeY: look.lake ? -6.4 : null }
+  return {
+    venue, hills, courses, height, clear, courseDist, lakeY: look.lake ? -6.4 : null, part: 'race', trees: (x, z, h) => treeDensity(x, z, h, look), houses: [],
+    bounds: { x1: -330, x2: 560, z1: -430, z2: 440 }, bearing: null, lat: 47, stadium: { x: 0, y: 0, z: 0, yaw: 0, courses },
+  }
 }

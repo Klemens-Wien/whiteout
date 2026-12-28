@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { VENUES } from '../src/data/venues.ts'
+import { VENUES, venueById } from '../src/data/venues.ts'
 import { buildHill, meterValueFor } from '../src/sim/hill.ts'
 import { makePilot, newJump, runJump, type JumpEnv } from '../src/sim/jump.ts'
 import { scoreJump } from '../src/sim/judge.ts'
@@ -9,7 +9,7 @@ import { allBoards, parseBoard, trialConditions, verify } from '../src/sim/trial
 import { airDensity, makeWind, snowFriction } from '../src/sim/wind.ts'
 import { jumpTapeOf } from './helpers.ts'
 
-const J0 = 'jump:adlerjoch:0', b0 = parseBoard(J0), cond = trialConditions(b0), hill = buildHill(VENUES[0]!.hills[0]!)
+const J0 = 'jump:adlerjoch:0', b0 = parseBoard(J0), cond = trialConditions(b0), hill = buildHill(venueById('adlerjoch').hills[0]!)
 const env = (o: Partial<JumpEnv> & { mean?: number } = {}): JumpEnv => ({ hill, wind: makeWind({ mean: o.mean ?? 0, gust: 0, cross: 0 }, 3), gate: juryGate(hill, cond, 80), rho: airDensity(cond), mu: snowFriction(cond), seed: 3, ...o })
 const fly = (e: JumpEnv, skill = 80) => { const p = { skills: flatSkills(skill), massKg: 64, form: 1, assist: 0 }; return runJump(e, p, makePilot(e, p, makeRng(5))) }
 

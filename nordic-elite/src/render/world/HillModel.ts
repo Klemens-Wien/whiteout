@@ -25,8 +25,8 @@ export class HillModel extends THREE.Group {
   private own: { dispose(): void }[] = []
   constructor(p: PlacedHill, cx: HillContext) {
     super()
-    this.placed = p; this.position.set(p.x0, p.y0, p.z0)
-    const { hill, spec } = p, ground = (x: number, z: number) => cx.geo.height(p.x0 + x, p.z0 + z) - p.y0
+    this.placed = p; this.position.set(p.x0, p.y0, p.z0); this.rotation.y = p.yaw ?? 0
+    const { hill, spec } = p, co = p.cos ?? 1, si = p.sin ?? 0, ground = (x: number, z: number) => cx.geo.height(p.x0 + x * co + z * si, p.z0 - x * si + z * co) - p.y0
     const add = (g: THREE.BufferGeometry, m: THREE.Material, shadow = false) => { const o = new THREE.Mesh(g, m); o.castShadow = shadow; o.receiveShadow = true; this.add(o); this.own.push(g); return o }
 
     // --- landing area ------------------------------------------------------------------------------

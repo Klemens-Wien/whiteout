@@ -4,6 +4,7 @@ import type { Venue } from '../data/venues.ts'
 import { clamp, damp } from '../sim/math.ts'
 import type { Conditions } from '../sim/wind.ts'
 import { loadAthleteAssets } from './athlete/assets.ts'
+import type { Part } from './world/realgeo.ts'
 import { QUALITY, VenueScene, type Quality } from './world/VenueScene.ts'
 
 export interface Shot { pos: THREE.Vector3; look: THREE.Vector3; fov: number }
@@ -30,17 +31,17 @@ export class Stage {
   private loading: Promise<void> | null = null
   private key = ''
   constructor(gl: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera) {
-    this.gl = gl; this.camera = camera; camera.near = 0.12; camera.far = 9500
+    this.gl = gl; this.camera = camera; camera.near = 0.12; camera.far = 11500
     gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.info.autoReset = true
   }
-  async load(v: Venue, c: Conditions, q: Quality, progress: (f: number) => void) {
-    const key = v.id + q.id + q.shadow
+  async load(v: Venue, c: Conditions, q: Quality, progress: (f: number) => void, part: Part = 'race') {
+    const key = v.id + (v.real ? part : '') + q.id + q.shadow
     while (this.loading) await this.loading
     if (this.key === key && this.venue) { this.venue.setConditions(c); this.expose(); progress(1); return }
     this.loading = (async () => {
       this.quality = q; await loadAthleteAssets(); progress(0.12)
       const old = this.venue; this.venue = null; old?.dispose()
-      const s = await VenueScene.load(this.gl, v, c, q, (f) => progress(0.12 + f * 0.85))
+      const s = await VenueScene.load(this.gl, v, c, q, part, (f) => progress(0.12 + f * 0.85))
       this.venue = s; this.key = key; this.setupPost(); this.expose(); progress(1)
     })()
     try { await this.loading } finally { this.loading = null }

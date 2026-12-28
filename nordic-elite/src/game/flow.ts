@@ -1,6 +1,7 @@
 import { nationByCode } from '../data/nations.ts'
 import { venueById } from '../data/venues.ts'
 import type { AthleteOptions } from '../render/athlete/AthleteModel.ts'
+import type { Part } from '../render/world/realgeo.ts'
 import type { Athlete } from '../sim/athlete.ts'
 import { bookEvent } from '../sim/career.ts'
 import { Competition, type JumpRow, type Standing } from '../sim/competition.ts'
@@ -24,15 +25,21 @@ export const HELMET_NAMES = ['Nationalteam', 'Weiß', 'Schwarz', 'Rot', 'Blau', 
 export const kitOf = (a: Athlete, helmet = a.id === 'me' ? game().save.career?.helmet ?? 0 : 0) => { const k = nationByCode(a.nation).kit; return helmet ? { ...k, helmet: HELMETS[helmet]! } : k }
 export const LEADER_BIB = '#f2c531'
 
+/** Real venues have two scenes, the hill and the ski stadium. Runs `go` at once when the right one is on screen. */
+function at(c: Competition, part: Part, go: () => void) {
+  if (director.at(c.spec.venue, part)) { go(); return } director.stop()
+  void director.venue(c.spec.venue, c.spec.cond, part).then((ok) => { if (ok && game().session?.comp === c) go() })
+}
+const partOf = (c: Competition): Part => (c.current?.kind === 'race' ? 'race' : 'jump')
 export async function startSession(comp: Competition, ctx: SessionCtx) {
   director.stop(); game().set({ session: { comp, ctx, phase: 'brief', row: null, order: 0 }, screen: 'event', paused: false })
-  if (await director.venue(comp.spec.venue, comp.spec.cond)) if (game().session?.phase === 'brief') director.show?.hillShot()
+  if (await director.venue(comp.spec.venue, comp.spec.cond, partOf(comp))) if (game().session?.phase === 'brief') director.show?.hillShot()
 }
 /** Continues with whatever comes next. */
 export function proceed() {
   const s = S(), c = s.comp; if (!c) return
-  if (c.done) { if (s.phase !== 'podium') { ceremony(c); upd({ phase: 'podium' }) } else finishSession(); return }
-  if (c.current!.kind === 'jump') nextJump(); else startRace()
+  if (c.done) { if (s.phase !== 'podium') at(c, 'race', () => { ceremony(c); upd({ phase: 'podium' }) }); else finishSession(); return }
+  at(c, partOf(c), () => (c.current!.kind === 'jump' ? nextJump() : startRace()))
 }
 export function simulateStage() {
   const c = S().comp!; director.stop(); if (c.current?.kind === 'jump') { c.runJumps(c.jumpsDone()); c.finishJump(); board('board') } else if (c.current) { c.simulateRace(); board('raceboard') }
@@ -62,6 +69,7 @@ function hillRecord(c: Competition, d: number, a: Athlete, crashed: boolean) {
 export function afterJump() { const s = S(); if (s.ctx.kind === 'practice') { practice(s.comp!); return } nextJump() }
 export function watch(row: JumpRow) {
   const c = S().comp!, env = { ...c.jumpEnv(row.order, row.round), gate: row.gate }, back = S().phase; if (row.entry.isPlayer) return
+  if (!director.at(c.spec.venue, 'jump')) { at(c, 'jump', () => watch(row)); return }
   const play = new JumpPlay(director.stage!, { hillIndex: c.spec.hillIndex, env, params: c.params(row.athlete), look: look(row.athlete, 'jump', row.entry.bib), control: 'ai', camera: game().save.settings.camJump === 'ego' ? 'chase' : game().save.settings.camJump, beat: 0, scoring: c.scoring(), pressure: c.spec.pressure, auto: true })
   director.start(play); game().set({ screen: 'play' }); upd({ phase: 'watch', row, note: back })
 }
@@ -73,7 +81,7 @@ function startRace(playerDrives = true) {
   const play = new RacePlay(director.stage!, { race, playerId: playerDrives ? mine!.entry.id : null, camera: st.camRace, bibs, bibColor: lead ? { [lead.entry.id]: LEADER_BIB } : undefined, pursuit: rd.start !== 'interval', laps: rd.legs ? rd.legs[c.spec.length].length : rd.laps[c.spec.length] })
   director.start(play); game().set({ screen: 'play', paused: false }); upd({ phase: 'race' }); play.onStage = (s) => { if (s === 'over') endRace() }
 }
-export const watchRace = () => startRace(false)
+export const watchRace = () => at(S().comp!, 'race', () => startRace(false))
 export function endRace() {
   const p = director.race, s = S(); if (!p || !p.setup.playerId && !s.comp) return; if (s.ctx.kind === 'trial') { trialDone(); return }
   const c = s.comp!, race = p.finishField(), me = p.me; if (me) addStats({ races: 1, km: Math.round(race.spec.distance / 100) / 10, perfect: p.count.perfect, overtakes: p.count.overtakes }, { topSpeed: p.count.top })
@@ -99,13 +107,13 @@ let round = 0
 function drill() { game().patch((q) => { const c = q.career; if (!c) return {}; const k = `${c.year}-${c.week}`, n = c.drill?.k === k ? c.drill.n + 1 : 1; if (n === 3) game().say('Einheit geschafft: Training diese Woche plus 20 %'); return { career: { ...c, drill: { k, n } } } }) }
 /** Free jumping on any hill. Every jump gets new wind. */
 export async function practice(c: Competition) {
-  const g = game(); if (g.session?.comp !== c) { g.set({ session: { comp: c, ctx: { kind: 'practice' }, phase: 'jump', row: null, order: 0 }, screen: 'play', paused: false }); if (!(await director.venue(c.spec.venue, c.spec.cond))) return }
+  const g = game(); if (g.session?.comp !== c) { g.set({ session: { comp: c, ctx: { kind: 'practice' }, phase: 'jump', row: null, order: 0 }, screen: 'play', paused: false }); if (!(await director.venue(c.spec.venue, c.spec.cond, 'jump'))) return }
   const e = c.spec.entries[0]!, a = e.athletes[0]!, i = round++, env = c.jumpEnv(i), play = new JumpPlay(director.stage!, { hillIndex: c.spec.hillIndex, env, params: c.params(a, true), look: look(a, 'jump', e.bib), control: 'player', camera: game().save.settings.camJump, beat: 0, scoring: c.scoring() })
   play.skipIntro(); director.start(play); game().set({ screen: 'play', paused: false }); upd({ phase: 'jump', order: i, row: null })
   play.onScore = (score, st) => { addStats({ jumps: 1, metres: Math.round(score.distance), falls: score.crashed ? 1 : 0, telemarks: score.telemark ? 1 : 0 }, { longest: score.crashed ? 0 : score.distance, longestHill: c.hill.spec.name }); hillRecord(c, score.distance, a, st.crashed); upd({ phase: 'card', row: { entry: e, athlete: a, score, order: i, gate: env.gate, round: 0, points: score.total } }); if (a.id === 'me') drill() }
 }
 export async function startTrial(b: BoardInfo, rival: { name: string; value: number; tape: string } | null = null) {
-  director.stop(); const g = game(), v = venueById(b.venue); g.set({ session: { comp: null, ctx: { kind: 'trial', board: b, rival }, phase: b.kind, row: null, order: 0 }, screen: 'play', paused: false }); if (!(await director.venue(v, trialConditions(b)))) return
+  director.stop(); const g = game(), v = venueById(b.venue); g.set({ session: { comp: null, ctx: { kind: 'trial', board: b, rival }, phase: b.kind, row: null, order: 0 }, screen: 'play', paused: false }); if (!(await director.venue(v, trialConditions(b), b.kind))) return
   const st = game().save.settings, me = { ...TRIAL_ATHLETE, nation: game().save.profile.nation || 'AUT' }
   if (b.kind === 'jump') { const t = jumpTrial(b), play = new JumpPlay(director.stage!, { hillIndex: b.index, ...t, look: look(me, 'jump', 1), control: 'player', camera: st.camJump, beat: 0, scoring: { style: true, wind: true } }); director.start(play); play.onScore = () => trialDone() }
   else { const best = rival ?? bestTape(b), play = new RacePlay(director.stage!, { race: raceTrial(b), playerId: 'me', camera: st.camRace, bibs: { me: 1 }, pursuit: true, laps: 1, ghost: best ? { race: raceTrial(b), tape: best.tape, look: look(me, 'xc', 'G') } : undefined }); director.start(play); play.onStage = (s) => { if (s === 'over') trialDone() } }
@@ -113,7 +121,7 @@ export async function startTrial(b: BoardInfo, rival: { name: string; value: num
 }
 /** Everybody in the room skis the same course on the own device; the others appear as live opponents. */
 async function startLive(r: RoomView) {
-  const b = parseBoard(r.board); director.stop(); game().set({ session: { comp: null, ctx: { kind: 'trial', board: b, rival: null, live: true }, phase: 'race', row: null, order: 0 }, screen: 'play', paused: false }); if (!(await director.venue(venueById(b.venue), trialConditions(b)))) return
+  const b = parseBoard(r.board); director.stop(); game().set({ session: { comp: null, ctx: { kind: 'trial', board: b, rival: null, live: true }, phase: 'race', row: null, order: 0 }, screen: 'play', paused: false }); if (!(await director.venue(venueById(b.venue), trialConditions(b), b.kind))) return
   const rider = (nation: string, i: number) => look({ ...TRIAL_ATHLETE, nation, look: { ...TRIAL_ATHLETE.look, face: i % 5, hair: i % 3, hairColor: (i * 3) % 7 } }, 'xc', i), play = new RacePlay(director.stage!, { race: raceTrial(b), playerId: 'me', camera: game().save.settings.camRace, bibs: { me: 1 }, pursuit: false, laps: 1, live: liveField(r, (m, i) => rider(m.nation, i)) })
   director.start(play); play.onStage = (s) => { if (s === 'finish') finishRoom(play.tape.toString()).catch((e: Error) => game().say(e.message)); if (s === 'over') { trialDone(); leave() } }; game().bump()
 }

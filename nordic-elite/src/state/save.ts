@@ -4,7 +4,7 @@ import type { Career } from '../sim/career.ts'
 import type { Series } from '../sim/season.ts'
 
 export interface Settings {
-  quality: 'auto' | 'low' | 'medium' | 'high'; saver: boolean; shadows: boolean
+  quality: 'auto' | 'low' | 'medium' | 'high' | 'ultra'; saver: boolean; shadows: boolean
   lefty: boolean; btnScale: number; btnAlpha: number; stick: 'float' | 'fixed'; sens: number; gestures: boolean; vibrate: boolean; layout: Record<string, [number, number]>
   camJump: 'chase' | 'tv' | 'ego'; camRace: 'chase' | 'close' | 'heli'
   master: number; music: number; sfx: number; crowd: number

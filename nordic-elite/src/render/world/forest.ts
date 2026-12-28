@@ -4,7 +4,6 @@ import { ASSET } from '../athlete/assets.ts'
 import { makeRng } from '../../sim/rng.ts'
 import { smoothstep } from '../../sim/math.ts'
 import type { VenueGeo } from './geo.ts'
-import { treeDensity } from './terrain.ts'
 import type { WorldTex } from './textures.ts'
 
 // atlas cells: [real height, picture height] in metres, see tools/assets/build_nature.py
@@ -30,14 +29,14 @@ export class Forest {
   private last = new THREE.Vector3(1e9, 0, 0)
   constructor(geo: VenueGeo, tex: WorldTex, spruces: THREE.BufferGeometry[], amount: number, maxNear: number) {
     this.maxNear = maxNear
-    const r = makeRng(77), P: number[] = [], T: number[] = [], K: number[] = [], Y: number[] = [], { look } = geo.venue, S = 6.2, R = 900
+    const r = makeRng(77), P: number[] = [], T: number[] = [], K: number[] = [], Y: number[] = [], { look } = geo.venue, S = 6.2, R = 900, real = geo.bearing !== null, ox = real ? (geo.bounds.x1 + geo.bounds.x2) / 2 : 0, oz = real ? (geo.bounds.z1 + geo.bounds.z2) / 2 : 0
     for (let z = -R; z < R; z += S) for (let x = -R; x < R; x += S) {
-      const q = r.next(), px = x + r.next() * S, pz = z + r.next() * S, rr = Math.hypot(px, pz)
+      const q = r.next(), px = ox + x + r.next() * S, pz = oz + z + r.next() * S, rr = Math.hypot(px - ox, pz - oz)
       if (rr > R || q > 0.92) continue
       const cl = geo.clear(px, pz); if (cl < 3.2) continue
       const keep = (cl < 42 ? 0.62 : cl < 130 ? 0.34 : 0.16) * amount; if (q > keep) continue
       const h = geo.height(px, pz); if (geo.lakeY !== null && h < geo.lakeY + 0.8) continue
-      if (q > keep * treeDensity(px, pz, h, look)) continue
+      if (q > keep * geo.trees(px, pz, h)) continue
       const slope = Math.abs(geo.height(px + 2, pz) - h) + Math.abs(geo.height(px, pz + 2) - h); if (slope > 3) continue
       const birch = r.next() < look.birch, c = birch ? 4 + (r.chance(0.5) ? 1 : 0) : r.int(0, 3), s = r.range(0.62, 1.22) * (cl < 8 ? 0.8 : 1), [H, V] = CELLS[c]!
       P.push(px, h - 0.12, pz, s); T.push(c + (0.5 + 0.49 * (1 - smoothstep(8, 95, cl))), V, r.chance(0.5) ? 1 : -1, H * 0.48 - V / 2); K.push(c); Y.push(r.range(0, 6.28))
@@ -48,11 +47,12 @@ export class Forest {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, -0.5, 1, 0, 0.5, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); g.setIndex([0, 1, 2, 1, 3, 2])
     this.aP = new THREE.InstancedBufferAttribute(this.pos.slice(), 4); this.aP.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aP', this.aP); g.setAttribute('aT', new THREE.InstancedBufferAttribute(new Float32Array(T), 4)); g.instanceCount = this.count
     const patchV = (v: string) => v.replace('#include <common>', '#include <common>' + BILL_V).replace('#include <begin_vertex>', BILL_P + '\n vU = vec2((floor(aT.x) + 0.5 + position.x * 0.985) / 6.0, position.y); vShade = vec2(fract(aP.x * 0.37 + aP.z * 0.71), clamp((fract(aT.x) - 0.5) * 2.04, 0.0, 1.0));')
+    const laden = { value: look.laden ?? 0.45 }
     const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaToCoverage: true })
     mat.onBeforeCompile = (s) => {
-      s.uniforms.tA = { value: tex.trees }; s.uniforms.tNo = { value: tex.treesN }; s.vertexShader = patchV(s.vertexShader)
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tA, tNo; varying vec2 vU; varying vec3 vR; varying vec3 vF; varying vec2 vShade;')
-        .replace('#include <map_fragment>', 'vec4 tc = texture2D(tA, vU, -0.6); float al = clamp((tc.a - 0.42) / max(fwidth(tc.a), 0.0001) + 0.5, 0.0, 1.0); if (al < 0.05) discard; diffuseColor = vec4(pow(tc.rgb, vec3(1.12)) * mix(0.72, 1.12, vShade.x) * mix(0.55, 1.0, smoothstep(0.0, 0.5, vU.y)), al);')
+      s.uniforms.tA = { value: tex.trees }; s.uniforms.tNo = { value: tex.treesN }; s.uniforms.uLaden = laden; s.vertexShader = patchV(s.vertexShader)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tA, tNo; uniform float uLaden; varying vec2 vU; varying vec3 vR; varying vec3 vF; varying vec2 vShade;')
+        .replace('#include <map_fragment>', 'vec4 tc = texture2D(tA, vU, -0.6); float al = clamp((tc.a - 0.42) / max(fwidth(tc.a), 0.0001) + 0.5, 0.0, 1.0); if (al < 0.05) discard; diffuseColor = vec4(pow(tc.rgb, vec3(1.12)) * mix(0.72, 1.12, vShade.x) * mix(0.55, 1.0, smoothstep(0.0, 0.5, vU.y)), al); { float ny = texture2D(tNo, vU).y * 2.0 - 1.0, lum = dot(tc.rgb, vec3(0.33)), k = smoothstep(0.98 - uLaden * 0.72, 1.36 - uLaden * 0.72, ny + (lum - 0.3) * 0.7 + (vShade.x - 0.5) * 0.25) * step(floor(vU.x * 6.0), 3.5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.86, 0.93), k * min(0.96, 0.5 + uLaden * 0.5)); }')
         .replace('#include <normal_fragment_maps>', 'vec3 tn = texture2D(tNo, vU).xyz * 2.0 - 1.0; normal = normalize((viewMatrix * vec4(vR * tn.x + vec3(0.0, tn.y + 0.25, 0.0) + vF * max(tn.z, 0.15), 0.0)).xyz);')
         .replace('#include <opaque_fragment>', 'outgoingLight *= mix(1.0, mix(0.05, 1.0, vShade.y), uAtm[3].z);\n#include <opaque_fragment>')
     }
@@ -65,7 +65,7 @@ export class Forest {
     // --- full trees close to the camera ------------------------------------------------------------------------
     if (maxNear > 0) {
       const nm = new THREE.MeshLambertMaterial({ map: tex.branch, alphaTest: 0.42, side: THREE.DoubleSide, color: '#dfe6e2' })
-      nm.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;').replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.12));') }
+      nm.onBeforeCompile = (s) => { s.uniforms.uLaden = laden; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLaden;').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;').replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.12)); { float ny = (vec4(normalize(vNormal), 0.0) * viewMatrix).y, k = smoothstep(1.05 - uLaden * 0.8, 1.45 - uLaden * 0.8, ny + (dot(diffuseColor.rgb, vec3(0.33)) - 0.2) * 1.2); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.88, 0.95), k * min(0.96, 0.5 + uLaden * 0.5)); }') }
       spruces.forEach((sg) => { const m = new THREE.InstancedMesh(sg, nm, maxNear); m.count = 0; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; this.near.push(m); this.group.add(m) })
     }
   }

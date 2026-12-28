@@ -18,8 +18,11 @@ export const NATIONS: Nation[] = [
   { code: 'EST', name: 'Estland', adj: 'estnisch', flag: { h: ['#1791d4', '#17181a', '#ffffff'] }, kit: kit('#2f86c8', '#15181c', '#f1f3f5', 0, '#15181c'), strength: { jump: 1, xc: 2, depth: 3 } },
   { code: 'POL', name: 'Polen', adj: 'polnisch', flag: { h: ['#ffffff', '#dc143c'] }, kit: kit('#d01f3c', '#f1f3f5', '#1c2024', 2, '#f1f3f5'), strength: { jump: 2, xc: -2, depth: 2 } },
   { code: 'SUI', name: 'Schweiz', adj: 'schweizerisch', flag: { swiss: ['#d52b1e', '#ffffff'] }, kit: kit('#cc2a22', '#1b1e22', '#f1f3f5', 0, '#1b1e22', '#b8bcc2'), strength: { jump: 0, xc: 1, depth: 2 } },
+  { code: 'SWE', name: 'Schweden', adj: 'schwedisch', flag: { cross: ['#006aa7', '#fecc00'] }, kit: kit('#1259a5', '#f6c616', '#f1f3f5', 1, '#1259a5'), strength: { jump: -2, xc: 3, depth: 2 } },
   { code: 'UKR', name: 'Ukraine', adj: 'ukrainisch', flag: { h: ['#1a5bb8', '#ffd500'] }, kit: kit('#1f5fb4', '#f0c419', '#15181c', 1, '#f0c419', '#3c6ea8'), strength: { jump: -1, xc: 0, depth: 2 } },
 ]
+/** Cells in the flag atlas that hold nations. */
+export const FLAG_CELLS = NATIONS.length
 export const nationByCode = (c: string): Nation => NATIONS.find((n) => n.code === c) ?? NATIONS[0]!
 
 export function drawFlag(g: CanvasRenderingContext2D, f: FlagSpec, x: number, y: number, w: number, h: number) {

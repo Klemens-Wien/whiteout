@@ -30,7 +30,7 @@ function Loop() {
   return null
 }
 /** Venue behind the menus: where the career continues, otherwise the home stadium. */
-async function menuVenue() { const c = game().save.career, e = c && nextEvent(c), v = e ? venueById(e.venue) : VENUES[0]!, k = rollConditions(v, 7); await director.venue(v, { ...k, weather: 'sun', hour: 14, tempC: Math.min(-3, k.tempC), wind: { mean: 0.6, gust: 0.5, cross: 0.4 } }, 'NORDIC ELITE'); hero() }
+async function menuVenue() { const c = game().save.career, e = c && nextEvent(c), v = e ? venueById(e.venue) : VENUES[0]!, k = rollConditions(v, 7); await director.venue(v, { ...k, weather: 'sun', hour: 14, tempC: Math.min(-3, k.tempC), wind: { mean: 0.6, gust: 0.5, cross: 0.4 } }, 'race', 'NORDIC ELITE'); hero() }
 function hero() { const a = myAthlete(), s = game().save; director.show!.side = 0.46; director.show?.hero(look(s.career?.athlete ?? a, 'xc', s.career?.bib ?? 1), look(roster().find((q) => q.gender !== (s.career?.athlete ?? a).gender)!, 'jump', 2), `${(s.career?.athlete ?? a).id}${s.career?.helmet}`) }
 
 const MENU: [Screen, string][] = [['quick', 'Schnelles Spiel'], ['comps', 'Wettbewerbe'], ['series', 'Weltcup'], ['training', 'Training'], ['athletes', 'Athleten'], ['ranks', 'Ranglisten'], ['stats', 'Statistiken'], ['settings', 'Einstellungen']]

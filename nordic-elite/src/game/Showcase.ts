@@ -17,7 +17,7 @@ export class Showcase {
   constructor(stage: Stage) { this.stage = stage }
   private attach() {
     const v = this.stage.venue; if (!v || this.holder === v.scene) return; this.holder = v.scene; v.scene.add(this.group); this.cut = true
-    const p = v.geo.courses[0]!.pos(-16, 0); this.base.set(p.x, p.h + 0.02, p.z); this.hd = p.heading
+    if (v.geo.courses[0]) { const p = v.geo.courses[0].pos(-16, 0); this.base.set(p.x, p.h + 0.02, p.z); this.hd = p.heading } else { this.base.set(6, v.geo.height(6, 2) + 0.4, 2); this.hd = 0 }
   }
   private clear() { for (const p of this.people) { p.m.removeFromParent(); p.m.dispose() } this.people = []; for (const o of this.props) { o.removeFromParent(); o.traverse((q) => { const m = q as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); for (const t of ([] as THREE.Material[]).concat(m.material)) { (t as THREE.MeshStandardMaterial).map?.dispose(); t.dispose() } } }) } this.props = [] }
   private add(o: AthleteOptions, pose: (t: number) => P.Pose, x: number, z: number, yaw: number, y = 0) { const m = new AthleteModel(o); m.rotation.order = 'YXZ'; this.group.add(m); this.people.push({ m, pose, at: new THREE.Vector3(x, y, z), yaw }) }
@@ -44,7 +44,8 @@ export class Showcase {
     crowdState.excite.value = damp(crowdState.excite.value, this.mode === 'podium' ? 0.9 : 0.25, 1, dt)
     const pos = new THREE.Vector3(), look = new THREE.Vector3(); let fov = 34, rate = 2.4
     const rel = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), face).add(B)
-    if (this.mode === 'hill') { const h = v.hills[0]!, q = Math.sin(t * 0.05), H = h.placed.hill; pos.set(h.position.x + 46 + q * 14, h.position.y + H.landY(H.xU) + 9, h.position.z + H.xU + 62); look.set(h.position.x - 6, h.position.y - 14, h.position.z + 20); fov = 46 }
+    if (this.mode === 'hill' && !v.hills[0]) { const c = v.geo.courses[0]!.pos(0, 0), a = 0.5 + Math.sin(t * 0.05) * 0.35; pos.set(c.x - 66 + a * 20, c.h + 17, c.z - (v.course?.side ?? 1) * 34); look.set(c.x + 6, c.h + 3, c.z + (v.course?.side ?? 1) * 6); fov = 48 }
+    else if (this.mode === 'hill') { const h = v.hills[0]!, q = Math.sin(t * 0.05), H = h.placed.hill; pos.set(h.position.x + 46 + q * 14, h.position.y + H.landY(H.xU) + 9, h.position.z + H.xU + 62); look.set(h.position.x - 6, h.position.y - 14, h.position.z + 20); fov = 46 }
     else {
       const podium = this.mode === 'podium', fig = this.mode === 'figure', sw = Math.sin(t * 0.11), R = podium ? (port ? 10.5 : 7.6) : fig ? lerp(4.9, port ? 2.35 : 1.75, this.zoom) : lerp(4.7, 4.3, smooth(t / 9)), a = podium ? 0.12 + sw * 0.18 : fig ? 0 : 0.22 + sw * 0.12
       const eye = podium ? 1.75 : fig ? lerp(1.25, 1.62, this.zoom) : 1.12, aim = podium ? 1.35 : fig ? lerp(0.98, 1.56, this.zoom) : 0.98; pos.copy(rel(Math.sin(a) * R, eye, Math.cos(a) * R)); look.copy(rel(podium ? 0 : fig ? 0 : -0.35, aim, 0)); fov = podium ? 36 : 31
@@ -52,7 +53,7 @@ export class Showcase {
       const d = pos.distanceTo(look), half = Math.tan((fov * Math.PI) / 360) * d, right = new THREE.Vector3().subVectors(look, pos).cross(new THREE.Vector3(0, 1, 0)).normalize()
       if (port) { look.y -= half * (podium ? 0.55 : 0.62); pos.y -= 0 } else { const s = -this.side * half * Math.min(2, st.camera.aspect); look.addScaledVector(right, s); pos.addScaledVector(right, s * 0.35) }
     }
-    st.focus.copy(B); if (this.mode === 'hill') st.focus.set(0, -20, 60); st.shadowRadius = this.mode === 'hill' ? 130 : 11
+    st.focus.copy(B); if (this.mode === 'hill' && v.hills[0]) st.focus.set(0, -20, 60); st.shadowRadius = this.mode === 'hill' ? 130 : 11
     st.shift = 0; st.aim({ pos, look, fov }, this.cut ? 0 : rate, dt); this.cut = false
   }
   recut() { this.cut = true }

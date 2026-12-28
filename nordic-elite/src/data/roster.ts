@@ -19,6 +19,7 @@ const NAMES: Record<string, { m: string; w: string; l: string }> = {
   EST: { m: 'Kristjan Rasmus Karl Markus Oskar', w: 'Liisa Kaisa Triinu Maarja', l: 'Lumemägi Kuuseoja Talveste Metsalaid Põhjala-Rand' },
   POL: { m: 'Kacper Szymon Wojciech Filip Antoni', w: 'Zuzanna Hanna Natalia Oliwia', l: 'Śnieżkowicz Halnowski Smreczański Zimodolski Turniak' },
   SUI: { m: 'Livio Gian Nico Fabrice Silvan', w: 'Seraina Ladina Flurina Mia', l: 'Arvenbühl Gletscherin Föhnenmatt Bergamin-Tal Tannegg' },
+  SWE: { m: 'Elias Viktor Axel Hampus Gustav Isak', w: 'Ebba Linnea Tove Elsa Saga', l: 'Fjällbrant Snöström Granåsberg Tallmyra Vinterhed Isskog' },
   UKR: { m: 'Oleksii Dmytro Bohdan Taras', w: 'Oksana Daryna Yaryna Sofiia', l: 'Snihovenko Karpatiuk Zymohir Smerekenko' },
 }
 export const firstNames = (n: string, g: Gender) => NAMES[n]![g].split(' ')

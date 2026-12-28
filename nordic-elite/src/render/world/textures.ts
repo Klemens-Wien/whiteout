@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { ASSET } from '../athlete/assets.ts'
+import { SITES, type HeightGrid } from '../../data/sites.ts'
 import type { HeightMap } from './geo.ts'
+import type { GroundMap, SiteMaps } from './realgeo.ts'
 
 const loader = new THREE.TextureLoader(), cache = new Map<string, Promise<THREE.Texture>>()
 export function loadTex(name: string, o: { srgb?: boolean; repeat?: boolean; aniso?: number } = {}): Promise<THREE.Texture> {
@@ -27,6 +29,25 @@ export function loadHeightMap(id: string): Promise<HeightMap> {
       im.onerror = () => no(new Error('height map ' + id)); im.src = ASSET(`textures/mtn_${id}.png`)
     })
     maps.set(id, p)
+  }
+  return p
+}
+const loadGround = (id: string, g: HeightGrid) => new Promise<GroundMap>((ok, no) => {
+  const im = new Image()
+  im.onload = () => {
+    const n = g.n, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' })!; x.drawImage(im, 0, 0)
+    const px = x.getImageData(0, 0, n, n).data, h = new Float32Array(n * n), tree = new Float32Array(n * n)
+    for (let i = 0; i < n * n; i++) { h[i] = g.lo + (px[i * 4]! * 256 + px[i * 4 + 1]!) * g.step; tree[i] = px[i * 4 + 2]! / 255 } ok({ n, size: g.size, h, tree })
+  }
+  im.onerror = () => no(new Error('Gelände ' + id)); im.src = ASSET(`venues/${id}.png`)
+})
+const sites = new Map<string, Promise<SiteMaps>>()
+/** Height maps, forest mask and buildings of a real place. The last three stay in memory. */
+export function loadSite(id: string): Promise<SiteMaps> {
+  let p = sites.get(id)
+  if (!p) {
+    p = Promise.all([loadGround(id + '_a', SITES[id]!.near), loadGround(id + '_b', SITES[id]!.far), fetch(ASSET(`venues/${id}.json`)).then((r) => r.json() as Promise<{ buildings: SiteMaps['buildings'] }>)]).then(([near, far, b]) => ({ id, near, far, buildings: b.buildings }))
+    p.catch(() => sites.delete(id)); sites.set(id, p); if (sites.size > 3) sites.delete(sites.keys().next().value!)
   }
   return p
 }

@@ -28,7 +28,7 @@ import { overall } from '../src/sim/athlete.ts'
 import { Competition, individualEntries, teamEntries } from '../src/sim/competition.ts'
 export const ROSTER = makeRoster(1, 2026), SENIORS = ROSTER.filter((a) => !a.id.includes('j')), MEN = SENIORS.filter((a) => a.gender === 'm').sort((a, b) => overall(b.skills) - overall(a.skills))
 export function makeComp(f: FormatId, seed = 100, o: { player?: string; length?: LengthId; venue?: number; size?: number } = {}): Competition {
-  const d = FORMATS[f], v = VENUES[(o.venue ?? Object.keys(FORMATS).indexOf(f)) % 6]!
+  const d = FORMATS[f], v = VENUES[(o.venue ?? Object.keys(FORMATS).indexOf(f)) % VENUES.length]!
   const entries = d.team > 1 ? teamEntries(SENIORS, d.team, d.genders ?? ['m', 'm', 'm', 'm'], d.field) : individualEntries(MEN.slice(0, o.size ?? d.field), o.player)
   return new Competition({ id: 't', name: d.name, venue: v, hillIndex: 0, format: f, gender: d.genders ? 'x' : 'm', length: o.length ?? 'short', seed, cond: rollConditions(v, seed), entries, pressure: 0.5 })
 }

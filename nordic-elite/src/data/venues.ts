@@ -4,6 +4,7 @@ import type { Conditions } from '../sim/wind.ts'
 import { clamp } from '../sim/math.ts'
 import { makeRng } from '../sim/rng.ts'
 import { HILLS } from './hills.ts'
+import { REAL_VENUES, type RealInfo } from './realvenues.ts'
 
 export type TowerStyle = 'concrete' | 'steel' | 'natural' | 'wood' | 'arch' | 'twin'
 export interface VenueHill extends HillSpec { tower: TowerStyle; offsetX: number; tag: string }
@@ -19,6 +20,8 @@ export interface VenueLook {
   rock: string
   accent: string
   village: number
+  /** snow on the trees, 0..1 */
+  laden?: number
 }
 export interface Venue {
   id: string; name: string; place: string; nation: string; blurb: string
@@ -27,6 +30,8 @@ export interface Venue {
   hills: VenueHill[]
   courses: CourseSpec[]        // [0] World Cup loop 2.5 km, [1] stadium loop 0.75 km
   look: VenueLook
+  /** set for places that exist: figures, origins and day of the year for the sun */
+  real?: RealInfo
 }
 
 const hill = (base: string, name: string, tag: string, tower: TowerStyle, offsetX: number, o: Partial<HillSpec> = {}): VenueHill =>
@@ -42,7 +47,8 @@ const loop = (id: string, name: string, points: CoursePoint[], names: [number, s
 const sprint = (id: string, rise: number, twist = 0): CourseSpec =>
   ({ id: id + '-s', name: 'Stadionrunde', length: 750, width: 8, points: stadium(rise, twist), sections: [{ at: 0, name: 'Stadion' }, { at: 0.2, name: 'Welle' }, { at: 0.5, name: 'Gegengerade' }, { at: 0.8, name: 'Zielkurve' }] })
 
-export const VENUES: Venue[] = [
+/** Invented places, home of the junior, national and Continental Cup events. */
+export const HOME_VENUES: Venue[] = [
   {
     id: 'adlerjoch', name: 'Adlerjoch-Arena', place: 'Sankt Veitlach', nation: 'AUT', altitude: 1240,
     blurb: 'Kalkwände über dem Stadion, ein Betonturm wie ein Messer und die steilsten Anstiege der Serie.',
@@ -110,6 +116,8 @@ export const VENUES: Venue[] = [
     look: { mountains: 'fjell', mountainScale: 0.8, mountainRot: 4.2, mountainLift: 0, roughness: 12, treeline: 380, forest: 0.7, birch: 0.6, lake: false, sunAz: 78, sunEl: 18, rock: '#5f5e60', accent: '#c4353a', village: 30 },
   },
 ]
+export { REAL_VENUES }
+export const VENUES: Venue[] = [...REAL_VENUES, ...HOME_VENUES]
 export const venueById = (id: string) => VENUES.find((v) => v.id === id) ?? VENUES[0]!
 
 /** Seeded competition day: weather, temperature, wind and snow follow the climate of the venue. */

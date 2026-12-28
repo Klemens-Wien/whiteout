@@ -1,8 +1,7 @@
 import * as THREE from 'three'
 import type { VenueGeo } from './geo.ts'
-import { fbm2 } from './geo.ts'
 import type { WorldTex } from './textures.ts'
-import { clamp01, smoothstep } from '../../sim/math.ts'
+import { smoothstep } from '../../sim/math.ts'
 
 /** Axis positions, dense near the venue, growing cells outside. */
 function axis(lo: number, hi: number, dense: [number, number], fine: number, grow: number) {
@@ -11,32 +10,28 @@ function axis(lo: number, hi: number, dense: [number, number], fine: number, gro
   x = dense[0] + fine; while (x < dense[1]) { out.push(x); x += fine } c = fine
   while (x < hi) { out.push(x); c *= grow; x += c } out.push(hi); return out
 }
-export const treeDensity = (x: number, z: number, h: number, look: VenueGeo['venue']['look']) => {
-  const n = fbm2(x / 130 + 40, z / 130 - 12, 3) * 0.5 + 0.5, t = 1 - smoothstep(look.treeline * 0.72, look.treeline * 1.12, h + n * 90 - 45)
-  return clamp01((n - 0.62 + look.forest * 0.62) * 4) * t
-}
 
 export function buildTerrain(geo: VenueGeo, tex: WorldTex, fine: number, material?: THREE.Material): { near: THREE.Mesh; far: THREE.Mesh; mat: THREE.Material } {
-  const { look } = geo.venue, mat = material ?? terrainMaterial(tex, look.rock)
+  const { look } = geo.venue, mat = material ?? terrainMaterial(tex, look.rock), { bounds: b } = geo, EDGE = 1000, f = Math.max(fine, fine * Math.sqrt(((b.x2 - b.x1) * (b.z2 - b.z1)) / 775000)), cx = (b.x1 + b.x2) / 2, cz = (b.z1 + b.z2) / 2, far0 = geo.bearing === null ? 7000 : 9900
   const mk = (pos: Float32Array, idx: Uint32Array, surf: Float32Array) => {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('surf', new THREE.BufferAttribute(surf, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals(); return g
   }
-  const xs = axis(-1000, 1000, [-330, 560], fine, 1.07), zs = axis(-1000, 1000, [-430, 440], fine, 1.07), nx = xs.length, nz = zs.length
+  const ox = geo.bearing === null ? 0 : cx, oz = geo.bearing === null ? 0 : cz, xs = axis(ox - EDGE, ox + EDGE, [b.x1, b.x2], f, 1.07), zs = axis(oz - EDGE, oz + EDGE, [b.z1, b.z2], f, 1.07), nx = xs.length, nz = zs.length
   const pos = new Float32Array(nx * nz * 3), surf = new Float32Array(nx * nz * 3), idx = new Uint32Array((nx - 1) * (nz - 1) * 6)
   let k = 0
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = xs[i]!, z = zs[j]!, h = geo.height(x, z), n = j * nx + i
     pos[n * 3] = x; pos[n * 3 + 1] = h; pos[n * 3 + 2] = z
-    const cl = geo.clear(x, z); surf[n * 3] = treeDensity(x, z, h, look) * smoothstep(3, 14, cl); surf[n * 3 + 1] = 1 - smoothstep(0, 9, cl); surf[n * 3 + 2] = 1 - smoothstep(8, 95, cl)
+    const cl = geo.clear(x, z); surf[n * 3] = geo.trees(x, z, h) * smoothstep(3, 14, cl); surf[n * 3 + 1] = 1 - smoothstep(0, 9, cl); surf[n * 3 + 2] = 1 - smoothstep(8, 95, cl)
     if (i < nx - 1 && j < nz - 1) { const a = n, b = n + 1, c = n + nx, d = c + 1; idx.set((i + j) & 1 ? [a, c, b, b, c, d] : [a, c, d, a, d, b], k); k += 6 }
   }
   const near = new THREE.Mesh(mk(pos, idx, surf), mat); near.receiveShadow = true
   // far relief: polar grid with growing rings
-  const seg = 288, R: number[] = []; let r = 880, step = 26; while (r < 7000) { R.push(r); step *= 1.035; r += step } R.push(7000)
+  const seg = 288, R: number[] = []; let r = 880, step = 26; while (r < far0) { R.push(r); step *= 1.035; r += step } R.push(far0)
   const fp = new Float32Array(R.length * (seg + 1) * 3), fs = new Float32Array(R.length * (seg + 1) * 3), fi = new Uint32Array((R.length - 1) * seg * 6); k = 0
   R.forEach((rr, j) => { for (let i = 0; i <= seg; i++) {
-    const a = (i / seg) * Math.PI * 2, x = Math.sin(a) * rr, z = Math.cos(a) * rr, h = geo.height(x, z), n = j * (seg + 1) + i
-    fp[n * 3] = x; fp[n * 3 + 1] = h - (1 - smoothstep(900, 1050, rr)) * 14; fp[n * 3 + 2] = z; fs[n * 3] = treeDensity(x, z, h, look)
+    const a = (i / seg) * Math.PI * 2, x = ox + Math.sin(a) * rr, z = oz + Math.cos(a) * rr, h = geo.height(x, z), n = j * (seg + 1) + i
+    fp[n * 3] = x; fp[n * 3 + 1] = h - (1 - smoothstep(900, 1050, rr)) * 14; fp[n * 3 + 2] = z; fs[n * 3] = geo.trees(x, z, h)
     if (j < R.length - 1 && i < seg) { fi.set([n, n + seg + 1, n + 1, n + 1, n + seg + 1, n + seg + 2], k); k += 6 }
   } })
   const far = new THREE.Mesh(mk(fp, fi, fs), mat); far.receiveShadow = false

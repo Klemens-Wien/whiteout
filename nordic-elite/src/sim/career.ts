@@ -33,7 +33,7 @@ export const levelOf = (xp: number) => 1 + Math.floor(Math.sqrt(xp / 60))
 export const levelSpan = (l: number): [number, number] => [60 * (l - 1) ** 2, 60 * l ** 2]
 const LONG: Omit<GoalState, 'have' | 'done'>[] = [
   { id: 'podium', text: 'Erstes Podium im Weltcup', need: 1, season: false, reward: 150 }, { id: 'win', text: 'Erster Weltcupsieg', need: 1, season: false, reward: 250 }, { id: 'wins10', text: 'Zehn Weltcupsiege', need: 10, season: false, reward: 600 },
-  { id: 'champ', text: 'Weltmeister oder Weltmeisterin werden', need: 1, season: false, reward: 500 }, { id: 'tour', text: 'Die Drei-Täler-Tour gewinnen', need: 1, season: false, reward: 400 }, { id: 'cup', text: 'Den Gesamtweltcup gewinnen', need: 1, season: false, reward: 800 }, { id: 'far', text: 'Über 150 Meter springen', need: 150, season: false, reward: 200 },
+  { id: 'champ', text: 'Weltmeister oder Weltmeisterin werden', need: 1, season: false, reward: 500 }, { id: 'tour', text: 'Das Seefeld-Triple gewinnen', need: 1, season: false, reward: 400 }, { id: 'cup', text: 'Den Gesamtweltcup gewinnen', need: 1, season: false, reward: 800 }, { id: 'far', text: 'Über 150 Meter springen', need: 150, season: false, reward: 200 },
 ]
 const seasonGoals = (t: Tier, year: number): GoalState[] => (({
   junior: [['top10', 'Drei Top-10-Plätze im Juniorencup', 3, 60], ['pod', 'Ein Podium im Juniorencup', 1, 90], ['cup10', 'Juniorencup in den Top 10 beenden', 1, 120]],
@@ -86,7 +86,7 @@ export function bookEvent(c0: Career, e0: SeasonEvent, comp: Competition): Caree
     if (e.cup === 'champ' && me.rank === 1) goal(c, 'champ', 1)
     c.news.unshift({ year: c.year, week: e.week, text: me.rank === 1 ? `Sieg in ${comp.spec.venue.place}! ${c.athlete.last} gewinnt ${e.name}.` : me.rank <= 3 ? `Podium: Platz ${me.rank} bei ${e.name}.` : `Platz ${me.rank} bei ${e.name}. Es gewinnt ${e.winner}.` })
   } else c.news.unshift({ year: c.year, week: e.week, text: `${e.name}: ${e.winner} gewinnt.` })
-  if (e.cup === 'tour' && !c.events.some((q) => q.cup === 'tour' && !q.done)) { const t = tableOf(c.cups.tour ?? {}), w = t[0]; if (w?.id === 'me') { c.honours.unshift({ year: c.year, text: 'Gesamtsieg Drei-Täler-Tour', kind: 'cup' }); goal(c, 'tour', 1) } }
+  if (e.cup === 'tour' && !c.events.some((q) => q.cup === 'tour' && !q.done)) { const t = tableOf(c.cups.tour ?? {}), w = t[0]; if (w?.id === 'me') { c.honours.unshift({ year: c.year, text: 'Gesamtsieg Seefeld-Triple', kind: 'cup' }); goal(c, 'tour', 1) } }
   c.news = c.news.slice(0, 40); return c
 }
 /** Runs the events of the week in which the player does not start. Headless, same simulation. */

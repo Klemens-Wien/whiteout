@@ -37,6 +37,32 @@ export function bannerBand(pts: V3[], height: number, len = 5.3, start = 0, lift
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g
 }
+/** Low A-shaped boards that separate the lanes. Cells: red event, blue timing partner, navy title, red place. */
+export function laneBoardTexture(place: string): THREE.CanvasTexture {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d')!
+  const cell = (i: number, bg: string, t: string, ink = '#ffffff') => { const x = (i % 2) * 512, y = Math.floor(i / 2) * 128; g.fillStyle = bg; g.fillRect(x, y, 512, 128); g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; let px = 88; do { g.font = `900 ${px}px ${FONT}`; px -= 3 } while (g.measureText(t).width > 460); g.fillText(t, x + 256, y + 70) }
+  cell(0, '#c4122a', 'NORDIC CUP'); cell(1, '#1553b0', 'KORVA TIMING'); cell(2, '#0d1c33', 'NORDIC ELITE'); cell(3, '#c4122a', place.toUpperCase())
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t
+}
+/** Rows of A-boards along straight lines. cells = order of prints. */
+export function laneBoards(rows: { a: V3; b: V3; cells: number[] }[], len = 2.4, h = 0.62): THREE.BufferGeometry {
+  const pos: number[] = [], uv: number[] = [], idx: number[] = []
+  for (const r of rows) {
+    const dx = r.b[0] - r.a[0], dz = r.b[2] - r.a[2], L = Math.hypot(dx, dz), n = Math.max(1, Math.floor(L / (len + 0.12))), ux = dx / L, uz = dz / L
+    for (let i = 0; i < n; i++) {
+      const s = (i + 0.5) * (L / n), y = r.a[1] + (r.b[1] - r.a[1]) * (s / L), cx = r.a[0] + ux * s, cz = r.a[2] + uz * s, c = r.cells[i % r.cells.length]!, u0 = (c % 2) * 0.5, v0 = 1 - (Math.floor(c / 2) + 1) / 2
+      for (const f of [-1, 1]) { const b = pos.length / 3, w = 0.27 * f, e = len / 2; for (const [q, t] of [[-e, 0], [e, 0], [-e, 1], [e, 1]] as const) { const o = w * (1 - t); pos.push(cx + ux * q - uz * o, y + t * h, cz + uz * q + ux * o) } const m = f > 0 ? [0, 1] : [1, 0]; uv.push(u0 + m[0]! * 0.5, v0 + 0.01, u0 + m[1]! * 0.5, v0 + 0.01, u0 + m[0]! * 0.5, v0 + 0.49, u0 + m[1]! * 0.5, v0 + 0.49); if (f > 0) idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); else idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3) }
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g
+}
+/** Header over the finish line, both sides. */
+export function finishTexture(place: string): THREE.CanvasTexture {
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 256; const g = c.getContext('2d')!, l = g.createLinearGradient(0, 0, 2048, 0); l.addColorStop(0, '#0d1c33'); l.addColorStop(0.5, '#16386b'); l.addColorStop(1, '#0d1c33'); g.fillStyle = l; g.fillRect(0, 0, 2048, 256)
+  g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 190px ${FONT}`; g.fillText('ZIEL', 1024, 140); g.font = `800 66px ${FONT}`; g.fillText('NORDIC CUP', 420, 104, 560); g.fillText(place.toUpperCase(), 1628, 104, 560); g.globalAlpha = 0.75; g.font = `500 44px ${FONT}`; g.fillText('Nordische Kombination', 420, 172, 560); g.fillText('KORVA TIMING', 1628, 172, 560); g.globalAlpha = 1
+  for (let i = 0; i < 24; i++) { g.fillStyle = i % 2 ? '#0d1c33' : '#ffffff'; g.fillRect(i * 85.4, 232, 85.4, 24) }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t
+}
 /** Number boards: atlas with 0..15 -> values. */
 export function numberTexture(values: (string | number)[], bg = '#f4f6f8', ink = '#14181d'): THREE.CanvasTexture {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d')!

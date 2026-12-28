@@ -38,12 +38,13 @@ export interface Atmosphere {
 }
 const mixC = (a: string, b: string, t: number) => new THREE.Color(a).lerp(new THREE.Color(b), clamp01(t))
 
-export function makeAtmosphere(look: VenueLook, c: Conditions): Atmosphere {
-  const night = c.weather === 'night' ? 1 : 0, az = look.sunAz * DEG, el = (night ? 34 : look.sunEl + (c.hour - 13) * -1.2) * DEG, low = 1 - smoothstep(6, 26, el / DEG)
+/** sun = true position for real places, azimuth relative to +z towards +x, degrees */
+export function makeAtmosphere(look: VenueLook, c: Conditions, sun?: { az: number; el: number }): Atmosphere {
+  const night = c.weather === 'night' ? 1 : 0, az = (sun?.az ?? look.sunAz) * DEG, el = (night ? 34 : sun?.el ?? look.sunEl + (c.hour - 13) * -1.2) * DEG, low = 1 - smoothstep(6, 26, el / DEG)
   const sunDir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).normalize()
   const A: Atmosphere = {
-    sunDir, sunColor: mixC('#fff0dc', '#ffb877', low), sunIntensity: lerp(5.4, 4.2, low), zenith: mixC('#2c5f9e', '#3a5f94', low), horizon: mixC('#b4cbe0', '#c9c3c4', low), glow: mixC('#5b5038', '#a86a35', low),
-    ground: mixC('#c3cedb', '#a9aebd', low), haze: 0.00011, fog: 0.00022, fogBase: 0, fogFall: 0.006, cloud: 0.32, cloudLight: mixC('#ffffff', '#ffe2c4', low), cloudDark: mixC('#9fb0c4', '#8f93a6', low), env: 0.95, exposure: 0.84, night: 0, snowfall: 0, flood: false,
+    sunDir, sunColor: mixC('#fff0dc', '#ffc489', low), sunIntensity: lerp(5.4, 5.0, low), zenith: mixC('#2c5f9e', '#416ba6', low), horizon: mixC('#b4cbe0', '#d6cdc8', low), glow: mixC('#5b5038', '#a86a35', low),
+    ground: mixC('#c8d2de', '#bcc3d0', low), haze: 0.00011, fog: 0.00022, fogBase: 0, fogFall: 0.006, cloud: 0.32, cloudLight: mixC('#ffffff', '#ffe2c4', low), cloudDark: mixC('#9fb0c4', '#8f93a6', low), env: lerp(0.95, 1.12, low), exposure: lerp(0.9, 1.08, low), night: 0, snowfall: 0, flood: false,
   }
   if (c.weather === 'cloud') Object.assign(A, { sunIntensity: 0.9, zenith: new THREE.Color('#8093a8'), horizon: new THREE.Color('#bcc7d2'), glow: new THREE.Color('#1c1a16'), cloud: 0.93, cloudLight: new THREE.Color('#d6dde4'), cloudDark: new THREE.Color('#8d9aa9'), haze: 0.0002, fog: 0.0005, env: 1.0, ground: new THREE.Color('#b8c2cd'), exposure: 0.8 })
   if (c.weather === 'snow') Object.assign(A, { sunIntensity: 0.5, zenith: new THREE.Color('#9aa7b5'), horizon: new THREE.Color('#bfc8d1'), glow: new THREE.Color('#0c0c0b'), cloud: 1, cloudLight: new THREE.Color('#c9d1d9'), cloudDark: new THREE.Color('#a3adb8'), haze: 0.0013, fog: 0.0012, env: 1.0, ground: new THREE.Color('#b9c2cb'), snowfall: 1, exposure: 0.8, flood: true })

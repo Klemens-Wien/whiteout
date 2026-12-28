@@ -15,12 +15,14 @@ export function groomedMaterial(tex: WorldTex, kind: 'hill' | 'course'): THREE.M
       float line(float x, float at, float w) { float aa = max(fwidth(x), 0.004); return smoothstep(w * 0.5 + aa, w * 0.5 - aa * 0.2, abs(x - at)); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float dist = length(vWp - cameraPosition), nf = 1.0 - smoothstep(10.0, 60.0, dist); vec3 a = texture2D(tSnow, vWp.xz * 0.41).rgb, b = texture2D(tSnow, vWp.xz * 0.037).rgb;
-        float fw = fwidth(vG.x) + fwidth(vG.y) * 0.3, cf = 1.0 - smoothstep(0.006, 0.02, fw), kEdge = vG.z;
+        float fw = fwidth(vG.x) + fwidth(vG.y) * 0.3, cf = 1.0 - smoothstep(0.014, 0.05, fw), kEdge = vG.z;
         nAdd = (a.xy - 0.5) * 0.32 * nf + (b.xy - 0.5) * 0.24; float ridge = 0.0;
         #ifdef COURSE
-          float pass = vG.x / 3.6 + 20.0, seam = smoothstep(0.03, 0.0, abs(fract(pass) - 0.5) - 0.485) ; ridge = sin(vG.x * 190.0) * cf * (1.0 - uFresh * 0.7);
+          float pass = vG.x / 3.6 + 20.0, seam = smoothstep(0.03, 0.0, abs(fract(pass) - 0.5) - 0.485) ; ridge = sin(vG.x * 112.0) * cf * (1.0 - uFresh * 0.7) * (1.0 - kEdge);
+          if (vG.w > 0.01) { float cd = abs(abs(vG.x + uHalf + 0.98) - 0.115), aw = max(fwidth(vG.x), 0.004), gr = smoothstep(0.042 + aw, 0.034 - aw, cd) * vG.w; float side = sign(abs(vG.x + uHalf + 0.98) - 0.115) * sign(vG.x + uHalf + 0.98); ridge *= 1.0 - smoothstep(0.42, 0.34, abs(vG.x + uHalf + 0.98)) * vG.w; nAdd.x -= side * smoothstep(0.02, 0.04, cd) * gr * 0.9 * (1.0 - smoothstep(0.02, 0.06, aw)); diffuseColor.rgb *= 1.0 - gr * 0.20; }
+          nAdd += ((b.xy - 0.5) * 1.5 + (a.xy - 0.5) * 1.3 * nf) * kEdge; diffuseColor.rgb *= mix(1.0, 0.94 + 0.16 * a.b, kEdge * nf);
           float skate = smoothstep(0.55, 0.72, texture2D(tSnow, vec2(vG.y * 0.06, vG.x * 0.16)).b) * smoothstep(uHalf, uHalf * 0.3, abs(vG.x)); ridge *= 1.0 - skate * 0.85; nAdd += (a.yx - 0.5) * skate * 0.5 * nf;
-          nAdd.x += ridge * 0.16; diffuseColor.rgb *= 1.0 - seam * 0.045 - skate * 0.03 + ridge * 0.02 - 0.018 * step(0.5, fract(pass * 0.5));
+          nAdd.x += ridge * 0.24; diffuseColor.rgb *= 1.0 - seam * 0.045 - skate * 0.03 + ridge * 0.035 - 0.018 * step(0.5, fract(pass * 0.5));
         #else
           ridge = sin(vG.y * 170.0) * (1.0 - smoothstep(0.006, 0.02, fwidth(vG.y))); nAdd.y += ridge * 0.12; float step_ = sin(vG.y * 7.0 + (b.b - 0.5) * 5.0); nAdd.y += step_ * 0.03; diffuseColor.rgb *= 1.0 - 0.02 * step_ - 0.03 * smoothstep(0.4, 0.7, b.b);
           float on = 1.0 - kEdge; float tick = max(line(mod(vG.y + 5.0, 10.0), 5.0, 0.16) * step(uHalf - 2.4, abs(vG.x)), line(mod(vG.y + 2.5, 5.0), 2.5, 0.1) * step(uHalf - 1.1, abs(vG.x))) * step(uK * 0.55, vG.y) * step(vG.y, uHS + 12.0);
@@ -36,6 +38,20 @@ export function groomedMaterial(tex: WorldTex, kind: 'hill' | 'course'): THREE.M
   return m
 }
 
+/** Race trail: groomed surface, classic tracks on the left, ploughed snow berms on both sides. bl/br = height of the berms, cl = classic tracks. */
+export function trail(rows: { x: number; y: number; z: number; rx: number; rz: number; half: number; s: number; bl: number; br: number; cl: number }[], extra: number, cols = 8): THREE.BufferGeometry {
+  const L = -1, m = cols + 9, pos = new Float32Array(rows.length * m * 3), guv = new Float32Array(rows.length * m * 4), idx: number[] = [], h = (n: number) => { const q = Math.sin(n * 91.7) * 43758.5453; return q - Math.floor(q) }, wob = (s: number, k: number) => { const i = Math.floor(s / 1.7 + k * 31), f = s / 1.7 + k * 31 - i; return (h(i) * (1 - f) + h(i + 1) * f) * 0.75 + 0.42 + Math.sin(s * 0.13 + k) * 0.12 }
+  rows.forEach((r, j) => { for (let i = 0; i < m; i++) {
+    const n = j * m + i; let d: number, dy = 0, e = 1
+    if (i < 4) { const q = 3 - i, o = [0.4, 1.05, 1.95, 3.3][q]!; d = L * (r.half + extra * r.cl + o); dy = q === 3 ? -0.55 - 0.3 * r.bl : [0.1, 0.4, 0.3][q]! * wob(r.s, q + 1) * r.bl } else if (i > m - 5) { const q = i - (m - 4), o = [0.4, 1.05, 1.95, 3.3][q]!; d = r.half + o; dy = q === 3 ? -0.55 - 0.3 * r.br : [0.1, 0.4, 0.3][q]! * wob(r.s, q + 7) * r.br }
+    else { e = 0; d = i === 4 ? -(r.half + extra * r.cl) : ((i - 5) / (cols - 1)) * 2 * r.half - r.half }
+    pos[n * 3] = r.x + r.rx * d; pos[n * 3 + 1] = r.y + dy; pos[n * 3 + 2] = r.z + r.rz * d; guv[n * 4] = d; guv[n * 4 + 1] = r.s; guv[n * 4 + 2] = e; guv[n * 4 + 3] = r.cl
+    if (j < rows.length - 1 && i < m - 1) idx.push(n, n + m, n + 1, n + 1, n + m, n + m + 1)
+  } })
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('guv', new THREE.BufferAttribute(guv, 4)); g.setIndex(idx); g.computeVertexNormals()
+  const nn = g.getAttribute('normal'); if (nn.getY(Math.floor(m * 10.5)) < 0) { const a = g.index!.array as Uint16Array | Uint32Array; for (let i = 0; i < a.length; i += 3) { const t = a[i]!; a[i] = a[i + 1]!; a[i + 1] = t } g.computeVertexNormals() }
+  return g
+}
 /** Ribbon with rounded snow banks along the edges. rows: centre, right vector, half width, along coordinate. */
 export function ribbon(rows: { x: number; y: number; z: number; rx: number; rz: number; half: number; s: number; bank?: number }[], cols = 8, bankW = 1.1, bankDrop = 0.7): THREE.BufferGeometry {
   const lat: [number, number, number][] = []                     // [unit offset, metre offset, drop]

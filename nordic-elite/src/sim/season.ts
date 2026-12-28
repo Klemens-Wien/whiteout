@@ -1,6 +1,6 @@
 import { ageAthlete, makeAthlete, makeRoster, strongFirst } from '../data/roster.ts'
 import { FORMATS, pointsFor, type FormatId, type LengthId } from '../data/rules.ts'
-import { VENUES, rollConditions, venueById } from '../data/venues.ts'
+import { HOME_VENUES, REAL_VENUES, VENUES, rollConditions, venueById } from '../data/venues.ts'
 import { type Athlete, type Gender } from './athlete.ts'
 import { Competition, individualEntries, teamEntries, type Standing } from './competition.ts'
 import { hashSeed, makeRng } from './rng.ts'
@@ -8,25 +8,27 @@ import { hashSeed, makeRng } from './rng.ts'
 /** Calendars, standings and series. Used by the World Cup mode, tournaments and the career. */
 export type CupId = 'world' | 'conti' | 'junior' | 'nation' | 'champ' | 'jchamp' | 'tour' | 'custom'
 export interface SeasonEvent { id: string; week: number; cup: CupId; name: string; venue: string; hill: number; format: FormatId; night?: boolean; seed: number; done?: boolean; winner?: string; podium?: string[]; myRank?: number }
-export const CUP_NAME: Record<CupId, string> = { world: 'Weltcup', conti: 'Kontinentalcup', junior: 'Juniorencup', nation: 'Nationale Meisterschaft', champ: 'Weltmeisterschaft', jchamp: 'Junioren-WM', tour: 'Drei-Täler-Tour', custom: 'Turnier' }
+export const CUP_NAME: Record<CupId, string> = { world: 'Weltcup', conti: 'Kontinentalcup', junior: 'Juniorencup', nation: 'Nationale Meisterschaft', champ: 'Weltmeisterschaft', jchamp: 'Junioren-WM', tour: 'Seefeld-Triple', custom: 'Turnier' }
 export const RACE_WEEK0 = 9       // first competition week of a season (end of November)
 export const SEASON_WEEKS = 26
 
 const ev = (seed: number, week: number, cup: CupId, venue: string, hill: number, format: FormatId, name?: string, night?: boolean): SeasonEvent => ({ id: `${cup}-${week}-${venue}-${format}`, week, cup, venue, hill, format, night, seed: hashSeed(seed, cup, week, venue, format), name: name ?? `${CUP_NAME[cup]} ${venueById(venue).place}` })
-/** World Cup calendar: every venue, all formats, a three-day tour, championships in odd years and a final. */
+/** World Cup calendar on real hills. Order and weeks follow the FIS draft calendar 2026/27 (docs/VENUES.md); formats, championships and the final are choices of the game. */
 export function worldCalendar(seed: number, year: number): SeasonEvent[] {
-  const w = RACE_WEEK0, c: SeasonEvent[] = [
-    ev(seed, w, 'world', 'lumivaara', 0, 'gundersen', 'Weltcup-Auftakt Kaukolahti', true), ev(seed, w + 1, 'world', 'skarvdal', 0, 'compact'), ev(seed, w + 2, 'world', 'skarvdal', 1, 'mass'), ev(seed, w + 3, 'world', 'oberwaldau', 0, 'gundersen'),
-    ev(seed, w + 4, 'tour', 'oberwaldau', 0, 'gundersen', 'Drei-Täler-Tour, 1. Tag'), ev(seed, w + 5, 'tour', 'adlerjoch', 1, 'compact', 'Drei-Täler-Tour, 2. Tag'), ev(seed, w + 6, 'tour', 'planjava', 1, 'gundersen2', 'Drei-Täler-Tour, Finale'),
-    ev(seed, w + 7, 'world', 'yukigamine', 0, 'elimination', undefined, true), ev(seed, w + 8, 'world', 'yukigamine', 1, 'prolog'), ev(seed, w + 10, 'world', 'adlerjoch', 0, 'gundersen'), ev(seed, w + 13, 'world', 'planjava', 0, 'gundersen', 'Großschanzen-Weltcup Jezerska Dolina'), ev(seed, w + 14, 'world', 'lumivaara', 1, 'mass'),
-    ev(seed, w + 15, 'world', 'skarvdal', 0, 'gundersen', 'Weltcup-Finale Skarvdal'),
+  const w = RACE_WEEK0 + 1, c: SeasonEvent[] = [
+    ev(seed, w, 'world', 'ruka', 0, 'gundersen', 'Weltcup-Auftakt Ruka'), ev(seed, w + 1, 'world', 'granasen', 1, 'compact'), ev(seed, w + 2, 'world', 'fiemme', 1, 'mass'), ev(seed, w + 3, 'world', 'ramsau', 0, 'gundersen'),
+    ev(seed, w + 6, 'world', 'oberstdorf', 0, 'compact'), ev(seed, w + 7, 'world', 'lillehammer', 0, 'gundersen', undefined, true), ev(seed, w + 8, 'world', 'schonach', 0, 'gundersen', 'Weltcup Schonach, Schwarzwaldpokal'),
+    ev(seed, w + 9, 'tour', 'seefeld', 0, 'compact', 'Seefeld-Triple, 1. Tag'), ev(seed, w + 9, 'tour', 'seefeld', 0, 'gundersen', 'Seefeld-Triple, 2. Tag'), ev(seed, w + 9, 'tour', 'seefeld', 0, 'gundersen2', 'Seefeld-Triple, Finale'),
+    ev(seed, w + 10, 'world', 'lakeplacid', 1, 'prolog'), ev(seed, w + 15, 'world', 'granasen', 0, 'gundersen', 'Weltcup-Finale Trondheim'),
   ]
-  if (year % 2 === 0) { const v = VENUES[(year / 2) % VENUES.length]!.id; c.push(ev(seed, w + 11, 'champ', v, 1, 'gundersen', 'WM Normalschanze'), ev(seed, w + 12, 'champ', v, 0, 'gundersen', 'WM Großschanze')) } else c.push(ev(seed, w + 11, 'world', 'oberwaldau', 0, 'elimination'), ev(seed, w + 12, 'world', 'adlerjoch', 1, 'compact'))
+  if (year % 2 === 0) { const v = champVenue(year / 2); c.push(ev(seed, w + 12, 'champ', v, 1, 'gundersen', 'WM Normalschanze'), ev(seed, w + 13, 'champ', v, 0, 'gundersen', 'WM Großschanze')) } else c.push(ev(seed, w + 12, 'world', 'lakeplacid', 0, 'elimination'), ev(seed, w + 13, 'world', 'fiemme', 0, 'gundersen'))
   return c.sort((a, b) => a.week - b.week)
 }
+/** Championships need two hills. The hosts are chosen by the game, not by the FIS. */
+const champVenue = (n: number) => { const l = REAL_VENUES.filter((v) => v.hills.length > 1); return l[Math.abs(n) % l.length]!.id }
 export const contiCalendar = (seed: number): SeasonEvent[] => ([['oberwaldau', 0, 'gundersen'], ['adlerjoch', 1, 'mass'], ['skarvdal', 1, 'gundersen'], ['planjava', 1, 'compact'], ['yukigamine', 1, 'gundersen'], ['lumivaara', 1, 'gundersen'], ['oberwaldau', 0, 'compact'], ['adlerjoch', 1, 'gundersen'], ['skarvdal', 1, 'mass'], ['planjava', 1, 'gundersen']] as [string, number, FormatId][]).map(([v, h, f], i) => ev(seed, RACE_WEEK0 + 1 + i + (i > 4 ? 2 : 0), 'conti', v, h, f))
 export const juniorCalendar = (seed: number): SeasonEvent[] => [...([['oberwaldau', 1, 'gundersen'], ['lumivaara', 1, 'compact'], ['adlerjoch', 1, 'gundersen'], ['oberwaldau', 1, 'mass'], ['yukigamine', 1, 'gundersen'], ['skarvdal', 1, 'gundersen'], ['planjava', 1, 'compact'], ['oberwaldau', 0, 'gundersen']] as [string, number, FormatId][]).map(([v, h, f], i) => ev(seed, RACE_WEEK0 + 1 + i + (i > 3 ? 3 : 0), 'junior', v, h, f)), ev(seed, RACE_WEEK0 + 6, 'jchamp', 'adlerjoch', 1, 'gundersen', 'Junioren-WM Sankt Veitlach')]
-export const nationalEvent = (seed: number, nation: string): SeasonEvent => { const v = VENUES.find((q) => q.nation === nation) ?? VENUES[2]!; return ev(seed, RACE_WEEK0 - 1, 'nation', v.id, 1, 'gundersen', `Nationale Meisterschaft ${v.place}`) }
+export const nationalEvent = (seed: number, nation: string): SeasonEvent => { const v = HOME_VENUES.find((q) => q.nation === nation) ?? VENUES.find((q) => q.nation === nation) ?? HOME_VENUES[2]!; return ev(seed, RACE_WEEK0 - 1, 'nation', v.id, 1, 'gundersen', `Nationale Meisterschaft ${v.place}`) }
 
 export type Points = Record<string, number>
 export const isJunior = (a: Athlete, year: number) => year - a.birthYear <= 20
@@ -59,9 +61,9 @@ export function addPoints(p: Points, nations: Points, res: Standing[], team: boo
 export interface Series { id: string; name: string; kind: 'world' | 'champ' | 'tour' | 'custom'; year: number; seed: number; gender: Gender; athleteId: string; events: SeasonEvent[]; points: Points; nations: Points; medals: Record<string, [number, number, number]>; index: number; length: LengthId; results: { event: string; rank: number }[] }
 export function makeSeries(kind: Series['kind'], o: { seed: number; year: number; athlete: Athlete; length: LengthId; events?: { venue: string; hill: number; format: FormatId }[]; name?: string }): Series {
   const { seed, year, athlete } = o
-  const champ = (): SeasonEvent[] => { const v = VENUES[hashSeed(seed) % VENUES.length]!.id; return [ev(seed, 1, 'champ', v, 1, 'gundersen', 'WM Normalschanze'), ev(seed, 2, 'champ', v, 1, 'mass', 'WM Massenstart'), ev(seed, 3, 'champ', v, 1, 'mixed', 'WM Mixed Team'), ev(seed, 4, 'champ', v, 0, 'gundersen', 'WM Großschanze'), ev(seed, 5, 'champ', v, 0, 'team', 'WM Team')] }
+  const champ = (): SeasonEvent[] => { const v = champVenue(hashSeed(seed)); return [ev(seed, 1, 'champ', v, 1, 'gundersen', 'WM Normalschanze'), ev(seed, 2, 'champ', v, 1, 'mass', 'WM Massenstart'), ev(seed, 3, 'champ', v, 1, 'mixed', 'WM Mixed Team'), ev(seed, 4, 'champ', v, 0, 'gundersen', 'WM Großschanze'), ev(seed, 5, 'champ', v, 0, 'team', 'WM Team')] }
   const events = kind === 'world' ? worldCalendar(seed, year) : kind === 'champ' ? champ() : kind === 'tour' ? worldCalendar(seed, year).filter((e) => e.cup === 'tour') : (o.events ?? []).map((e, i) => ({ ...ev(seed, i + 1, 'custom', e.venue, e.hill, e.format, `${i + 1}. Wettbewerb, ${venueById(e.venue).place}`), id: `custom-${i}` }))
-  return { id: `${kind}-${seed.toString(36)}`, name: o.name ?? ({ world: `Weltcup ${year}/${String(year + 1).slice(2)}`, champ: 'Weltmeisterschaft', tour: 'Drei-Täler-Tour', custom: 'Eigenes Turnier' })[kind], kind, year, seed, gender: athlete.gender, athleteId: athlete.id, events, points: {}, nations: {}, medals: {}, index: 0, length: o.length, results: [] }
+  return { id: `${kind}-${seed.toString(36)}`, name: o.name ?? ({ world: `Weltcup ${year}/${String(year + 1).slice(2)}`, champ: 'Weltmeisterschaft', tour: 'Seefeld-Triple', custom: 'Eigenes Turnier' })[kind], kind, year, seed, gender: athlete.gender, athleteId: athlete.id, events, points: {}, nations: {}, medals: {}, index: 0, length: o.length, results: [] }
 }
 export function bookSeries(s: Series, comp: Competition): Series {
   const n: Series = structuredClone(s), e = n.events[n.index]!, res = comp.final, team = comp.def.team > 1

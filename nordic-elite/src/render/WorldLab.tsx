@@ -8,11 +8,11 @@ import { QUALITY, VenueScene } from './world/VenueScene.ts'
 export function WorldLab() {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => { void (async () => {
-    const Q = new URLSearchParams(location.search), v = VENUES[Number(Q.get('v') ?? 0)]!, q = QUALITY[(Q.get('q') as 'high') ?? 'high'], num = (k: string, d: string) => (Q.get(k) ?? d).split(',').map(Number) as [number, number, number]
+    const Q = new URLSearchParams(location.search), v = VENUES[Number(Q.get('v') ?? 0)] ?? VENUES.find((q) => q.id === Q.get('v'))!, q = QUALITY[(Q.get('q') as 'high') ?? 'high'], num = (k: string, d: string) => (Q.get(k) ?? d).split(',').map(Number) as [number, number, number]
     const r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); r.shadowMap.enabled = true; r.toneMapping = ({ agx: THREE.AgXToneMapping, aces: THREE.ACESFilmicToneMapping, neu: THREE.NeutralToneMapping } as const)[(Q.get('tm') as 'agx') ?? 'aces']; ref.current!.append(r.domElement)
-    await loadAthleteAssets(); const c = rollConditions(v, 5); c.weather = (Q.get('w') as 'sun') ?? 'sun'
-    const t0 = performance.now(), s = await VenueScene.load(r, v, c, q); console.warn('load ms', Math.round(performance.now() - t0), 'trees', s.forest.count)
-    const cam = new THREE.PerspectiveCamera(Number(Q.get('fov') ?? 45), innerWidth / innerHeight, 0.15, 9000); cam.position.set(...num('cam', '60,45,120')); const to = new THREE.Vector3(...num('to', '0,40,-120')); cam.lookAt(to); cam.updateMatrixWorld()
+    await loadAthleteAssets(); const c = rollConditions(v, 5); c.weather = (Q.get('w') as 'sun') ?? 'sun'; if (Q.has('hr')) c.hour = Number(Q.get('hr'))
+    const t0 = performance.now(), s = await VenueScene.load(r, v, c, q, (Q.get('part') as 'jump') ?? 'race'); console.warn('load ms', Math.round(performance.now() - t0), 'trees', s.forest.count)
+    const cam = new THREE.PerspectiveCamera(Number(Q.get('fov') ?? 45), innerWidth / innerHeight, 0.15, 11000); cam.position.set(...num('cam', '60,45,120')); const to = new THREE.Vector3(...num('to', '0,40,-120')); cam.lookAt(to); cam.updateMatrixWorld()
     if (Q.has('rel')) { const g = s.geo.height(cam.position.x, cam.position.z); cam.position.y += g; to.y += s.geo.height(to.x, to.z); cam.lookAt(to) }
     r.toneMappingExposure = s.atm.exposure * Number(Q.get('ex') ?? 1); s.update(1, 0.016, cam, new THREE.Vector3(...num('sh', to.toArray().join(','))), Number(Q.get('sr') ?? 70), innerHeight)
     r.render(s.scene, cam); r.render(s.scene, cam); console.warn('calls', r.info.render.calls, 'tris', r.info.render.triangles); document.title = 'ready'
