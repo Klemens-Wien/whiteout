@@ -15,8 +15,19 @@ export interface AthleteAssets {
 function fit(M: Record<string, THREE.BufferGeometry>, g: Gender) {
   const z0 = RIG[g].joints.head![2] + 0.008
   for (const [k, f] of [['headband', 1.075], ['beanie', 1.06], ['hair1', 1.025], ['hair2', 1.025], ['hair3', 1.025]] as const) { const p = M[k]?.getAttribute('position'); if (!p) continue; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * f, p.getY(i) + (k === 'beanie' ? 0.004 : 0), z0 + (p.getZ(i) - z0) * f); p.needsUpdate = true }
+  // the neck of the female head runs down into the collar, otherwise its cut edge shows (the male suit mesh carries the neck)
+  if (g === 'w') {
+    const hp = M.head!.getAttribute('position'); let low = 9; for (let i = 0; i < hp.count; i++) low = Math.min(low, hp.getY(i))
+    for (let i = 0; i < hp.count; i++) { const d = hp.getY(i) - low; if (d < 0.02 && hp.getZ(i) < 0.1) { const k = 1 - d / 0.02, cz = 0.029; hp.setXYZ(i, hp.getX(i) * (1 - 0.06 * k), hp.getY(i) - 0.034 * Math.sqrt(k), cz + (Math.min(hp.getZ(i), cz + 0.058) - cz) * (1 - 0.06 * k)) } }
+    hp.needsUpdate = true
+  } else {
+    // close the seam under the chin: the neck part of the suit mesh reaches slightly into the head
+    const sp = M.suit!.getAttribute('position')
+    for (let i = 0; i < sp.count; i++) if (Math.abs(sp.getX(i)) < 0.09 && sp.getY(i) > 1.59) { const k = Math.min(1, (sp.getY(i) - 1.59) / 0.016), cz = sp.getZ(i) > 0.08 ? 0.09 : 0.034; sp.setXYZ(i, sp.getX(i) * (1 - 0.03 * k), sp.getY(i) + 0.013 * k, cz + (sp.getZ(i) - cz) * (1 - 0.03 * k)) }
+    sp.needsUpdate = true
+  }
   // the knitted collar follows the neck instead of the jaw
-  const [z, rx, rz, y0, y1] = g === 'm' ? [0.034, 0.068, 0.067, 1.572, 1.618] : [0.029, 0.061, 0.065, 1.42, 1.466], out = new Set<THREE.BufferGeometry>()
+  const [z, rx, rz, y0, y1] = g === 'm' ? [0.034, 0.0705, 0.068, 1.572, 1.62] : [0.029, 0.061, 0.065, 1.42, 1.466], out = new Set<THREE.BufferGeometry>()
   for (const k of ['gear_xc', 'gear_jump']) {
     const geo = M[k]; if (!geo || out.has(geo)) continue; out.add(geo); const p = geo.getAttribute('position'), id = geo.getAttribute('_matid'), at: number[] = []
     for (let i = 0; i < p.count; i++) if (Math.round(id.getX(i)) === 14 && p.getY(i) > y0 - 0.02 && Math.abs(p.getX(i)) < 0.09) at.push(i)

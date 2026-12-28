@@ -30,7 +30,7 @@ export class AthleteModel extends THREE.Group {
     this.add(this.rig.root)
     const { kit, look, gender } = opts, G = a.meshes[gender], jump = opts.outfit === 'jump'
     const skin = SKIN_TONES[look.skin % SKIN_TONES.length]!, pal = palette(kit, skin, HAIR_COLORS[look.hairColor % HAIR_COLORS.length]!, EYE_COLORS[(look.face + look.hairColor) % EYE_COLORS.length]!, kit.primary)
-    const gear = gearMaterial(pal, kit, gender, opts.outfit === 'podium', !jump, opts.outfit === 'xc' && !(opts.hat ?? (look.hair % 3 === 2 && gender === 'm'))), suit = suitMaterial(a, kit, gender, jump ? 'jump' : 'xc'), head = headMaterial(a, pal, gender === 'm' ? [0, 0.35, 0.75, 0.15, 0][look.face % 5]! : 0)
+    const gear = gearMaterial(pal, kit, gender, opts.outfit === 'podium', !jump, opts.outfit === 'xc' && !(opts.hat ?? (look.hair % 3 === 2 && gender === 'm'))), suit = suitMaterial(a, kit, gender, jump ? 'jump' : 'xc', skin), head = headMaterial(a, pal, gender === 'm' ? [0, 0.35, 0.75, 0.15, 0][look.face % 5]! : 0)
     const bib = new THREE.MeshStandardMaterial({ map: bibTexture(opts.bib ?? 1, opts.bibStyle), roughness: 0.75, side: THREE.DoubleSide })
     this.mats.push(gear, suit, head, bib)
     const add = (geo: THREE.BufferGeometry | undefined, mat: THREE.Material, parent: THREE.Object3D) => {

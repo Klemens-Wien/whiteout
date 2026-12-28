@@ -59,19 +59,19 @@ export function gearMaterial(p: Slot[], kit: Kit, gender: Gender, bare = false, 
 }
 
 /** Race suit: colour regions from distance fields, shared folds and seams, collar line above which the neck shows. */
-export function suitMaterial(a: AthleteAssets, kit: Kit, gender: Gender, disc: 'jump' | 'xc'): THREE.MeshStandardMaterial {
+export function suitMaterial(a: AthleteAssets, kit: Kit, gender: Gender, disc: 'jump' | 'xc', skin: string): THREE.MeshStandardMaterial {
   const loose = disc === 'jump', nk = RIG[gender].joints.neck!, col = kit[disc]
   const m = new THREE.MeshStandardMaterial({ map: suitMask(kit.code, disc), normalMap: a.suitNormal, normalScale: new THREE.Vector2(loose ? 1.6 : 0.75, loose ? 1.6 : 0.75), roughness: loose ? 0.78 : 0.52 })
-  const u = { uK: { value: col.map((c) => new THREE.Color(c)) }, uShade: { value: a.suitShade }, uNeck: { value: new THREE.Vector3(nk[1] + (gender === 'm' ? 0.019 : 0.024), nk[2], loose ? 1 : 0) }, uBounce: bounce }
+  const u = { uK: { value: col.map((c) => new THREE.Color(c)) }, uShade: { value: a.suitShade }, uSkin: { value: new THREE.Color(skin) }, uNeck: { value: new THREE.Vector4(nk[1] + (gender === 'm' ? 0.019 : 0.024), nk[2], loose ? 1 : 0, gender === 'w' ? 1 : 0) }, uBounce: bounce }
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u)
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = position;')
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 uK[4], uNeck, uBounce; uniform sampler2D uShade; varying vec3 vB;`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 uK[4], uSkin, uBounce; uniform vec4 uNeck; uniform sampler2D uShade; varying vec3 vB; float skin_ = 0.; ${EDGE}`)
       .replace('#include <map_fragment>', `vec3 k_ = texture2D(map, vMapUv).rgb - .5, w_ = max(fwidth(k_) * .7, vec3(.012)); k_ = smoothstep(-w_, w_, k_); float sh_ = texture2D(uShade, vMapUv).r;
         diffuseColor.rgb = mix(mix(mix(uK[0], uK[1], k_.r), uK[2], k_.g), uK[3], k_.b) * (.45 + .55 * sh_);
         float fw_ = fwidth(vMapUv.x) + fwidth(vMapUv.y); if (uNeck.z > .5) { vec2 q_ = fract(vMapUv * 420.) - .5; diffuseColor.rgb *= 1. - .10 * smoothstep(.2, .12, length(q_)) * smoothstep(.0016, .0004, fw_); } else { float kn_ = sin((vMapUv.x + vMapUv.y) * 3600.) * sin((vMapUv.x - vMapUv.y) * 3600.); diffuseColor.rgb *= 1. + kn_ * .05 * smoothstep(.0009, .0002, fw_); }
-        if (abs(vB.x) < .1 && (vB.y > uNeck.x || (vB.z - uNeck.y > .088 && vB.y > uNeck.x - .024))) discard;`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor -= k_.b * .10;')
+        if (abs(vB.x) < .1) { float n_ = max(cut_(vB.y - uNeck.x), step(.079, vB.z - uNeck.y) * step(uNeck.x - .024, vB.y)); if (uNeck.w > .5) { if (n_ > .5) discard; } else { diffuseColor.rgb = mix(diffuseColor.rgb, uSkin * .92, n_); skin_ = n_; } }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor - k_.b * .10, .55, skin_);')
       .replace('#include <opaque_fragment>', `float rim_ = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += diffuseColor.rgb * rim_ * .12;` + BOUNCE + '\n#include <opaque_fragment>')
   }
   m.customProgramCacheKey = () => 'ne-suit'
