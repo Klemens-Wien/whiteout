@@ -3,6 +3,7 @@ import type { Hill } from '../../../sim/hill.ts'
 import type { Builder, V3 } from '../Builder.ts'
 import { landHalf, type PlacedHill } from '../geo.ts'
 import type { HillDesign } from './designs.ts'
+import type { Lane } from './lanes.ts'
 import type { Veil } from './veil.ts'
 
 /** snow = stands on the terrain itself and is set down on the drawn surface. */
@@ -18,6 +19,7 @@ export interface HillSite {
   main: boolean
   /** Does this hill carry the judges' tower, or does a neighbour share its own? */
   judges: boolean
+  lane: Lane | null
   ground(x: number, z: number): number
   /** Is this place on a neighbouring hill? */
   blocked(x: number, z: number, margin?: number): boolean

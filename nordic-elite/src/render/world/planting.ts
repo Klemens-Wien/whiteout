@@ -1,6 +1,7 @@
 import { makeRng } from '../../sim/rng.ts'
 import { smoothstep } from '../../sim/math.ts'
 import type { VenueGeo } from './geo.ts'
+import { laneDistance, liftLanes } from './hill/lanes.ts'
 import type { Ground } from './terrain.ts'
 import { PLANTS, pick, woodsOf } from './plants.ts'
 
@@ -14,14 +15,15 @@ export function plant(geo: VenueGeo, amount: number, ground: Ground): Planting {
   const put = (kind: number, x: number, z: number, size: number, clear: number) => {
     const [, H, V] = PLANTS[kind]!; out.pos.push(x, ground(x, z) - 0.02 * H * size, z, size); out.look.push(kind + 0.5 + 0.49 * (1 - smoothstep(8, 95, clear)), V, r.chance(0.5) ? 1 : -1, -0.02 * H); out.kind.push(kind); out.yaw.push(r.range(0, 6.28))
   }
-  const near = (x: number, z: number, gap: number) => { const c = geo.clear(x, z); return c < gap ? 0 : c }
+  const lanes = liftLanes(geo), free = (x: number, z: number) => Math.min(geo.clear(x, z), laneDistance(lanes, x, z))
+  const near = (x: number, z: number, gap: number) => { const c = free(x, z); return c < gap ? 0 : c }
   const group = (x: number, z: number) => {
     for (let k = Math.floor(r.range(0, 2.6) * amount); k > 0; k--) { const a = r.range(0, 6.28), d = r.range(1.6, 4.4), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, c = near(px, pz, 3.4); if (c) put(pick(r.chance(0.55) ? woods.young : woods.low, r.next()), px, pz, r.range(0.6, 1.25), c) }
   }
   for (let z = -REACH; z < REACH; z += SPACING) for (let x = -REACH; x < REACH; x += SPACING) {
     const q = r.next(), px = ox + x + r.next() * SPACING, pz = oz + z + r.next() * SPACING
     if (Math.hypot(px - ox, pz - oz) > REACH || q > 0.98) continue
-    const cl = geo.clear(px, pz); if (cl < 3.4) continue
+    const cl = free(px, pz); if (cl < 3.4) continue
     const keep = (cl < NEAR ? 0.9 : cl < 150 ? 0.52 : 0.25) * amount; if (q > keep) continue
     const h = geo.height(px, pz); if (geo.lakeY !== null && h < geo.lakeY + 0.8) continue
     const slope = Math.abs(geo.height(px + 2, pz) - h) + Math.abs(geo.height(px, pz + 2) - h), dense = geo.trees(px, pz, h)

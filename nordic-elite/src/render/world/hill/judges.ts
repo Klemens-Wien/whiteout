@@ -2,13 +2,11 @@ import { landHalf } from '../geo.ts'
 import { railing } from '../stands.ts'
 import type { JudgesKind } from './designs.ts'
 import { flatRoof, gableRoof, room, terrace, wingRoof, zigzag } from './rooms.ts'
-import { crate, cube, perch, slant, slate, stilts } from './judgesReal.ts'
+import { crate, cube, perch, slant, wedge, slate, stilts } from './judgesReal.ts'
 import { SIDES, type HillSite } from './site.ts'
 
 /** Local frame of the tower: +z looks at the hill, x runs along the slope, `down` is the side of the valley. foot = ground, y = floor of the lowest storey. */
 export interface Plot { foot: number; down: 1 | -1 }
-/** Distance of the tower from the prepared slope. */
-export const JUDGES = 9.5
 const steel = { metal: 0.45, rough: 0.5 }
 
 /** Storeys that step down the slope, wrapped in slats. */
@@ -42,7 +40,7 @@ function ribbon({ B, design: { judgesClad: c } }: HillSite, { foot }: Plot) {
   for (let i = 0; i < 4; i++) { const y = foot + 3.6 + i * 3.35, z = 0.35 * i, w = 9.2; room(B, { x: 0, y, z: z - 0.3, w, d: 5.4, h: 3, glazed: 'front' }, c); B.box([0, y + 0.42, z + 2.5], [w + 0.3, 1.15, 0.24], c.wall, { rough: 0.86, kind: c.kind }) }
   wingRoof(B, { x: 0, y: foot + 17.1, z: 1, w: 11.4, d: 9 }, c.roof, c.frame)
 }
-const KINDS: Record<JudgesKind, (site: HillSite, plot: Plot) => void> = { steps, glass, cantilever, chalet, ribbon, slant, slate, stilts, cube, perch, crate }
+const KINDS: Record<JudgesKind, (site: HillSite, plot: Plot) => void> = { steps, glass, cantilever, chalet, ribbon, slant, slate, stilts, cube, perch, crate, wedge }
 /** Judges' tower beside the lower part of the landing slope, with its outside stair. */
 export function buildJudges(site: HillSite) {
   if (!site.judges) return

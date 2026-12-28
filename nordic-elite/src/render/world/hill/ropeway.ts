@@ -1,8 +1,7 @@
 import { lerp } from '../../../sim/math.ts'
 import type { V3 } from '../Builder.ts'
-import { landHalf } from '../geo.ts'
 import { glazing, flatRoof, wall } from './rooms.ts'
-import { SIDES, inrunTop, mixV, station, type HillSite } from './site.ts'
+import { SIDES, mixV, type HillSite } from './site.ts'
 
 const steel = { metal: 0.45, rough: 0.5 }, DOUBLE = '#3b434b'
 /** Rope between two points that hangs through a little. */
@@ -20,14 +19,23 @@ function terminal(site: HillSite, x: number, z: number) {
 }
 /** Chair lift or gondola from the out-run up to the start tower, where the place has one. */
 export function buildRopeway(site: HillSite) {
-  const { hill, p, design } = site, kind = design.lift; if ((kind !== 'chair' && kind !== 'gondola') || !site.main) return
-  const free = (site.judges ? [-site.side, site.side] : [site.side, -site.side]).map((s) => s * (landHalf(p, hill.xK) + 34)).find((x) => !site.blocked(x, hill.xK)); if (free === undefined) return
-  const off = free
-  const top = station(site, inrunTop(site)), from = hill.xU + 6, to = top.z + 4, n = 6, y0 = terminal(site, off, from), y1 = terminal(site, off, to)
+  const { lane, design: { lift: kind } } = site; if (!lane || kind === 'slope') return
+  const off = lane.x
+  const { from, to } = lane, n = 6, y0 = terminal(site, off, from), y1 = terminal(site, off, to)
   const heads: V3[] = [[off, y0, from]]; for (let i = 1; i < n; i++) { const z = lerp(from, to, i / n), g = site.ground(off, z); heads.push([off, g + 9, z]) } heads.push([off, y1, to])
   heads.slice(1, -1).forEach((h) => pylon(site, h[0], h[2], site.ground(h[0], h[2]), h[1]))
   for (let i = 0; i < heads.length - 1; i++) for (const d of SIDES) {
     const a: V3 = [heads[i]![0] + d * 1.9, heads[i]![1], heads[i]![2]], b: V3 = [heads[i + 1]![0] + d * 1.9, heads[i + 1]![1], heads[i + 1]![2]]; rope(site, a, b, 0.9)
     for (const t of kind === 'chair' ? [0.2, 0.55, 0.9] : [d > 0 ? 0.35 : 0.7]) { const at = mixV(a, b, t); at[1] -= 0.9 * 4 * t * (1 - t); (kind === 'chair' ? chair : cabin)(site, at) }
   }
+}
+/** Inclined lift on a steel girder beside the landing slope, from the out-run to a small station next to the table. */
+export function buildSlopeLift(site: HillSite) {
+  const { B, accent, lane, design } = site; if (!lane || design.lift !== 'slope') return
+  const { x, from } = lane, n = 14, C = '#aab2b8'
+  const line = Array.from({ length: n + 1 }, (_, i): V3 => { const u = lerp(from, -4, i / n); return [x, site.ground(x, u) + 2.6, u] }); for (let i = 1; i < n; i++) line[i]![1] = Math.max(line[i]![1], (line[i - 1]![1] + line[i + 1]![1]) / 2)
+  for (let i = 0; i < n; i++) { const a = line[i]!, b = line[i + 1]!; for (const d of [-0.8, 0.8]) for (const h of [0, -1.1]) B.beam([a[0] + d, a[1] + h, a[2]], [b[0] + d, b[1] + h, b[2]], 0.16, 0.2, C, steel); for (const d of [-0.8, 0.8]) for (let k = 0; k < 4; k++) { const q = mixV(a, b, k / 4), r = mixV(a, b, (k + 1) / 4), up = k % 2 ? -1.1 : 0; B.beam([q[0] + d, q[1] + up, q[2]], [r[0] + d, r[1] - 1.1 - up, r[2]], 0.08, 0.08, C, steel) } }
+  for (let i = 1; i <= n; i += 2) { const [, y, z] = line[i]!, g = site.ground(x, z) - 0.8; for (const d of [-1, 1]) B.beam([x + d * 1.5, g, z], [x + d * 0.8, y - 1.1, z], 0.26, 0.26, C, steel); B.beam([x - 0.9, y - 1.1, z], [x + 0.9, y - 1.1, z], 0.2, 0.2, C, steel) }
+  const c = mixV(line[5]!, line[6]!, 0.5); B.box([x, c[1] + 1.4, c[2]], [2, 2.5, 3], '#16232f', { rough: 0.1, metal: 0.6, glow: 0.1 }); for (const y of [0.1, 2.7]) B.box([x, c[1] + y, c[2]], [2.12, 0.2, 3.12], accent, { rough: 0.4 })
+  const [, y, z] = line[n]!, g = site.ground(x, z - 4) - 1; B.box([x, (g + y) / 2 - 0.2, z - 4], [5, y - g, 6], '#c9cccd', { rough: 0.86, kind: 2 }); for (const s of SIDES) wall(B, [x + s * 2.3, y, z - 7], [x + s * 2.3, y, z - 1], 3.8, { wall: '#c9cccd', kind: 2 }); wall(B, [x + 2.3, y, z - 7], [x - 2.3, y, z - 7], 3.8, { wall: '#4a5259', kind: 4 }); flatRoof(B, { x, y: y + 3.8, z: z - 3.8, w: 5.6, d: 7.6 }, '#4a5259', accent)
 }

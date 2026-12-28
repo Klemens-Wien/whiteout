@@ -17,6 +17,14 @@ export function slant({ B, design: { judgesClad: c }, accent }: HillSite, { foot
   const steps = 9; for (let i = 0; i < steps; i++) { const x = -X + ((i + 0.5) / steps) * X * 2; B.box([x, top(x) + 0.35, 0.4], [(X * 2) / steps, 0.3, Z * 1.6], '#b6bdc3', { ...steel, glow: CLEARED }) }
   for (const s of SIDES) railing(B, [-X, 0, X].map((x): V3 => [x, top(x) + 0.5, s * Z]), 1.1); for (let i = 1; i <= n; i++) { const y = foot + 0.6 + i * h; if (top(X * down) > y - 1) terrace(B, { x: down * (X + 1), y, z: -1.2, w: 2, d: 4 }) }
 }
+/** Slim white concrete shaft with a dark wedge on top that leans out over the slope. */
+export function wedge({ B, design: { judgesClad: c }, accent }: HillSite, { foot, down }: Plot) {
+  const ring = (x: number, y: number, w: number, d: number, dz: number, rise = 0): V3[] => [[x - w, y, dz - d], [x + w, y, dz - d], [x + w, y + rise, dz + d], [x - w, y + rise, dz + d]], y = foot + 11.4
+  loft(B, [ring(0, foot - 6, 2.9, 2.7, 0), ring(0, y + 1, 2.5, 2.5, 0)], '#e9ebeb'); for (const [h, x, w] of [[2.2, -0.9, 1.1], [5.4, 0.7, 1.6], [8.6, -0.5, 2]] as const) { B.box([x, foot + h, 2.62 - h * 0.012], [w, 1.5, 0.2], GLASS, pane); B.box([down * 2.66, foot + h + 1.2, x * 0.8], [0.24, 1.7, w], GLASS, pane) }
+  loft(B, [ring(down * 0.8, y, 3.5, 3.1, 0.5, 0.9), ring(down * 1.4, y + 3.4, 4.3, 3.7, 1.1, 0.4), ring(down * 1.9, y + 8.2, 4.9, 4.2, 1.6)], c.wall, { rough: 0.6, kind: c.kind })
+  for (const [h, w, d, dx] of [[2.2, 3.7, 4.42, 1.3], [5.5, 4.2, 5.28, 1.65]] as const) { glazing(B, [down * dx - w, y + h, d], [down * dx + w, y + h, d], 1.55, c.frame); for (let k = -2; k <= 2; k++) B.box([down * (dx + w + (h > 3 ? 0.32 : 0.5)), y + h + 0.8, 1.2 + k * 1.1], [0.2, 1.3, 0.8], GLASS, pane) }
+  flatRoof(B, { x: down * 1.9, y: y + 8.1, z: 1.6, w: 10, d: 8.6 }, c.roof, accent); terrace(B, { x: down * 4, y: y - 1.4, z: 0.4, w: 3.4, d: 5 }); railing(B, [[down * 1.9 - 4.4, y + 8.5, 5.4], [down * 1.9, y + 8.5, 5.4], [down * 1.9 + 4.4, y + 8.5, 5.4]], 1.05)
+}
 /** Weathered timber box of two storeys on one rounded concrete foot, with an open deck and antennas on top. */
 export function crate({ B, design: { judgesClad: c }, accent }: HillSite, { foot, down }: Plot) {
   const y = foot + 6.6, X = 3.5, Z = 3.3; B.beam([0, foot - 5, 0], [0, y, 0], 5.4, 5.4, '#a9a79f', { round: 24, rough: 0.9, kind: 2 }); B.box([0, y - 0.2, 0.3], [X * 2 + 1, 0.4, Z * 2 + 1.4], c.frame, { rough: 0.85, kind: 1 })

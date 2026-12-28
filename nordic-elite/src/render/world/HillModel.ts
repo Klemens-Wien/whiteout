@@ -6,8 +6,9 @@ import { groomedMaterial } from './groomed.ts'
 import { buildArena } from './hill/arena.ts'
 import { designOf } from './hill/designs.ts'
 import { buildIncline, buildInrun, buildPiers } from './hill/inrun.ts'
-import { JUDGES, buildJudges } from './hill/judges.ts'
-import { buildRopeway } from './hill/ropeway.ts'
+import { buildJudges } from './hill/judges.ts'
+import { liftLane, onNeighbour, outOf, ownJudges, towerSide } from './hill/lanes.ts'
+import { buildRopeway, buildSlopeLift } from './hill/ropeway.ts'
 import { SIDES, edge, inrunTop, stations, type HillSite, type Seat, type Sign } from './hill/site.ts'
 import { buildSlope, landing, slopeBoards } from './hill/slope.ts'
 import { buildTable } from './hill/table.ts'
@@ -41,7 +42,7 @@ export class HillModel extends THREE.Group {
     this.snow = groomedMaterial(cx.tex, 'hill'); this.snow.u.uK.value = spec.k; this.snow.u.uHS.value = spec.hs; this.snow.u.uStop.value = hill.landDist(hill.xEnd - 22); this.snow.u.uHalf.value = spec.trackWidth * 0.52; this.own.push(this.snow)
     this.put(landing(site), this.snow); this.put(numberBoards(this.distances(site)), this.numbers(site))
     const track = buildTrack([...stations(site, 0, 45, 1.5), ...stations(site, 45, inrunTop(site), 2.5).slice(1)], cx.tex); this.add(track); this.own.push(track.geometry, track.material as THREE.Material)
-    buildInrun(site); buildPiers(site); buildIncline(site); buildTower(site); buildJudges(site); buildSlope(site); buildRopeway(site)
+    buildInrun(site); buildPiers(site); buildIncline(site); buildTower(site); buildJudges(site); buildSlope(site); buildRopeway(site); buildSlopeLift(site)
     const boards = [...buildTable(site), ...slopeBoards(site), ...buildArena(site)]; this.put(mergeGeometries(boards)!, cx.banner); boards.forEach((b) => b.dispose())
     if (cx.main) this.screen(site)
     site.signs.forEach((sign) => this.letter(site.design, sign))
@@ -50,11 +51,8 @@ export class HillModel extends THREE.Group {
   }
   private put(g: THREE.BufferGeometry, m: THREE.Material) { const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; this.add(mesh); this.own.push(g) }
   private site(p: PlacedHill, cx: HillContext): HillSite {
-    const co = p.cos ?? 1, si = p.sin ?? 0, world = (x: number, z: number): [number, number] => [p.x0 + x * co + z * si, p.z0 - x * si + z * co]
-    const blocked = (x: number, z: number, margin = 5) => { const [wx, wz] = world(x, z); return cx.geo.hills.some((o) => { if (o === p) return false; const dx = wx - o.x0, dz = wz - o.z0, a = dx * (o.cos ?? 1) - dz * (o.sin ?? 0), b = dx * (o.sin ?? 0) + dz * (o.cos ?? 1); return b > -o.topU - 5 && b < o.hill.xEnd + 8 && Math.abs(a) < (b > -8 && b < 18 ? 15 : b > 0 ? landHalf(o, Math.min(b, o.hill.xEnd)) : 4) + margin }) }
-    const design = designOf(cx.geo.venue.id, p.spec.tower, cx.main)
-    this.side = blocked(landHalf(p, p.hill.xK) + JUDGES, p.hill.xK * 0.76, 9) || (cx.geo.hills.length < 2 && design.judgesRight) ? -1 : 1
-    return { p, hill: p.hill, spec: p.spec, design, judges: design.judgesOn === 'each' || !cx.main || cx.geo.hills.length < 2, accent: cx.accent, B: new Builder(), veil: new Veil(), side: this.side, main: cx.main, ground: (x, z) => cx.geo.height(...world(x, z)) - p.y0, blocked, seats: [], coaches: [], flags: [], lamps: [], signs: [] }
+    const { hills, venue } = cx.geo, design = designOf(venue.id, p.spec.tower, cx.main); this.side = towerSide(hills, p, design)
+    return { p, hill: p.hill, spec: p.spec, design, judges: ownJudges(hills, p, design), lane: liftLane(hills, p, design), accent: cx.accent, B: new Builder(), veil: new Veil(), side: this.side, main: cx.main, ground: (x, z) => cx.geo.height(...outOf(p, x, z)) - p.y0, blocked: (x, z, margin) => onNeighbour(hills, p, [x, z], margin), seats: [], coaches: [], flags: [], lamps: [], signs: [] }
   }
   /** Values on the distance boards: every ten metres from 60 % of the K-point. */
   private values(site: HillSite): number[] { const first = Math.ceil((site.spec.k * 0.6) / 10) * 10; return Array.from({ length: Math.floor((site.spec.hs + 12 - first) / 10) + 1 }, (_, i) => first + i * 10) }
