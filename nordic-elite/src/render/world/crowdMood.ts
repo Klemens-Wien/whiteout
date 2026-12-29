@@ -1,10 +1,11 @@
 import * as THREE from 'three'
+import { bounce } from '../athlete/materials.ts'
 import { crowdState } from './crowd.ts'
 import { GLSL_BONES, clipId, type Clip } from './crowdMoves.ts'
 
 /** What the spectators feel. `hot` is a place that thrills everyone around it (x, z, radius, strength), `look` is where eyes go, `rhythm` is the share that claps to one beat. */
 export const feeling = { excite: crowdState.excite, time: crowdState.time, tense: { value: 0 }, dismay: { value: 0 }, rhythm: { value: 0 }, hot: { value: new THREE.Vector4(0, 0, 30, 0) }, look: { value: new THREE.Vector3(0, 1.5, 0) } }
-export const moodUniforms = () => ({ uEx: feeling.excite, uT: feeling.time, uTense: feeling.tense, uDismay: feeling.dismay, uRhythm: feeling.rhythm, uHot: feeling.hot, uLook: feeling.look })
+export const moodUniforms = () => ({ uEx: feeling.excite, uT: feeling.time, uTense: feeling.tense, uDismay: feeling.dismay, uRhythm: feeling.rhythm, uHot: feeling.hot, uLook: feeling.look, uBounce: bounce })
 export interface Feeling { excite: number; tense?: number; dismay?: number; rhythm?: number; hot?: number; radius?: number; /** How fast the mood turns, per second. */ pace?: number }
 /** Leads the mood of the stands towards `to`, with everyone watching `at`. */
 export function feel(to: Feeling, at: { x: number; y: number; z: number }, dt: number) {
@@ -53,5 +54,9 @@ export const GLSL_STAND = /* glsl */`${GLSL_BONES}
 /** Colours of one person: jacket, trousers, hat, skin, and hair by the dice. */
 export const GLSL_TINTS = 'attribute vec3 cJ, cT, cH, cS; varying vec3 vJ, vT, vH, vS, vHair;'
 export const GLSL_TINT = /* glsl */`vJ = cJ; vT = cT; vH = cH; vS = cS; float hair_ = dice_(29.3); vHair = hair_ < 0.3 ? vec3(0.030, 0.019, 0.012) : hair_ < 0.6 ? vec3(0.085, 0.048, 0.026) : hair_ < 0.8 ? vec3(0.30, 0.20, 0.095) : hair_ < 0.92 ? vec3(0.30, 0.29, 0.28) : vec3(0.20, 0.065, 0.024);`
-export const GLSL_DRESS = /* glsl */`varying vec3 vJ, vT, vH, vS, vHair;
+/** Light that the snow of the open arena throws at the stands: from below and from the side the camera looks from. */
+export const GLSL_ARENA = /* glsl */`
+  float up_ = clamp(-normalize((vec4(normal, 0.0) * viewMatrix).xyz).y * 0.5 + 0.5, 0.0, 1.0), open_ = max(0.0, dot(normal, normalize(vViewPosition)));
+  outgoingLight += diffuseColor.rgb * uBounce * (0.35 + 0.9 * up_ + 1.5 * open_ * open_);`
+export const GLSL_DRESS = /* glsl */`uniform vec3 uBounce; varying vec3 vJ, vT, vH, vS, vHair;
   vec3 dress(vec4 a, vec3 kind) { vec3 c = vJ * a.r + vT * a.g + vH * a.b + vS * max(0.0, 1.0 - a.r - a.g - a.b); c = mix(mix(c, vHair, kind.z), vec3(0.9), kind.y) * mix(vec3(1.0), vec3(1.0, 0.50, 0.45), kind.x * 0.75); return mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.9) * a.a * 0.86 + 0.006; }`

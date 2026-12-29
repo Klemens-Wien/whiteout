@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { GLSL_BONES, clipId, type Clip } from './crowdMoves.ts'
-import { GLSL_DRESS, GLSL_MOOD, GLSL_TINT, GLSL_TINTS, moodUniforms } from './crowdMood.ts'
+import { GLSL_ARENA, GLSL_DRESS, GLSL_MOOD, GLSL_TINT, GLSL_TINTS, moodUniforms } from './crowdMood.ts'
 
 /** Moments that the far rows show, and the three sides they are seen from. */
 const STATES: [Clip, number][] = [['pockets', 0.1], ['folded', 0.3], ['tense', 0], ['clap', 0.5], ['clap', 0], ['cheer', 0.25], ['cheer', 0.75], ['jump', 0.5]]
@@ -62,8 +62,8 @@ export function pictureMaterial(p: Pictures): THREE.Material {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D tA, tN; varying vec2 vU; varying vec3 vF; varying float vFlip; ${GLSL_DRESS}`)
       .replace('#include <map_fragment>', `vec4 ar = texture2D(tA, vU, -0.5); float al = clamp((ar.a - 0.42) / max(fwidth(ar.a), 0.0001) + 0.5, 0.0, 1.0); if (al < 0.05) discard; float cover = 1.0 / max(ar.a, 0.05); vec4 nl = texture2D(tN, vU, -0.5) * cover;
         diffuseColor = vec4(dress(vec4(ar.rgb * cover, nl.b), vec3(0.0, nl.a, 0.0)), al);`)
-      .replace('#include <normal_fragment_maps>', 'vec2 nx = (nl.xy * 2.0 - 1.0) * vec2(vFlip, 1.0); float nz = sqrt(max(0.05, 1.0 - dot(nx, nx))); normal = normalize((viewMatrix * vec4(vec3(vF.z, 0.0, -vF.x) * nx.x + vec3(0.0, nx.y + 0.15, 0.0) + vF * nz, 0.0)).xyz);')
+      .replace('#include <normal_fragment_maps>', 'vec2 nx = (nl.xy * 2.0 - 1.0) * vec2(vFlip, 1.0); float nz = sqrt(max(0.05, 1.0 - dot(nx, nx))); normal = normalize((viewMatrix * vec4(vec3(vF.z, 0.0, -vF.x) * nx.x + vec3(0.0, nx.y + 0.15, 0.0) + vF * nz, 0.0)).xyz);').replace('#include <opaque_fragment>', GLSL_ARENA + '\n#include <opaque_fragment>')
   }
-  m.customProgramCacheKey = () => 'ne-people-pictures'
+  m.customProgramCacheKey = () => 'ne-people-pictures-2'
   return m
 }

@@ -5,7 +5,7 @@ import { FLAG_CELLS, NATIONS, drawFlag } from '../../data/nations.ts'
 import { makeRng, type Rng } from '../../sim/rng.ts'
 import { RIG } from '../athlete/assets.ts'
 import { GLSL_BONES, clipId, moveTexture } from './crowdMoves.ts'
-import { GLSL_DRESS, GLSL_MOOD, GLSL_STAND, GLSL_TINT, GLSL_TINTS, moodUniforms } from './crowdMood.ts'
+import { GLSL_ARENA, GLSL_DRESS, GLSL_MOOD, GLSL_STAND, GLSL_TINT, GLSL_TINTS, moodUniforms } from './crowdMood.ts'
 import { pictureMaterial, type Pictures } from './crowdPictures.ts'
 import { GLSL_WIND, air } from './windField.ts'
 import type { V3 } from './Builder.ts'
@@ -44,7 +44,7 @@ function solidMaterials(moves: THREE.Texture): [THREE.Material, THREE.Material] 
       .replace('#include <beginnormal_vertex>', `vec3 objectNormal = normal, stood = stand_(position, objectNormal, instanceMatrix); ${GLSL_TINT} vA = _area / 255.0; vK = _kind.xyz / 255.0; vSeam = vec2(_face.w * ${(60 / 32767).toFixed(8)}, _bone.w / 255.0);`).replace('#include <begin_vertex>', 'vec3 transformed = stood;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vA; varying vec3 vK; varying vec2 vSeam; ${GLSL_DRESS}`).replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${SEAMS}`)
       .replace('#include <map_fragment>', 'diffuseColor.rgb = dress(vA, vK);').replace('#include <normal_fragment_maps>', 'float dark_; normal = groove_(normal, vSeam.x, max(vA.b, vK.z), dark_); diffuseColor.rgb *= 1.0 - 0.3 * dark_;')
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= mix(0.4, 1.0, vSeam.y); reflectedLight.directDiffuse *= mix(0.75, 1.0, vSeam.y);')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= mix(0.4, 1.0, vSeam.y); reflectedLight.directDiffuse *= mix(0.75, 1.0, vSeam.y);').replace('#include <opaque_fragment>', GLSL_ARENA.replace('(0.35', 'mix(0.45, 1.0, vSeam.y) * (0.35') + '\n#include <opaque_fragment>')
   }
   d.onBeforeCompile = (s) => { Object.assign(s.uniforms, uniforms); s.vertexShader = s.vertexShader.replace('#include <common>', head).replace('#include <begin_vertex>', 'vec3 still_ = vec3(0.0, 1.0, 0.0), transformed = stand_(position, still_, instanceMatrix);') }
   m.customProgramCacheKey = () => 'ne-people-solid'; d.customProgramCacheKey = () => 'ne-people-solid-depth'
