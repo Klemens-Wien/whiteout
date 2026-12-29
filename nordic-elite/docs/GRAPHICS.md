@@ -134,6 +134,7 @@ Dazu kamen Fernsehkameras an der Loipe (`game/trackCameras.ts`), Warteplätze be
 - Schwarze Pünktchen auf Gesichtern waren zum Teil die unbeleuchtete Innenseite der Haut an feinen Kanten. Sie wird nicht mehr gezeichnet. Die restlichen Punkte entstehen in der Kantenglättung des Software-Zeichners: Ohne sie sind sie weg, und das Netz ist dicht (nachgezählt: offene Kanten nur an Hals und Mund). Auf einer echten Grafikkarte ist das nicht geprüft.
 - Wer beim Laden Punkte auf einen Ring legt, muss Innen- und Außenseite trennen. Der Kragen durchdrang sich sonst selbst und zeigte Zacken.
 - Ein doppelt vergebener Name im Schattierer (`far_`) lässt das ganze Gelände verschwinden. Im Bild sieht das wie fehlender Schnee aus.
+- **Erstes Bild im Hauptmenü, Versuch ohne Ergebnis (29. Dezember 2026):** Kommt man aus einem Bewerb zurück, dauert der erste Zeichenaufruf auf Mittel rund 1,3 s, danach rechnet der Software-Zeichner noch 10 bis 14 s, unabhängig von der Bildgröße. 29 Schattierer und die Texturen vorab einzeln fertigzustellen, mit Pausen dazwischen, senkte den ersten Aufruf nicht (1,41 s vorher, 1,29 bis 1,41 s danach): Die Zeit wanderte nur vom Übersetzen zum Hochladen, weil alles auf denselben Zeichner wartet. Der Umbau ist deshalb nicht drin. Auf einem iPhone lohnt es sich, genau diese Stelle zu messen (`director.prime`); dort gibt es `KHR_parallel_shader_compile`, im Prüfbrowser nicht.
 
 ## Bekannte Schwächen
 

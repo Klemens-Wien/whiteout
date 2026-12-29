@@ -23,8 +23,8 @@ test('the race answers to touch: pace, brake and pause', async ({ page, isMobile
 })
 test('all formats can be finished from the menu', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop'); await boot(page)
-  for (const f of ['Zwei Sprünge', 'Compact', 'Massenstart', 'Prolog', 'Elimination', 'Team', 'Team Sprint', 'Mixed Team']) {
-    await openFromMenu(page, 'Schneller Wettbewerb'); await page.locator('.tabs button', { hasText: 'Format und Wetter' }).click(); await page.locator('.fcard', { has: page.locator('b', { hasText: new RegExp(`^${f}$`) }) }).click(); await page.locator('#start').click(); await loaded(page)
+  for (const f of ['Zwei Sprünge', 'Compact', 'Massenstart', 'Prolog', 'Elimination', 'Team', 'Teamsprint', 'Mixed', 'Skispringen', 'Langlauf']) {
+    await openFromMenu(page, 'Schneller Wettbewerb'); await page.getByRole('button', { name: 'Weiter', exact: true }).click(); await page.locator('.tabs button', { hasText: 'Format und Wetter' }).click(); await page.locator('.fcard', { has: page.locator('b', { hasText: new RegExp(`^${f}$`) }) }).click(); await page.locator('#start').click(); await loaded(page)
     for (let i = 0; i < 12 && (await page.getByRole('button', { name: 'Simulieren' }).count()); i++) { await page.getByRole('button', { name: 'Simulieren' }).click(); await page.waitForTimeout(60) }
     await next(page); await expect(page.locator('main'), f).toContainText('gewinnt'); await next(page); await expect(page.locator('#career')).toBeVisible()
   }
