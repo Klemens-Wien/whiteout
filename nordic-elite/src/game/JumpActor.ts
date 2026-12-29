@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { AthleteModel, type AthleteOptions } from '../render/athlete/AthleteModel.ts'
+import { mannerOf, moodOf, personal, type Manner } from '../render/athlete/manner.ts'
 import * as P from '../render/athlete/pose.ts'
 import type { HillModel } from '../render/world/HillModel.ts'
 import type { Particles } from '../render/world/particles.ts'
@@ -7,11 +8,16 @@ import { DEG, clamp01, damp, lerp, smooth, smoothstep } from '../sim/math.ts'
 import { PARALLEL_TIME, TELEMARK_TIME, type JumpState } from '../sim/jump.ts'
 
 /** Shows a jump state: places the athlete on the hill and picks the matching pose. Used by live jumps and replays. */
+/** Air at the place of the athlete in m/s as the flight physics sees it. */
+export interface JumpAir { head: number; cross: number }
+const STILL: JumpAir = { head: 0, cross: 0 }
 export class JumpActor {
   model: AthleteModel
   pos = new THREE.Vector3(); vel = new THREE.Vector3(0, 0, 1)
+  air: JumpAir = STILL
+  private manner: Manner; private calm: JumpAir = { ...STILL }; private eyes = new THREE.Vector3()
   private hill: HillModel; private pitch = 0; private t = 0; private crashT = 0; private spin = 0
-  constructor(hill: HillModel, opts: AthleteOptions) { this.hill = hill; this.model = new AthleteModel(opts); this.model.rotation.order = 'YXZ' }
+  constructor(hill: HillModel, opts: AthleteOptions) { this.hill = hill; this.manner = mannerOf(JSON.stringify(opts.look)); this.model = new AthleteModel(opts); this.model.rotation.order = 'YXZ' }
   reset() { this.crashT = 0; this.spin = 0; this.model.snap() }
   /** a -> b with factor f are two neighbouring simulation states. */
   update(a: JumpState, b: JumpState, f: number, dt: number, spray: Particles | null, cheer = 0) {
@@ -47,7 +53,20 @@ export class JumpActor {
     m.position.set(o.x + x, o.y + y + 0.015, o.z + z); m.rotation.set(this.pitch, b.crashed && b.phase !== 'flight' ? this.spin * 0.7 : 0, b.phase === 'flight' ? -b.r * 0.16 : 0)
     this.pos.copy(m.position)
     if (b.phase === 'flight') this.vel.set(0, b.vy, b.vx).normalize(); else { const an = b.phase === 'inrun' || b.phase === 'gate' ? H.inrun(b.dist).angle : H.landAngle(z); this.vel.set(0, -Math.sin(an), Math.cos(an)) }
-    m.update(pose, dt, rate)
+    m.update(this.alive(pose, b, dt, cheer), dt, rate)
+  }
+  /** Own posture, the gust in the suit and on the skis, and the face. */
+  private alive(base: P.Pose, s: JumpState, dt: number, cheer: number): P.Pose {
+    const { air, calm, manner } = this, soft = damp(0, 1, 1.4, dt); calm.head += (air.head - calm.head) * soft; calm.cross += (air.cross - calm.cross) * soft
+    const fly = s.phase === 'flight', landed = s.phase === 'outrun' || s.phase === 'done', joy = landed && !s.crashed ? smooth(cheer) : 0
+    const p = personal(base, fly || s.phase === 'inrun' ? { ...manner, crouch: manner.crouch * 0.5, hand: 0 } : manner, { t: this.t, tired: landed ? 0.12 : 0, work: s.phase === 'gate' ? 0.15 : 0, wind: 0 })
+    if (fly) {
+      const gust = Math.min(1, Math.abs(air.head - calm.head) * 0.5 + Math.abs(air.cross - calm.cross) * 0.6), side = Math.max(-1, Math.min(1, air.cross * 0.35)), shiver = (0.004 + 0.012 * gust) * Math.sin(this.t * 41), slow = Math.sin(this.t * 7.3) * gust
+      p.pr += side * 0.05 + slow * 0.03; p.sr -= side * 0.04; p.L.hy += side * 0.05 + slow * 0.035; p.R.hy -= side * 0.05 + slow * 0.035; p.L.hx += gust * 0.05; p.R.hx += gust * 0.05
+      p.L.kp += shiver; p.R.kp -= shiver * 0.8; p.L.kr += slow * 0.025; p.R.kr -= slow * 0.025
+    }
+    const ahead = this.eyes.copy(this.pos).addScaledVector(this.vel, 12); if (s.phase === 'gate') ahead.y -= 1.5
+    this.model.feel({ ...moodOf({ tired: 0, work: fly ? 0.8 : s.phase === 'inrun' ? 0.6 : 0.1, joy }), breath: landed ? 0.35 : 0.05 }, joy > 0.3 ? null : ahead); return p
   }
   dispose() { this.model.removeFromParent(); this.model.dispose() }
 }

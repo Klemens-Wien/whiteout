@@ -4,6 +4,7 @@ import sys, os, json, struct
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pygltf_read as R
+import field
 
 CUT = dict(jump=dict(offset=.007, wide=-.10, bend=.35, tension=9, frames=34), xc=dict(offset=.0015, wide=-.028, bend=.12, tension=14, frames=26))
 
@@ -30,7 +31,7 @@ def simulate(kind, out, work):
     m = cloth.modifiers.new('cloth', 'CLOTH'); s = m.settings; s.quality = 5; s.mass = .22; s.tension_stiffness = s.compression_stiffness = c['tension']; s.shear_stiffness = 4; s.bending_stiffness = c['bend']; s.tension_damping = s.compression_damping = 8; s.air_damping = 2; s.vertex_group_mass = 'pin'; s.shrink_min = c['wide']; m.collision_settings.collision_quality = 2; m.collision_settings.distance_min = .002; m.collision_settings.use_self_collision = False; m.point_cache.frame_end = c['frames']
     for f in range(1, c['frames'] + 1): sc.frame_set(f); print(kind, f, flush=True) if f % 8 == 0 else None
     ev = cloth.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); ev.calc_loop_triangles(); v = np.zeros(len(ev.vertices) * 3, 'f'); ev.vertices.foreach_get('co', v); v = v.reshape(-1, 3); L = np.zeros(len(ev.loops), 'i'); ev.loops.foreach_get('vertex_index', L); U = np.zeros(len(ev.loops) * 2, 'f'); ev.uv_layers[0].data.foreach_get('uv', U); T = np.zeros(len(ev.loop_triangles) * 3, 'i'); ev.loop_triangles.foreach_get('loops', T)
-    down = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1); np.savez(f'{work}/cloth_{kind}.npz', v=down(v), start=down(co), loop=L, uv=U.reshape(-1, 2), tri=T.reshape(-1, 3), weld=weld); print(kind, len(v), 'moved', np.abs(v - co).max(), flush=True)
+    down = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1); np.savez(f'{work}/cloth_{kind}.npz', v=down(v), start=down(co), loop=L, uv=U.reshape(-1, 2), tri=T.reshape(-1, 3), weld=weld, rest=p); print(kind, len(v), 'moved', np.abs(v - co).max(), flush=True)
 
 def raster(uv, tri, attr, n):
     import numba as nb
@@ -50,6 +51,7 @@ def raster(uv, tri, attr, n):
 
 def bake(out, work, N=1024):
     from PIL import Image
+    from scipy.spatial import cKDTree
     from scipy.ndimage import gaussian_filter, distance_transform_edt
     M = R.load(out + '/models/athlete_m.glb')['suit']; p, uv, idx, nrm = M['POSITION'].astype(float), M['TEXCOORD_0'].astype(float), M['indices'], M['NORMAL'].astype(float); e1, e2 = p[idx[:, 1]] - p[idx[:, 0]], p[idx[:, 2]] - p[idx[:, 0]]; d1, d2 = uv[idx[:, 1]] - uv[idx[:, 0]], uv[idx[:, 2]] - uv[idx[:, 0]]; r = 1 / np.where(abs(d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]) < 1e-12, 1e-12, d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]); tan = (e1 * d2[:, 1:] - e2 * d1[:, 1:]) * r[:, None]; Tn = np.zeros_like(p); hand = np.zeros((len(p), 1)); [np.add.at(hand, idx[:, k], np.sign(r)[:, None]) for k in range(3)]; hand = np.sign(hand); print('mirrored', (hand < 0).mean().round(3))
     for k in range(3): np.add.at(Tn, idx[:, k], tan / np.maximum(np.linalg.norm(tan, axis=1, keepdims=True), 1e-9))
@@ -61,7 +63,7 @@ def bake(out, work, N=1024):
         vn = unit(vn); hi, hh = raster(z['uv'].astype(float), tri, np.c_[v, vn][L], N); w = unit(hi[..., 3:6]); lift = ((hi[..., :3] - base[..., :3]) * Nn).sum(-1); lift[~hit] = 0; k = hit.astype(float); blur = lambda a, s: gaussian_filter(a * k, s) / np.maximum(gaussian_filter(k, s), .05); cav = np.clip(.72 + (lift - blur(lift, 14)) / .010, 0, 1); cav = blur(cav, 1.2)
         nx, ny = (w * Tt).sum(-1), (w * Bt).sum(-1); g = (.55 if kind == 'jump' else .75); nx, ny = nx * 1.15 + old[..., 0] * g, ny * 1.15 + old[..., 1] * g; im = np.stack([nx * .5 + .5, ny * .5 + .5, cav], -1); im = im[near[0], near[1]]; Image.fromarray((np.clip(im, 0, 1) * 255).round().astype('uint8')).save(f'{out}/textures/suit_{kind}_folds.webp', quality=88, method=6); print(kind, 'tilt', np.hypot(nx, ny)[hit].mean().round(3), 'lift mm', (np.percentile(lift[hit], [2, 50, 98]) * 1000).round(1))
         if kind == 'jump':
-            b, j, o = raw_glb(out + '/models/athlete_m.glb'); at, st, n = morph_view(j, 'm_suit', 'loose'); d = (z['v'][:len(z['weld']) and z['weld'].max() + 1])[z['weld']] - p; print('shape change mm', (np.percentile(np.linalg.norm(d, axis=1), [50, 98]) * 1000).round(1), n == len(p))
+            b, j, o = raw_glb(out + '/models/athlete_m.glb'); at, st, n = morph_view(j, 'm_suit', 'loose'); same = z['weld'][cKDTree(z['rest']).query(p)[1]]; d = field.slide(p, idx, nrm, z['v'][same] - p, 24) * field.cuffs(p, json.load(open(out + '/models/athlete_rig.json'))['m']['joints']); print('shape change mm', (np.percentile(np.linalg.norm(d, axis=1), [50, 98]) * 1000).round(1), n == len(p))
             for i in range(n): struct.pack_into('<3f', b, o + at + i * st, *d[i])
             open(out + '/models/athlete_m.glb', 'wb').write(b)
 

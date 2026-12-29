@@ -8,6 +8,7 @@ import { applyAtmosphere, makeAtmosphere, type Atmosphere } from './atmosphere.t
 import { bakeSky } from './sky/bake.ts'
 import { buildGlow, structureMaterial } from './structure.ts'
 import { buildFlags, crowdState, windState } from './crowd.ts'
+import { setWind, stepWind } from './windField.ts'
 import { People, loadPeople, type PeopleKit, type Spot } from './people.ts'
 import { CourseModel } from './CourseModel.ts'
 import { makeForest, type Forest } from './forest.ts'
@@ -107,10 +108,11 @@ export class VenueScene {
     for (const cloud of [this.spray, this.breath]) cloud.setLight(a.sunDir, sunlight, dust)
     this.snow.u.uAlpha.value = Math.min(1, a.snowfall * 1.6); this.veil.u.uAlpha.value = Math.min(1, 0.25 + a.snowfall * 0.75); this.snow.visible = this.veil.visible = a.snowfall > 0; for (const f of [this.snow, this.veil]) f.u.uCol.value.copy(flake)
     const w = c.wind, m = Math.hypot(w.cross, w.mean); windState.dir.value.set(w.cross || 0.01, -w.mean || -0.01).normalize(); windState.power.value = Math.min(1, 0.18 + (m + w.gust * 0.6) * 0.32); this.snow.u.uWind.value.set(w.cross * 1.4 + 0.3, -1.5, -w.mean * 1.4); this.veil.u.uDrift.value = clamp(w.cross * 0.5 + 0.15, -1.2, 1.2)
+    setWind(w.cross, -w.mean, w.gust)
   }
   /** Keeps the shadow frustum on the action and the snowfall on the camera. radius in metres. */
   update(t: number, dt: number, cam: THREE.PerspectiveCamera, focus: THREE.Vector3, radius: number, heightPx: number) {
-    crowdState.time.value = t; this.forest.update(cam.position); this.people.update(cam.position)
+    stepWind(dt, t); crowdState.time.value = t; this.forest.update(cam.position); this.people.update(cam.position)
     const s = this.sun, c = s.shadow.camera, step = (radius * 2) / Math.max(1, s.shadow.mapSize.x) * 8, fx = Math.round(focus.x / step) * step, fy = Math.round(focus.y / step) * step, fz = Math.round(focus.z / step) * step
     s.target.position.set(fx, fy, fz); s.position.copy(this.atm.keyDir ?? this.atm.sunDir).multiplyScalar(180).add(s.target.position); if (c.right !== radius) { c.left = c.bottom = -radius; c.right = c.top = radius; c.updateProjectionMatrix() }
     this.fill.target.position.copy(s.target.position); const back = this.atm.key ? 1 : -1; this.fill.position.set(this.atm.sunDir.x * 100 * back, back > 0 ? this.atm.sunDir.y * 100 : 60, this.atm.sunDir.z * 100 * back).add(s.target.position)

@@ -19,13 +19,14 @@ def flow(style, d, rng_dir):
     else: v = KNOT - d
     return unit(v - d * np.dot(v, d))
 
-STYLES = {'crop': (.034, .020, .011, .004, 290), 'part': (.078, .026, .017, .006, 290), 'back': (.085, .040, .020, .005, 280), 'curl': (.040, .030, .022, .012, 340), 'fringe': (.062, .036, .018, .007, 300), 'tail': (.125, .125, .008, .003, 230), 'braid': (.125, .125, .008, .003, 230), 'bun': (.125, .125, .008, .003, 230)}
+# length on top, length at the sides, height above the skull, disorder, number of bundles
+STYLES = {'crop': (.044, .028, .009, .003, 560), 'part': (.086, .034, .015, .004, 520), 'back': (.092, .046, .017, .003, 500), 'curl': (.046, .034, .020, .011, 520), 'fringe': (.070, .042, .015, .005, 540), 'tail': (.125, .125, .007, .002, 400), 'braid': (.125, .125, .007, .002, 400), 'bun': (.125, .125, .007, .002, 400)}
 
 def ribbon(path, width, normal, u0):
     """Tapered strip along a path. uv = position across (whole numbers separate the bundles) and along."""
     n = len(path); p, uv = [], []
     for k in range(n):
-        t = k / (n - 1); d = path[min(k + 1, n - 1)] - path[max(k - 1, 0)]; s = np.cross(d, normal[k]); s = s / max(np.linalg.norm(s), 1e-9); w = width * (.75 + .5 * np.sin(np.pi * min(1, t + .25))) * (1 - .78 * sm(.55, 1, t)); p += [path[k] - s * w / 2, path[k] + normal[k] * w * .16, path[k] + s * w / 2]; uv += [[u0, t], [u0 + .47, t], [u0 + .94, t]]
+        t = k / (n - 1); d = path[min(k + 1, n - 1)] - path[max(k - 1, 0)]; s = np.cross(d, normal[k]); s = s / max(np.linalg.norm(s), 1e-9); w = width * (.75 + .5 * np.sin(np.pi * min(1, t + .25))) * (1 - .45 * sm(.55, 1, t)); p += [path[k] - s * w / 2, path[k] + normal[k] * w * .16, path[k] + s * w / 2]; uv += [[u0, t], [u0 + .47, t], [u0 + .94, t]]
     i = np.array([q for k in range(n - 1) for c in (0, 1) for a, b, e, f in [(k * 3 + c, k * 3 + c + 1, k * 3 + 3 + c, k * 3 + 4 + c)] for q in ((a, b, e), (b, f, e))]); return np.array(p), i, np.array(uv)
 
 def style_mesh(style, C, rad, seed=0):
@@ -38,16 +39,16 @@ def style_mesh(style, C, rad, seed=0):
     while len(roots) < count:
         d = unit(rng.normal(size=3)); a, e = ang(d)
         if e < hairline(a) + .015: continue
-        if len(roots) < count * .8 and roots and np.min(np.linalg.norm(np.array(roots) - d, axis=1)) < .11:
+        if len(roots) < count * .8 and roots and np.min(np.linalg.norm(np.array(roots) - d, axis=1)) < 1.86 / count ** .5:
             if rng.random() < .985: continue
         roots.append(d)
     for n, d in enumerate(sorted(roots, key=lambda q: q[1] - abs(q[2]) * .1)):
-        a, e = ang(d); long = (side + (top - side) * sm(.35, .75, d[1])) * rng.uniform(.75, 1.15); rows = 4 if long < .05 else 5; h1 = lift * (.35 + .65 * sm(.1, .8, d[1])) * rng.uniform(.6, 1.2); twist = coil[int((a + np.pi) * 5) % 40] * .5 + rng.normal(size=3) * .5; q = d.copy(); path, nor = [], []; own = rng.normal(size=3) * wild * 12
+        a, e = ang(d); long = (side + (top - side) * sm(.35, .75, d[1])) * rng.uniform(.75, 1.15); rows = 4 if long < .036 else 5; h1 = lift * (.35 + .65 * sm(.1, .8, d[1])) * rng.uniform(.6, 1.2); twist = coil[int((a + np.pi) * 5) % 40] * .5 + rng.normal(size=3) * .5; q = d.copy(); path, nor = [], []; own = rng.normal(size=3) * wild * 9
         if style in ('tail', 'braid', 'bun'): long = max(.03, np.arccos(np.clip(d @ KNOT, -1, 1)) * .098)
         for k in range(rows):
             t = k / (rows - 1); bow = .0015 + h1 * np.sin(np.pi * min(1, .12 + t * .8)) ** .8 * (1 - .45 * t); path.append(place(q, bow + rng.normal() * wild * .12)); nor.append(q); f = flow(style, q, unit(twist)) + own * .12; q = unit(q + f * long / (rows - 1) / .098)
             if style not in ('tail', 'braid', 'bun') and ang(q)[1] < hairline(ang(q)[0]) - .10 and d[1] < .5: q = path and nor[-1]
-        parts.append(ribbon(np.array(path), rng.uniform(.013, .020), np.array(nor), n * 1.0))
+        parts.append(ribbon(np.array(path), rng.uniform(.0095, .0150), np.array(nor), n * 1.0))
     knot = place(unit(KNOT), .010); parts += {'tail': tail, 'braid': braid, 'bun': bun}.get(style, lambda *_: [])(knot, rng)
     P, I, U, o = [], [], [], 0
     for p, i, u in parts: P.append(p); I.append(i + o); U.append(u); o += len(p)

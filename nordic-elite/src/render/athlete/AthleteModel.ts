@@ -6,6 +6,8 @@ import { EYE_COLORS, HAIR_COLORS, SKIN_TONES, bibMaterial, bibTexture, gearMater
 import { farGeometry, shadowBody } from './far.ts'
 import { blend, copyPose, pose, type Pose } from './pose.ts'
 import { Rig } from './Rig.ts'
+import { Airflow } from './airflow.ts'
+import { Face, type Mood } from './face.ts'
 
 export type Outfit = 'jump' | 'xc' | 'podium'
 export interface AthleteOptions { gender: Gender; outfit: Outfit; kit: Kit; look: Look; bib?: number | string; bibStyle?: BibStyle; hair?: number; ski?: number; hat?: boolean; /** Without glasses, for pictures. */ bare?: boolean }
@@ -21,6 +23,8 @@ function features(look: Look): [number, number][] {
   const a = own === 3 ? 6 : own, b = second === 3 || second === a ? (a + 2) % 8 : second
   return [[a, 0.85], [b === 3 ? 7 : b, b === 3 && a === 7 ? 0.85 : 0.45]]
 }
+/** How far the jump suit hangs off the body, 1 = as built (men 5 cm from the cloth simulation, women 1.6 cm). The rules allow only a few centimetres. */
+const JUMP_CUT = { m: 0.42, w: 1 }
 /** Skinned athlete with three detail levels. Near, a light body stands in for the shadow; further away skis and poles are part of the mesh. `update` eases the skeleton towards the requested pose. */
 export class AthleteModel extends THREE.Group {
   rig: Rig
@@ -31,6 +35,8 @@ export class AthleteModel extends THREE.Group {
   private gear: THREE.Object3D[] = []
   private mats: THREE.Material[] = []
   private first = true
+  private air = new Airflow()
+  private face: Face
   level = 0
   readonly opts: AthleteOptions
   constructor(opts: AthleteOptions) {
@@ -40,12 +46,12 @@ export class AthleteModel extends THREE.Group {
     if (!a) throw new Error('athlete assets not loaded')
     this.rig = new Rig(opts.gender)
     this.add(this.rig.root)
-    const { kit, look, gender } = opts, G = a.meshes[gender], jump = opts.outfit === 'jump'
+    const { u: air } = this.air, { kit, look, gender } = opts, G = a.meshes[gender], jump = opts.outfit === 'jump'
     const skin = SKIN_TONES[look.skin % SKIN_TONES.length]!, pal = palette(kit, skin, HAIR_COLORS[look.hairColor % HAIR_COLORS.length]!, EYE_COLORS[(look.face + look.hairColor) % EYE_COLORS.length]!, kit.primary)
     const kind = jump ? 'jump' : 'xc', [base, ink, brand] = SKI_STYLES[(opts.ski ?? look.face * 3 + look.hair + look.hairColor) % SKI_STYLES.length]!
     pal.push([base, 0.32, 0.05], [ink, 0.32, 0.05], ['#23262b', 0.35, 0.3])
-    const gear = gearMaterial(pal, kit, gender, opts.outfit === 'podium' || !!opts.bare, !jump, opts.outfit === 'xc' && !(opts.hat ?? (look.hair % 3 === 2 && gender === 'm'))), suit = suitMaterial(a, kit, gender, kind, skin), head = headMaterial(a, pal, gender === 'm' ? BEARDS[(look.face + look.hair * 2) % BEARDS.length]! : 0)
-    const bib = bibMaterial(a, bibTexture(opts.bib ?? 1, opts.bibStyle))
+    const gear = gearMaterial(pal, { kit, gender, air, bare: opts.outfit === 'podium' || !!opts.bare, xc: !jump, band: opts.outfit === 'xc' && !(opts.hat ?? (look.hair % 3 === 2 && gender === 'm')) }), suit = suitMaterial(a, { kit, gender, disc: kind, skin, air, bib: opts.bib !== undefined }), gaze = { value: new THREE.Vector2() }, head = headMaterial(a, pal, { beard: gender === 'm' ? BEARDS[(look.face + look.hair * 2) % BEARDS.length]! : 0, brow: gender === 'm' ? 0 : 0.42, gaze })
+    const bib = bibMaterial(a, bibTexture(opts.bib ?? 1, opts.bibStyle), air)
     this.mats.push(gear, suit, head, bib)
     const add = (geo: THREE.BufferGeometry | undefined, mat: THREE.Material, parent: THREE.Object3D) => {
       if (!geo) return null
@@ -55,8 +61,9 @@ export class AthleteModel extends THREE.Group {
     const join = (m: THREE.SkinnedMesh, parent: THREE.Object3D) => { m.bind(this.rig.skeleton, new THREE.Matrix4()); m.boundingSphere = REACH.clone(); parent.add(m); return m }
     const h = add(G.head, head, this.near)!
     for (const [face, weight] of features(look)) h.morphTargetInfluences![h.morphTargetDictionary![`face${face + 1}`]!] = weight
+    this.face = new Face(h, gaze)
     const s = add(G.suit, suit, this.near)!
-    s.morphTargetInfluences![s.morphTargetDictionary!.loose!] = jump ? 1 : 0.12
+    s.morphTargetInfluences![s.morphTargetDictionary!.loose!] = jump ? JUMP_CUT[gender] : 0.12
     s.morphTargetInfluences![s.morphTargetDictionary!.stocky!] = THREE.MathUtils.clamp(look.build, 0, 1) * 0.6
     if (opts.outfit !== 'podium') add(G[jump ? 'gear_jump' : 'gear_xc'], gear, this.near)
     else add(G.gear_xc, gear, this.near)
@@ -89,8 +96,11 @@ export class AthleteModel extends THREE.Group {
     copyPose(this.target, p)
     if (this.first) { copyPose(this.current, p); this.first = false } else blend(this.current, this.current, this.target, damp(0, 1, rate, dt))
     this.rig.apply(this.current)
+    if (this.level === 0) { this.air.update(this, dt); this.face.update(dt, this.rig.bones.head) }
     for (const o of [this.rig.skiL, this.rig.skiR, this.rig.poleL, this.rig.poleR]) o.scale.setScalar(o.visible ? 1 : 1e-5)
   }
+  /** Expression, and a place in the world that the eyes hold on to. */
+  feel(mood: Mood, watch: THREE.Vector3 | null = null) { this.face.mood = mood; this.face.target = watch }
   snap() { this.first = true }
   dispose() { for (const m of this.mats) m.dispose(); this.rig.skeleton.dispose() }
 }

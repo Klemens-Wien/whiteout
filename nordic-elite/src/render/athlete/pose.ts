@@ -38,6 +38,7 @@ const S = Math.sin, C = Math.cos, TAU = Math.PI * 2
 const cl = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
 const sm = (a: number, b: number, v: number) => { const t = cl((v - a) / (b - a)); return t * t * (3 - 2 * t) }
 const lp = (a: number, b: number, t: number) => a + (b - a) * t
+export const ease = (t: number) => sm(0, 1, t)
 
 // ---- ski jumping -------------------------------------------------------------------------------
 export const GATE = pose({ py: 0.52, pz: -0.2, pp: 0.35, sp: 0.35, hp: -0.1, both: { hx: 0.34, hy: 0.5, hz: -0.2, ex: 0.6, ey: 0.1, ez: -0.6, fx: 0.15, fz: 0.12, kx: 0.05 } })
@@ -90,6 +91,21 @@ export function rest(t: number): Pose {
   return pose({ px: 0.045 + 0.012 * s, py: 1.035 + b, pz: -0.02, pp: -0.02, pr: 0.06, pw: -0.08, sp: -0.03 + b * 2, sw: 0.1 + 0.02 * s, sr: -0.1, hp: 0.02 + 0.03 * S(t * 0.6), hw: 0.12 + 0.12 * S(t * 0.29),
     L: { hx: 0.27, hy: 0.98, hz: 0.13, ex: 0.45, ey: -0.1, ez: -0.9, tx: 0.34, tz: 0.36, fx: 0.1, kx: 0.03 }, R: { hx: 0.235, hy: 0.955, hz: 0.09, ex: 0.4, ey: -0.1, ez: -0.9, tx: 0.3, tz: 0.3, fx: 0.17, fz: 0.13, ky: 0.24, kx: 0.1 } })
 }
+
+/** Walking on foot, one cycle = two steps of `stride` metres each. */
+export function walk(cycle: number, stride = 0.62): Pose {
+  const p = pose({ py: 0.985 + 0.018 * C(cycle * 2 * TAU), pz: 0, pp: 0.04, sp: 0.02, pw: 0.07 * S(cycle * TAU), sw: -0.13 * S(cycle * TAU), px: 0.02 * C(cycle * TAU), hp: 0.03 })
+  for (const [s, k] of [[p.L, 0], [p.R, 0.5]] as const) {
+    const u = (((cycle + k) % 1) + 1) % 1, down = u < 0.6, q = down ? u / 0.6 : (u - 0.6) / 0.4, e = q * q * (3 - 2 * q), swing = S((cycle + k) * TAU + 1.2)
+    s.fx = 0.085; s.fz = down ? lp(stride / 2, -stride / 2, q) : lp(-stride / 2, stride / 2, e); s.fy = down ? 0 : 0.10 * S(q * Math.PI); s.heel = down ? 0.55 * sm(0.62, 1, q) : lp(0.55, 0, e); s.kx = 0.03
+    s.hx = 0.27; s.hy = 0.93 + 0.03 * Math.abs(swing); s.hz = 0.06 - 0.23 * swing; s.ex = 0.35; s.ey = -0.1; s.ez = -1
+  }
+  return p
+}
+export const WAVE = (t: number) => { const p = stand(t), w = S(t * 7.5); p.R.hx = 0.42 + 0.10 * w; p.R.hy = 1.72; p.R.hz = 0.16; p.R.ex = 0.9; p.R.ey = -0.7; p.R.ez = -0.1; p.sr -= 0.04; p.hw += 0.1; return p }
+export const APPLAUD = (t: number) => { const p = stand(t), c = Math.abs(S(t * 8.5)) * 0.10; for (const s of [p.L, p.R]) { s.hx = 0.045 + c; s.hy = 1.24; s.hz = 0.36; s.ex = 0.9; s.ey = -0.5; s.ez = -0.3 } return p }
+/** Fist and shout after a good jump or a win. */
+export const FIST = (t: number) => { const p = stand(t), k = S(t * 9) * 0.05; p.L.hx = 0.3; p.L.hy = 1.5 + k; p.L.hz = 0.3; p.L.ex = 0.8; p.L.ey = -0.8; p.L.ez = 0; p.py -= 0.03; p.sp = 0.06 - k; p.pp = 0.06; return p }
 
 // ---- cross-country -----------------------------------------------------------------------------------
 /** One skating leg over its cycle u (0 = ski touches down below the body). */

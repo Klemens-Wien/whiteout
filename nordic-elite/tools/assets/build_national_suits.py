@@ -81,5 +81,5 @@ for code, fs in D.items():
         lay[ch] = (lay[ch] & ~pad) | word                               # letters replace the pattern of their own colour and stay above the others
         for i in range(ch + 1, 3): lay[i] = lay[i] & ~word
         for i, m in enumerate(lay): out[i * 512:(i + 1) * 512, c * 512:(c + 1) * 512] = sdf(m)
-    p = f'{OUT}/suits/{code}.webp'; Image.fromarray(out).save(p, quality=72, method=6); size += os.path.getsize(p)
+    p = f'{OUT}/suits/{code}.webp'; Image.fromarray(out).save(p, quality=90, method=6); size += os.path.getsize(p)
 print(len(D), 'nations', size // 1024, 'KB'); Image.open(OUT + '/textures/suit_0.webp').split()[2].resize((512, 512), Image.LANCZOS).save(OUT + '/textures/suit_shade.webp', quality=80)

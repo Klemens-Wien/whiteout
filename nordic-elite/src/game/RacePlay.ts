@@ -5,7 +5,9 @@ import { LEVELS, raceOptions } from '../input/levels.ts'
 import { RaceIntent, isTuckable, safeSpeed, type RaceIntentOptions } from '../input/raceIntent.ts'
 import { AthleteModel, type AthleteOptions } from '../render/athlete/AthleteModel.ts'
 import { exhale } from './vapour.ts'
+import { mannerOf, moodOf, personal, recover, type Manner } from '../render/athlete/manner.ts'
 import * as P from '../render/athlete/pose.ts'
+import { windAt, windForce } from '../render/world/windField.ts'
 import { NO_SHIFT, type Stage } from '../render/Stage.ts'
 import { BeatRing } from '../render/world/beatRing.ts'
 import { crowdState } from '../render/world/crowd.ts'
@@ -34,7 +36,7 @@ interface Shadow { m: AthleteModel; id: string; name: string; dist: number; d: n
 export type RaceStageName = 'intro' | 'count' | 'run' | 'finish' | 'over'
 export interface RaceHud { stage: RaceStageName; count: number; t: number; me: Racer | null; rank: number; field: number; speed: number; dist: number; total: number; section: string; grade: number; reserve: number; fatigue: number; exhausted: boolean; gapA: number; gapB: number; nameA: string; nameB: string; natA: string; natB: string; beat: number; beatOn: boolean; tap: string; tapAt: number; combo: number; tuckable: boolean; off: boolean; draft: number; lap: number; laps: number; startIn: number; split: { label: string; gap: number; rank: number; at: number } | null; leg: number; skid: number; ghost: number; scheme: PushScheme; effort: number; level: number; edge: boolean; bend: number }
 
-interface Actor { r: Racer; m: AthleteModel; x: number; y: number; z: number; px: number; py: number; pz: number; hd: number; lean: number; seen: number; rank: number; ath: string; acc: number }
+interface Actor { r: Racer; m: AthleteModel; manner: Manner; x: number; y: number; z: number; px: number; py: number; pz: number; hd: number; lean: number; seen: number; rank: number; ath: string; acc: number }
 
 export class RacePlay {
   hud: RaceHud = { stage: 'intro', count: 3, t: 0, me: null, rank: 1, field: 1, speed: 0, dist: 0, total: 1, section: '', grade: 0, reserve: 1, fatigue: 0, exhausted: false, gapA: NaN, gapB: NaN, nameA: '', nameB: '', natA: '', natB: '', beat: 0, beatOn: false, tap: 'none', tapAt: -9, combo: 0, tuckable: false, off: false, draft: 0, lap: 1, laps: 1, startIn: 0, split: null, leg: 0, skid: 0, ghost: NaN, scheme: 'beat', effort: 0, level: 1, edge: false, bend: 0 }
@@ -45,12 +47,12 @@ export class RacePlay {
   count = { perfect: 0, overtakes: 0, top: 0 }
   private ghost: { race: Race; read: () => RaceInput; m: AthleteModel } | null = null; private shadows: Shadow[] = []; private sent = 0
   readonly setup: RaceSetup; readonly race: Race; readonly course: Course
-  private stage: Stage; private actors: Actor[] = []; private acc = 0; private t = 0; private cut = true; private focusId: string; private lastRank = 0; private splits = 0; private camHd = 0; input: RaceInput = idleInput(); private tmp = new THREE.Vector3(); private lastBeat = 0; private intent: RaceIntent; private look = 0; private boardAt = -1; private ring: BeatRing | null = null
+  private stage: Stage; private actors: Actor[] = []; private acc = 0; private t = 0; private cut = true; private focusId: string; private lastRank = 0; private splits = 0; private camHd = 0; input: RaceInput = idleInput(); private tmp = new THREE.Vector3(); private gust = new THREE.Vector3(); private lastBeat = 0; private intent: RaceIntent; private look = 0; private boardAt = -1; private ring: BeatRing | null = null
   constructor(stage: Stage, setup: RaceSetup) {
     this.stage = stage; this.setup = setup; this.race = setup.race; this.course = setup.race.spec.course; this.focusId = setup.playerId ?? setup.race.racers[0]!.id; effort.reset(); setGameKeys(true)
     this.intent = new RaceIntent(setup.intent ?? raceOptions(LEVELS.standard)); this.hud.scheme = this.target.spec.scheme ?? 'beat'
     const scene = stage.venue!.scene
-    for (const r of this.race.racers) { const m = this.model(r); scene.add(m); this.actors.push({ r, m, x: 0, y: 0, z: 0, px: 0, py: 0, pz: 0, hd: 0, lean: 0, seen: 0, rank: 0, ath: r.athlete.id, acc: 0 }) }
+    for (const r of this.race.racers) { const m = this.model(r); scene.add(m); this.actors.push({ r, m, manner: mannerOf(r.athlete.id), x: 0, y: 0, z: 0, px: 0, py: 0, pz: 0, hd: 0, lean: 0, seen: 0, rank: 0, ath: r.athlete.id, acc: 0 }) }
     if (setup.playerId && this.hud.scheme !== 'beat' && setup.beatRing !== false) { this.ring = new BeatRing(); scene.add(this.ring) }
     if (setup.ghost) { const m = new AthleteModel(setup.ghost.look); m.rotation.order = 'YXZ'; m.traverse((o) => { const q = o as THREE.Mesh; if (q.isMesh) { q.castShadow = false; const f = (x: THREE.Material) => { x.transparent = true; x.opacity = 0.34; x.depthWrite = true }; Array.isArray(q.material) ? q.material.forEach(f) : f(q.material) } }); scene.add(m); this.ghost = { race: setup.ghost.race, read: raceTape().load(splitTape(setup.ghost.tape).data).reader(), m } }
     if (setup.live) setup.live.riders.forEach((q, i) => { const m = new AthleteModel(q.look); m.rotation.order = 'YXZ'; scene.add(m); this.shadows.push({ m, id: q.id, name: q.name, dist: 0, d: (i % 2 ? 1 : -1) * (1.3 + 1.3 * (i >> 1)), v: 0, phase: 0, side: 1, tech: 'start', time: 0 }) })
@@ -101,7 +103,7 @@ export class RacePlay {
     this.stage.camera.getWorldDirection(fwd)
     for (const a of this.actors) {
       const r = a.r, x = lerp(a.px, a.x, f), y = lerp(a.py, a.y, f), z = lerp(a.pz, a.z, f), dx = x - cam.x, dy = y - cam.y, dz = z - cam.z, dist = Math.hypot(dx, dy, dz), behind = dx * fwd.x + dy * fwd.y + dz * fwd.z < -4
-      if (r.athlete.id !== a.ath) { a.ath = r.athlete.id; const old = a.m; a.m = this.model(r); old.parent?.add(a.m); old.removeFromParent(); old.dispose() }
+      if (r.athlete.id !== a.ath) { a.ath = r.athlete.id; a.manner = mannerOf(a.ath); const old = a.m; a.m = this.model(r); old.parent?.add(a.m); old.removeFromParent(); old.dispose() }
       const gone = r.finished && r.v < 0.6 && T - a.seen > 9 && r.id !== this.focusId; if (!r.finished) a.seen = T
       a.m.visible = !behind && dist < 420 && !gone && (dist > 2.4 || r.id === this.focusId); a.rank = a.m.visible ? dist * (a.m.level === 0 ? 0.85 : 1) : 1e6; if (!a.m.visible) continue
       a.m.setLevel(a.rank <= full || r.id === this.focusId ? 0 : dist < d1 ? 1 : 2)
@@ -113,7 +115,7 @@ export class RacePlay {
       const cyc = (r.side > 0 ? 0 : 0.5) + r.phase * 0.5, pw = clamp01((r.power / Math.max(1, r.body.cp) - 0.5) / 1.1); let pose: P.Pose, rate = 26
       if (!r.started || (r.dist < 0.6 && r.v < 0.6 && !r.finished)) { pose = P.START; rate = 8 }
       else if (r.tech === 'fall') { pose = r.fallT > 0.9 ? P.tumble(T + r.index) : P.mix(P.tumble(T), P.START, 0.7); rate = 12 }
-      else if (r.tech === 'finish') { pose = r.v > 2.2 ? P.glide(T + r.index) : r.rank <= 3 && r.techT < 6 ? P.CHEER(T + r.index) : P.SPENT(T + r.index); rate = 5 }
+      else if (r.tech === 'finish') { pose = r.v > 2.2 ? P.glide(T + r.index) : r.rank <= 3 && r.techT < 6 ? P.CHEER(T + r.index) : recover(a.manner, this.tired(r), r.techT - 3, T); rate = r.v > 2.2 ? 5 : 3.2 }
       else if (r.tech === 'tuck') { pose = P.tuck(T + r.index, r.skid * 0.02); rate = 9 }
       else if (r.tech === 'brake') { pose = P.PLOW; rate = 9 }
       else if (r.tech === 'glide') { pose = Math.abs(kap) > 0.02 ? P.cornerStep(T * 1.4, Math.sign(kap)) : P.glide(T + r.index); rate = 10 }
@@ -121,7 +123,7 @@ export class RacePlay {
       else if (r.tech === 'double') pose = P.doublePole(cyc, pw, r.v)
       else if (r.tech === 'v1' || r.tech === 'start') pose = P.skateV1(cyc, pw, Math.max(g, r.tech === 'start' ? 0.05 : 0))
       else pose = P.skateV2(cyc, pw, r.v)
-      if (r.exhausted && r.tech !== 'fall') { pose = P.mix(pose, pose, 0); pose.sp += 0.12; pose.hp += 0.14; pose.py -= 0.03 }
+      if (r.tech !== 'fall') pose = this.alive(a, pose, { pw, kap })
       a.m.update(pose, adt, rate)
       if (live && dist < 22) exhale(this.stage.venue!, a.m, { cycle: T * (0.55 + 0.35 * pw) + r.index * 0.37, heading: a.hd, speed: r.v }, adt)
       if (live && dist < 45) { const push = r.tech === 'v1' || r.tech === 'v2' || r.tech === 'start'; if (r.skid > 0.12 || r.tech === 'brake') spray.emit(x, y, z, 0, 0.8, 0, 2.4, 2, 0.4); else if (!push && r.v > 7 && Math.random() < 0.45) spray.emit(x - Math.sin(a.hd) * 0.8, y, z - Math.cos(a.hd) * 0.8, Math.sin(a.hd) * r.v * 0.45, 0.45, Math.cos(a.hd) * r.v * 0.45, 0.9, 1, 0.16); else if (push && r.phase < 0.16 && Math.random() < 0.5) spray.emit(x - Math.cos(a.hd) * -r.side * 0.4, y, z + Math.sin(a.hd) * -r.side * 0.4, 0, 0.4, 0, 1.1, 1, 0.22); else if (r.tech === 'fall' && r.v > 2) spray.emit(x, y, z, 0, 1.4, 0, 3.4, 4, 0.5) }
@@ -130,6 +132,23 @@ export class RacePlay {
     if (this.setup.live) this.moveLive(dt)
     const t = this.actors.find((a) => a.r.id === this.focusId)!; this.stage.focus.set(lerp(t.px, t.x, f), lerp(t.py, t.y, f) + 0.6, lerp(t.pz, t.z, f)); this.stage.shadowRadius = 21
   }
+  /** 0 fresh .. 1 empty. The reserve shows early, the fatigue of the whole race stays. */
+  private tired(r: Racer) { return r.exhausted ? 1 : clamp01(0.62 * (1 - r.body.reserve / r.body.reserveMax) ** 1.6 + 0.55 * r.body.fatigue) }
+  /** Own style, tiredness, wind, expression and the look at rivals or into the bend. */
+  private alive(a: Actor, pose: P.Pose, { pw, kap }: { pw: number; kap: number }): P.Pose {
+    const r = a.r, T = this.stage.t, tired = this.tired(r), run = r.tech !== 'finish' && r.started, w = windAt(a.x, a.z, this.gust), side = w.x * Math.cos(a.hd) - w.z * Math.sin(a.hd), low = r.tech === 'finish' && r.v < 2.2
+    const p = low ? P.mix(pose, pose, 0) : personal(pose, a.manner, { t: T, tired, work: run ? pw : 0, wind: Math.sign(side) * windForce(Math.abs(side)) })
+    const joy = r.tech === 'finish' && r.rank <= 3 ? 1 : 0; a.m.feel(moodOf({ tired, work: run ? pw : 0, joy }), this.watch(a, run))
+    if (run && r.tech !== 'tuck') { const rival = a.m.level === 0 ? this.beside(a) : null; p.hw += Math.max(-0.5, Math.min(0.5, kap * 7)); if (rival) p.hw += Math.sign(rival.r.d - r.d) * 0.55 * smoothstep(0.55, 0.9, Math.sin(T * 0.55 + a.manner.at)) }
+    return p
+  }
+  /** Eyes rest on the track ahead, behind the line on the camera. */
+  private watch(a: Actor, run: boolean): THREE.Vector3 | null {
+    if (a.m.level !== 0) return null
+    if (!run) return a.r.tech === 'finish' && a.r.techT > 1.5 ? this.stage.camera.position : null
+    const p = this.course.pos(a.r.dist + 9, a.r.d * 0.7); return new THREE.Vector3(p.x, p.h + 0.3, p.z)
+  }
+  private beside(a: Actor): Actor | null { for (const b of this.actors) if (b !== a && b.r.started && !b.r.finished && Math.abs(b.r.dist - a.r.dist) < 3.5 && Math.abs(b.r.d - a.r.d) < 4.5) return b; return null }
   /** Remote skiers: carried on with their last speed and pulled softly towards each new report. */
   private moveLive(dt: number) {
     const L = this.setup.live!, me = this.me; for (const s of this.shadows) {

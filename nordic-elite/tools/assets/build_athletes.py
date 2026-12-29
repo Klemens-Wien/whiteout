@@ -9,7 +9,7 @@ from scipy.ndimage import gaussian_filter, gaussian_filter1d
 sys.path.insert(0, os.path.dirname(__file__))
 from glb import Glb
 import hair as H_
-import headuv
+import headuv, field
 import bpy
 
 DATA, OUT = sys.argv[1], sys.argv[2]
@@ -33,6 +33,9 @@ def target(name):
         _tc[name] = d
     return _tc[name]
 def both(name): return target(name.replace('?', 'l')) + target(name.replace('?', 'r'))
+# What a living face does. Offsets are measured on the plain head and added to every face.
+MOVES = {'blink': {'eye-?-closure': 1}, 'smile': {'mouth-corner-puller': .62, 'mouth-part-later': .16, 'mouth-retraction': .25, 'eye-?-slit': .22, 'eyebrows-?-up': .15}, 'open': {'mouth-open': .62}, 'strain': {'eyebrows-?-down': .8, 'eye-?-slit': .5, 'mouth-retraction': .35, 'nose-?-elevation': .4}}
+def move(mix): return sum(w * sum(target('expression/units/caucasian/' + n.replace('?', s)) for s in (('left', 'right') if '?' in n else ('',))) for n, w in mix.items())
 def shape(mix):
     v = V0.copy()
     for n, w in mix.items(): v += w * (both(n) if '?' in n else target(n))
@@ -178,6 +181,25 @@ def grid(rows, cols, closed=False, flip=False):
             q += [[a, d, b], [b, d, e]] if not flip else [[a, b, d], [b, e, d]]
     return np.array(q)
 
+# collar ring: centre z, half width, half depth, lower and upper edge (src/render/athlete/assets.ts uses the same ring)
+COLLAR = {'m': (.034, .0705, .068, 1.572, 1.62), 'w': (.029, .061, .065, 1.42, 1.466)}
+def tuck(p, gen, cloth=False):
+    """Skin and cloth behind the collar stay inside of it."""
+    z, rx, rz, y0, y1 = COLLAR[gen]; q = p.copy(); far = np.hypot(p[:, 0] / rx, (p[:, 2] - z) / rz); k = np.clip((y1 - .007 - p[:, 1]) / .007, 0, 1) * (np.abs(p[:, 0]) < .09)
+    if cloth: k *= np.clip((p[:, 1] - y0 - .002) / .006, 0, 1) * np.where(p[:, 2] > z + .03, 1, np.clip((1.45 - far) / .2, 0, 1))
+    s = 1 + k * (np.minimum(1, .93 / np.maximum(far, 1e-6)) - 1); q[:, 0] = p[:, 0] * s; q[:, 2] = z + (p[:, 2] - z) * s; return q
+SUIT_M = []
+def lookup(have, want): o = np.argsort(have, kind='stable'); return o[np.clip(np.searchsorted(have[o], want), 0, len(o) - 1)]
+def below_hair(p, d):
+    """Face shapes change the face only: skull and neck keep their place, so hair, helmets and collars fit everybody."""
+    c = np.array([0, p[:, 1].max() - .115, .045]); q = p - c; a = np.arctan2(q[:, 0], q[:, 2]); e = np.arcsin(q[:, 1] / np.linalg.norm(q, axis=1)); up = e - H_.hairline(a); d = d - d[up > .35].mean(0)
+    return d * (1 - np.clip((up + .22) / .30, 0, 1))[:, None] * np.clip((p[:, 1] - p[:, 1].max() + .245) / .03, 0, 1)[:, None]
+def teeth(p, open_):
+    """Upper row behind the lips. uv.x counts the teeth."""
+    mid = (np.abs(p[:, 0]) < .004) & (p[:, 2] > p[:, 2].max() - .02); o = np.linalg.norm(open_, axis=1); low = p[mid & (o > .3 * o[mid].max())]; y, z = low[:, 1].max(), low[:, 2].max() - .0165
+    t = np.linspace(-1.25, 1.25, 17); rows = [np.stack([.0245 * np.sin(t), np.full(17, y + dy), z - .024 * (1 - np.cos(t)) + dz], 1) for dy, dz in ((.0115, -.001), (.005, .0008), (.0012, 0))]
+    return np.concatenate(rows), grid(3, 17, False, True), np.concatenate([np.stack([(t / 2.5 + .5) * 12, np.full(17, v)], 1) for v in (0, .6, 1)])
+
 class Part:
     """Accumulates gear pieces with a palette id per vertex."""
     def __init__(s): s.p, s.i, s.w, s.m, s.u, s.n = [], [], [], [], [], 0
@@ -199,15 +221,19 @@ def build(gen):
     J['hips'] = (J['thighL'] + J['thighR']) / 2 + [0, .03, 0]
     bones = [(b, -1 if PARENT[b] is None else BONES.index(PARENT[b]), J[b]) for b in BONES]
     morph_full = [('face%d' % (i + 1), (mv(shape({**BODY[gen], **{k: v + BODY[gen].get(k, 0) for k, v in f.items()}})) - mv(shape(BODY[gen])))) for i, f in enumerate(FACES[gen])]
+    moves = [(n, move(m) * S) for n, m in MOVES.items()]
     st = mv(shape({**BODY[gen], **{k: v + BODY[gen].get(k, 0) for k, v in STOCKY[gen].items()}})) - mv(shape(BODY[gen]))
     st[:, 1] = 0
     dom = W.argmax(1); hd = BONES.index('head'); nk = BONES.index('neck')
     y_collar = J['neck'][1] + .035
     # face classification
     reg = {'head': [], 'suit': [], 'gloveL': [], 'gloveR': []}
+    seam_y = lambda z: y_collar - np.minimum(.020, .62 * np.maximum(0, z - J['neck'][2] - .012))
     for f in F['body']:
         vs = [a - 1 for a, _ in f]; c = B[vs].mean(0); d = np.bincount(dom[vs], minlength=len(BONES)).argmax(); n = BONES[d]
-        if c[1] > y_collar and n in ('head', 'neck', 'chest', 'clavL', 'clavR') and abs(c[0]) < .16: reg['head'].append(f)
+        cut = seam_y(c[2]); near_neck = n in ('head', 'neck', 'chest', 'clavL', 'clavR') and abs(c[0]) < .16
+        if near_neck and c[1] > cut - .034: reg['head'].append(f)      # the skin runs on under the collar
+        if near_neck and c[1] > cut: pass
         elif n.startswith('hand'): reg['glove' + n[-1]].append(f)
         elif n.startswith('foot') and c[1] < .1: pass
         else: reg['suit'].append(f)
@@ -221,29 +247,31 @@ def build(gen):
 
     # ---- head: drop the mouth cavity, decimate, re-project morphs
     vi, uv, idx = tri_mesh(reg['head']); p = B[vi]
-    P, I, U, at = decimate(p, idx, uv, [W[vi]] + [d[vi] for _, d in morph_full] + [normals(p, idx)], .82); U = headuv.pack(U)
-    headmorph = [(n, d) for (n, _), d in zip(morph_full, at[1:-1])]
+    P, I, U, at = decimate(p, idx, uv, [W[vi]] + [d[vi] for _, d in morph_full + moves] + [normals(p, idx)], .82); inside = 1 - U[:, 1] > .858; U = headuv.pack(U)
+    P = tuck(P - at[-1] * np.clip((seam_y(P[:, 2]) - P[:, 1]) / .012, 0, 1)[:, None] * .004, gen)
+    headmorph = [(n, d if n in MOVES else below_hair(P, d)) for (n, _), d in zip(morph_full + moves, at[1:-1])]
     # eyes: spheres with iris and pupil rings
-    part = Part(); part.add(P, I, at[0], SKIN, U); centres = []
+    part = Part(); part.add(P, I, at[0], np.where(inside, BOOT, SKIN), U); centres = []
     for s in 'LR':
         eg = np.unique(np.array([a for f in F['helper-%s-eye' % s.lower()] for a, _ in f]) - 1); ev = B[eg]; c = (ev.max(0) + ev.min(0)) / 2; r = (ev.max(0) - ev.min(0)).max() / 2 * .985; centres.append(c)
         rows, cols = 12, 18; ang = np.array([0, 9, 14, 14.01, 20, 28, 28.01, 40, 60, 80, 100, 130]) * np.pi / 180
         th = np.arange(cols) / cols * 2 * np.pi
         pp = np.array([[c[0] + r * np.sin(a) * np.cos(t), c[1] + r * np.sin(a) * np.sin(t), c[2] + r * np.cos(a) * (1.02 if a < .5 else 1)] for a in ang for t in th])
         mt = np.repeat([PUPIL] * 3 + [IRIS] * 3 + [EYEW] * 6, cols); part.add(pp, grid(rows, cols, True), 'head', mt)
-    ball = sum(map(len, part.p)) - len(P); lash = []
+    ball = sum(map(len, part.p)) - len(P); tp, ti, tu = teeth(P, dict(headmorph)['open']); part.add(tp, ti, 'head', SOLE, tu); lash = []
     for s in 'lr':
-        for k, reach in (('2', .42), ('1', .22)):
-            q = [[a - 1 for a, _ in f] for f in F[f'helper-{s}-eyelashes-{k}']]; ids, inv = np.unique(np.array(q), return_inverse=True); q = inv.reshape(-1, 4); lp_ = B[ids]; d_, near = cKDTree(P).query(lp_); d_ = np.linalg.norm(P[near] - lp_, axis=1); lp_ = P[near] + (lp_ - P[near]) * reach + [0, 0, .0004]; part.add(lp_, np.concatenate([q[:, :3], q[:, [0, 2, 3]]]), 'head', STRAP); lash.append(near)
-    hp, hi, hw, hm, hu = part.done(); lash = np.concatenate(lash); eye_shift = lambda d: np.concatenate([np.tile(d[np.linalg.norm(P - pc, axis=1) < .019].mean(0) * [1, 1, .8], (ball // 2, 1)) for pc in centres])
+        for k, reach in (('2', .46), ('1', .24)):
+            q = [[a - 1 for a, _ in f] for f in F[f'helper-{s}-eyelashes-{k}']]; ids, inv = np.unique(np.array(q), return_inverse=True); q = inv.reshape(-1, 4); lp_ = B[ids]; d_, near = cKDTree(P).query(lp_); d_ = np.linalg.norm(P[near] - lp_, axis=1); cx = B[np.unique(np.array([a for f in F['helper-%s-eye' % s] for a, _ in f]) - 1)].mean(0); lu = np.c_[(lp_[:, 0] - cx[0]) / .03 + .5 + (k == '1') * 2, np.clip(d_ / max(d_.max(), 1e-6), 0, 1)]; lp_ = P[near] + (lp_ - P[near]) * reach + [0, 0, .0004]; part.add(lp_, np.concatenate([q[:, :3], q[:, [0, 2, 3]]]), 'head', STRAP, lu); lash.append(near)
+    hp, hi, hw, hm, hu = part.done(); lash = np.concatenate(lash); eye_shift = lambda n, d: np.zeros((ball, 3)) if n in MOVES else np.concatenate([np.tile(d[np.linalg.norm(P - pc, axis=1) < .019].mean(0) * [1, 1, .8], (ball // 2, 1)) for pc in centres])
     nr = normals(hp, hi); nr[:len(P)] = at[-1] / np.linalg.norm(at[-1], axis=1, keepdims=True)
-    emit('head', hp, hi, hw, hu, 'head', hm, [(n, np.r_[d, eye_shift(d), d[lash]]) for n, d in headmorph], nr)
+    lips = np.linalg.norm(P - tp.mean(0) - [0, .004, .012], axis=1) < .016
+    emit('head', hp, hi, hw, hu, 'head', hm, [(n, np.r_[d, eye_shift(n, d), np.zeros((len(tp), 3)) if n in MOVES else np.tile(d[lips].mean(0), (len(tp), 1)), d[lash]]) for n, d in headmorph], nr)
 
     # ---- suit: smooth the anatomy, cloth offset, loose jump cut as morph
     vi, uv, idx = tri_mesh(reg['suit']); p = B[vi]; w = W[vi]
     edge = np.zeros(len(p)); y = p[:, 1]
     torso = np.isin(dom[vi], [BONES.index(b) for b in ('hips', 'spine', 'spine2', 'chest')]).astype(float)
-    ps = laplace(p, idx, 14 if gen == 'm' else 34); p = p * (1 - .85 * torso[:, None]) + ps * .85 * torso[:, None]; p = laplace(p, idx, 2, .4)
+    ps = laplace(p, idx, 14 if gen == 'm' else 80); p = p * (1 - .85 * torso[:, None]) + ps * .85 * torso[:, None]; p = laplace(p, idx, 2, .4)
     n = normals(p, idx); base_off = .0045
     limb = lambda a, b: np.clip(np.einsum('ij,j->i', p - J[a], J[b] - J[a]) / np.dot(J[b] - J[a], J[b] - J[a]), 0, 1)
     loose = np.full(len(p), .016)
@@ -254,8 +282,10 @@ def build(gen):
     ph = p * [38, 55, 38]; wrinkle = np.sin(ph[:, 0] + 2.1 * np.sin(ph[:, 1] * .6)) * np.sin(ph[:, 1] + 1.3 * np.sin(ph[:, 2])) * .0035
     loose = laplace(np.c_[loose, loose, loose] + 0, idx, 0)[:, 0]
     ld = laplace(p + n * (loose + wrinkle)[:, None], idx, 1, .3) - p
-    P1 = p + n * base_off
-    emit('suit', P1, idx, w, uv, 'suit', None, [('loose', ld), ('stocky', st[vi] * .9)])
+    P1 = tuck(p + n * base_off, gen, True); free = field.cuffs(p, J); ld *= free
+    if gen == 'm': SUIT_M[:] = [vi, P1]
+    else: P1 = SUIT_M[1][lookup(SUIT_M[0], vi)] + field.slide(P1, idx, normals(P1, idx), P1 - SUIT_M[1][lookup(SUIT_M[0], vi)], 24)      # the prints are painted on the man
+    emit('suit', P1, idx, w, uv, 'suit', None, [('loose', ld), ('stocky', st[vi] * .9 * free)])
     suitfull = (P1, idx, w, uv, ld)
 
     # ---- bib: vest around the chest, own uv (u = angle, v = height)
@@ -351,7 +381,7 @@ def build(gen):
             gi = grid(rows, cols, True, True); pp = np.array(pp); out.append((pp, gi, wq, STRAP))
         return out
     def collar():
-        seam = B[np.intersect1d(tri_mesh(reg['head'])[0], tri_mesh(reg['suit'])[0])]; c0 = np.array([0, seam[:, 1].mean(), (seam[:, 2].max() + seam[:, 2].min()) / 2]); rows, cols = 6, 28
+        seam = B[np.intersect1d(tri_mesh(reg['head'])[0], tri_mesh(reg['suit'])[0])]; c0 = np.array([0, y_collar - .004, (seam[:, 2].max() + seam[:, 2].min()) / 2]); rows, cols = 6, 28
         used = np.unique(np.concatenate([tri_mesh(reg['head'])[0], tri_mesh(reg['suit'])[0]])); near = used[(np.abs(B[used, 1] - c0[1]) < .075) & (np.abs(B[used, 0]) < .1) & (np.abs(B[used, 2] - c0[2]) < .11)]; q = B[near] - c0; cols = 44
         polar = lambda x, z, y: np.stack([np.sin(np.arctan2(x, z)) * .06, np.cos(np.arctan2(x, z)) * .06, y], -1); tree = cKDTree(polar(q[:, 0], q[:, 2], q[:, 1])); far = np.hypot(q[:, 0], q[:, 2]); t_ = np.linspace(-np.pi, np.pi, cols, endpoint=False); pp, wq = [], []
         for up, off in ((-.030, .0045), (-.012, .0062), (.006, .0062), (.018, .0058), (.0215, .0032), (.013, -.004)):

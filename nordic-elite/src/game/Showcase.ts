@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { AthleteModel, type AthleteOptions } from '../render/athlete/AthleteModel.ts'
 import * as P from '../render/athlete/pose.ts'
+import { CALM, type Mood } from '../render/athlete/face.ts'
 import { NO_SHIFT, type Stage } from '../render/Stage.ts'
 import { venueBoard } from './boards.ts'
 import { PodiumFlags } from './podiumFlags.ts'
@@ -11,6 +12,8 @@ import { clamp, damp, lerp, smooth } from '../sim/math.ts'
 
 const OVERVIEW = { wide: 0, tall: 0.26 }
 const PLACES = [{ x: 0, height: 0.62 }, { x: -1.55, height: 0.42 }, { x: 1.55, height: 0.28 }]
+/** Seconds after which bronze, silver and gold start walking to their step, and how long they need. */
+const ENTER = [2.3, 1.2, 0.2], WALK = { seconds: 2.4, from: -2.6, pace: 1.02 }
 export type ShowMode = 'hero' | 'figure' | 'podium' | 'hill' | 'tour'
 /** Scenes behind menus: hero shot, athlete viewer, medal ceremony, view of the venue and flight along the loop. */
 export class Showcase {
@@ -20,7 +23,7 @@ export class Showcase {
   private framing = 0
   turn = 0
   private close = false; private zoom = 0; private flags: PodiumFlags | null = null
-  private stage: Stage; private group = new THREE.Group(); private people: { m: AthleteModel; pose: (t: number) => P.Pose; at: THREE.Vector3; yaw: number }[] = []; private t = 0; private cut = true; private spin = 0; private key = ''; private props: THREE.Object3D[] = []; private base = new THREE.Vector3(); private hd = 0; private holder: THREE.Scene | null = null
+  private stage: Stage; private group = new THREE.Group(); private people: { m: AthleteModel; pose: (t: number) => P.Pose; at: THREE.Vector3; yaw: number; enter?: number; mood?: Mood }[] = []; private t = 0; private cut = true; private spin = 0; private key = ''; private props: THREE.Object3D[] = []; private base = new THREE.Vector3(); private hd = 0; private holder: THREE.Scene | null = null
   constructor(stage: Stage) { this.stage = stage }
   private attach() {
     const v = this.stage.venue; if (!v || this.holder === v.scene) return; this.holder = v.scene; v.scene.add(this.group); v.announce(venueBoard(v.geo.venue)); this.cut = true
@@ -39,7 +42,19 @@ export class Showcase {
     const g = new THREE.Group(); const cv = document.createElement('canvas'); cv.width = 768; cv.height = 128; const c = cv.getContext('2d')!; c.fillStyle = '#1b1f24'; c.fillRect(0, 0, 768, 128); c.fillStyle = '#f3f5f7'; c.font = '800 92px "Archivo Variable", Archivo, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; ['1', '2', '3'].forEach((n, i) => c.fillText(n, 128 + i * 256, 70)); const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace
     H.forEach((h, i) => { const top = new THREE.MeshStandardMaterial({ color: '#e9edf0', roughness: 0.7 }), front = new THREE.MeshStandardMaterial({ map: tex.clone(), roughness: 0.6 }); front.map!.repeat.set(1 / 3, 1); front.map!.offset.x = i / 3; front.map!.needsUpdate = true; const b = new THREE.Mesh(new THREE.BoxGeometry(1.5, h, 1.2), [top, top, top, top, front, top]); b.position.set(X[i]!, h / 2, 0); b.castShadow = b.receiveShadow = true; g.add(b) })
     this.flags = new PodiumFlags(nations); this.group.add(g, this.flags); this.props.push(g, this.flags)
-    list.slice(0, 3).forEach((o, i) => this.add({ ...o, outfit: 'podium', bib: undefined }, (t) => (i === 0 ? P.mix(P.stand(t), P.CHEER(t * 0.8), smooth(clamp((t - 1) / 0.8, 0, 1)) * (0.55 + 0.45 * Math.sin(t * 0.7) ** 2)) : P.stand(t + i * 1.7)), X[i]!, 0.05, 0, H[i]!)); this.hideSkis()
+    list.slice(0, 3).forEach((o, i) => this.add({ ...o, outfit: 'podium', bib: undefined }, (t) => this.ceremony(i, t), X[i]!, 0.05, 0, H[i]!)); this.people.forEach((p, i) => { p.enter = ENTER[i]!; p.mood = { joy: [1, 0.75, 0.7][i]!, effort: 0, breath: 0.1 } }); this.hideSkis()
+  }
+  /** Gold cheers, silver waves, bronze applauds; in between everybody stands at ease. */
+  private ceremony(place: number, t: number): P.Pose {
+    const calm = P.stand(t + place * 1.7), since = t - ENTER[place]! - WALK.seconds, own = [P.CHEER(t * 0.8), P.WAVE(t), P.APPLAUD(t)][place]!, again = 0.5 + 0.5 * Math.sin(t * 0.62 - place * 1.3)
+    return P.mix(calm, own, smooth(clamp((since - 0.5) / 0.7, 0, 1)) * (since < 3 ? 1 : smooth(clamp(again * 2.4 - 0.7, 0, 1))))
+  }
+  /** Comes from behind and steps up. Returns the walking pose while on the way. */
+  private walkIn(p: (typeof this.people)[number], t: number): P.Pose | null {
+    if (p.enter === undefined) return null
+    const q = (t - p.enter) / WALK.seconds; if (q >= 1.12) return null
+    const k = clamp(q, 0, 1), z = lerp(WALK.from, p.at.z, k), up = smooth(clamp((z + 1.15) / 0.75, 0, 1)); p.m.position.set(p.at.x, p.at.y * up, z)
+    return P.mix(P.walk(((z - WALK.from) / WALK.pace)), p.pose(t), smooth(clamp((q - 0.92) / 0.2, 0, 1)))
   }
   private hideSkis() { for (const p of this.people) for (const o of [p.m.rig.skiL, p.m.rig.skiR, p.m.rig.poleL, p.m.rig.poleR]) o.visible = false }
   /** Flight along the race loop. */
@@ -49,7 +64,7 @@ export class Showcase {
     this.attach(); const v = this.stage.venue; if (!v) return; this.t += dt; const st = this.stage, t = this.t, port = st.camera.aspect < 0.9, B = this.base
     this.group.position.copy(B); const face = this.hd + (this.mode === 'hero' ? Math.PI : 0); this.group.rotation.y = face
     this.spin = damp(this.spin, this.turn, 8, dt); this.zoom = damp(this.zoom, this.close ? 1 : 0, 5, dt)
-    for (const p of this.people) { p.m.position.copy(p.at); p.m.rotation.set(0, p.yaw + (this.mode === 'figure' ? this.spin : 0), 0); p.m.setLevel(0); p.m.update(p.pose(t), Math.max(dt, 1e-3), 6); if (dt > 0) exhale(v, p.m, { cycle: t / 3.8 + p.at.x, heading: face + p.m.rotation.y, speed: 0 }, dt) }
+    for (const p of this.people) { p.m.position.copy(p.at); p.m.rotation.set(0, p.yaw + (this.mode === 'figure' ? this.spin : 0), 0); p.m.setLevel(0); const walking = this.walkIn(p, t); p.m.feel(p.mood ?? CALM, st.camera.position); p.m.update(walking ?? p.pose(t), Math.max(dt, 1e-3), walking ? 22 : 7); if (dt > 0) exhale(v, p.m, { cycle: t / 3.8 + p.at.x, heading: face + p.m.rotation.y, speed: 0 }, dt) }
     crowdState.excite.value = damp(crowdState.excite.value, this.mode === 'podium' ? 0.9 : 0.25, 1, dt)
     const pos = new THREE.Vector3(), look = new THREE.Vector3(); let fov = 34, rate = 2.4, blur = 0
     const rel = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), face).add(B)

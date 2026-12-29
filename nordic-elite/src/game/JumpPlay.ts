@@ -5,6 +5,7 @@ import { LEVELS, jumpOptions } from '../input/levels.ts'
 import type { AthleteOptions } from '../render/athlete/AthleteModel.ts'
 import { NO_SHIFT, type Stage } from '../render/Stage.ts'
 import { landHalf } from '../render/world/geo.ts'
+import { followWind } from '../render/world/windField.ts'
 import { crowdState } from '../render/world/crowd.ts'
 import type { HillModel } from '../render/world/HillModel.ts'
 import { JUMP_DT, TAKEOFF_TIME, makePilot, newJump, startJump, stepJump, timeToGround, TELEMARK_TIME, type JumpEnv, type JumpInput, type JumpPilot, type JumpState, type JumperParams, type LandMode } from '../sim/jump.ts'
@@ -90,12 +91,18 @@ export class JumpPlay {
       if (s.phase === 'done') { this.after += dt; if (this.after > 0.9) { this.score = scoreJump(s, env.hill.spec, env.seed, env.gate, this.setup.scoring); this.go('landed'); emit('score', this.score.total); this.onScore?.(this.score, s) } }
     }
     const f = clamp(this.acc / JUMP_DT, 0, 1), spray = dt > 0 ? this.stage.venue!.spray : null
+    this.blow(this.rep?.s ?? s)
     if (this.rep) this.runReplay(dt); else { this.actor.update(this.prev, s, f, Math.max(dt, 1e-4), spray, this.after > 0.3 && this.score && s.distance >= env.hill.spec.k * 0.97 && !s.crashed ? this.after : 0); this.camera(this.setup.camera, dt, s) }
     crowdState.excite.value = damp(crowdState.excite.value, s.phase === 'flight' ? 0.55 : s.phase === 'outrun' || s.phase === 'done' ? (s.crashed ? 0.1 : s.distance > env.hill.spec.k ? 0.95 : 0.4) : 0.22, s.phase === 'outrun' ? 3 : 0.6, dt)
     // HUD values
     h.phase = s.phase; h.speed = s.v * 3.6; h.p = s.p; h.r = s.r; h.toEdge = s.dist; const cue = this.cue(s), lag = this.setup.lag ?? 0; h.eta = cue.takeoff - lag; h.rise = s.rise; h.wind = env.wind.head(s.clock, s.x); h.cross = env.wind.cross(s.clock, s.x); h.dist = s.phase === 'flight' ? env.hill.landDist(Math.max(0, s.x)) : s.distance; h.hgt = s.hgt; h.ttg = cue.landing - lag; h.mode = s.mode
     this.stage.focus.copy(this.actor.pos)
     if (this.stage.t > this.boardAt) { this.boardAt = this.stage.t + 0.7; this.stage.venue!.announce(jumpBoard(this.setup.who, h, s.phase === 'done' ? this.score : null, env.gate)) }
+  }
+  /** The wind of the flight physics moves the athlete, flags, trees and snow at the same moment. */
+  private blow(s: JumpState) {
+    const { wind } = this.setup.env, x = s.phase === 'flight' || s.phase === 'outrun' ? s.x : 0; this.actor.air = { head: wind.head(s.clock, x), cross: wind.cross(s.clock, x) }
+    followWind(this.actor.air.cross, -this.actor.air.head)
   }
   private cue(s: JumpState): JumpCue { return { takeoff: s.phase === 'inrun' && s.v > 1 ? s.dist / s.v - TAKEOFF_TIME : 9, landing: s.phase === 'flight' ? timeToGround(s, this.setup.env.hill) - (TELEMARK_TIME + 0.1) : 9 } }
   private camera(mode: JumpCam, dt: number, s: JumpState) {
