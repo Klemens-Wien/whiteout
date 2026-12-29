@@ -130,6 +130,9 @@ Dazu kamen Fernsehkameras an der Loipe (`game/trackCameras.ts`), Warteplätze be
 - Der Detailgrad von Athleten richtet sich nach der Größe im Bild, nicht nach dem Abstand. Mit langer Brennweite standen sonst grobe Figuren ohne Nummer groß im Bild.
 - Ein Schattenraster entlang der Weltachsen reicht nicht. Es muss entlang der Achsen der Lampe einrasten, sonst flimmern Kanten bei jeder Fahrt.
 - Wer Wartende abwechselnd nach ihrer Stelle in der Schlange auf zwei Seiten verteilt, schickt bei jedem Start alle auf die andere Seite. Die Seite gehört zur Person.
+- Ein Abstandsfeld aus einer Ja/Nein-Maske behält deren Treppen: Bei 1024 Punkten waren die Farbkanten der Anzüge um rund 1,5 mm wellig. Jetzt entsteht das Feld aus 2048 Punkten und wird leicht geglättet. WebP mit Qualität 90 verschiebt die Kante zusätzlich um bis zu 1,4 mm, mit 100 um höchstens 0,5 mm. Kosten: 15 Anzüge brauchen 788 statt 420 KB.
+- Schwarze Pünktchen auf Gesichtern waren die unbeleuchtete Innenseite der Haut, die an feinen Kanten durchblitzt. Das Netz selbst ist dicht (nachgezählt: keine offene Kante außer an Hals und Mund). Die Innenseite wird jetzt nicht mehr gezeichnet.
+- Wer beim Laden Punkte auf einen Ring legt, muss Innen- und Außenseite trennen. Der Kragen durchdrang sich sonst selbst und zeigte Zacken.
 - Ein doppelt vergebener Name im Schattierer (`far_`) lässt das ganze Gelände verschwinden. Im Bild sieht das wie fehlender Schnee aus.
 
 ## Bekannte Schwächen
@@ -137,7 +140,7 @@ Dazu kamen Fernsehkameras an der Loipe (`game/trackCameras.ts`), Warteplätze be
 - Haut, Haare und Finger bleiben in Nahaufnahme als Computerfigur erkennbar. Die Handschuhe haben eine feste Fingerhaltung.
 - Wälder auf fernen Bergen wirken bei tiefer Sonne noch körnig.
 - Häuser haben gleichmäßige Fenster und wenig Einzelheiten.
-- Farbgrenzen auf Anzügen sind leicht wellig, der Haaransatz unter dem Stirnband ist auf Mittel leicht unruhig.
+- Kurzes dunkles Haar zeigt aus der Nähe noch einzelne Büschel.
 - Bei Rennen mit Einzelstart zeigt die Videowand Abstände auf der Strecke, keine Nettozeiten.
 - `bakeCrowd` und `buildCrowd` in `world/crowd.ts` sowie die Bilder `suit_0` bis `suit_2` und `suit_normal` werden nicht mehr gebraucht. Sie stehen noch da, weil Löschen eine Freigabe braucht (Regel 2).
 

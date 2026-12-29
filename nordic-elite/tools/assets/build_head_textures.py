@@ -39,7 +39,7 @@ col *= (1 + .028 * n1 + .026 * n2 + .030 * n3 + .018 * rng.normal(size=(H, H)))[
 spots = (gaussian_filter((rng.random((H, H)) > .99975).astype(float), 1.8) * 16).clip(0, 1) * face; tint(spots * .55, (.70, .52, .44))
 
 a, e = np.arctan2(X - C[0], Z - C[2]), np.arcsin(np.clip((Y - C[1]) / np.maximum(np.linalg.norm(pos[..., :3] - C, axis=-1), 1e-4), -1, 1)); ear = (aX > .066) & (np.abs(Y - tip[1] - .010) < .040) & (np.abs(a) > 1.25) & (np.abs(a) < 2.05)
-streak = gaussian_filter(rng.normal(size=(H, H)), (1.0, 5.0)); streak /= streak.std(); scalp = sm(-.05, .09, e - hairline(a) - .02 + .010 * noise(3) + .05 * streak) * (~ear); scalp = gaussian_filter(scalp, .8) * np.clip(.84 + .16 * streak, .45, 1)
+streak = gaussian_filter(rng.normal(size=(H, H)), (1.0, 5.0)); streak /= streak.std(); scalp = sm(-.05, .09, e - hairline(a) - .004 + .010 * noise(3) + .05 * streak) * (~ear); scalp = gaussian_filter(scalp, .8) * np.clip(.84 + .16 * streak, .45, 1)
 S = 4; px = Image.new('L', (H * S, H * S), 0); dr = ImageDraw.Draw(px); by = lambda x: ey + .0195 + .0058 * np.sin(np.clip((x - .012) / .042, 0, 1) * np.pi * .8) - .12 * np.clip(x - .046, 0, 1)
 gu = np.gradient(X, axis=1), np.gradient(X, axis=0), np.gradient(Y, axis=1), np.gradient(Y, axis=0)
 for s in (-1, 1):
