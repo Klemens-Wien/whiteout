@@ -5,7 +5,7 @@ import { myAthlete } from '../game/quick.ts'
 import { hashSeed } from '../sim/rng.ts'
 import { makeSeries } from '../sim/season.ts'
 import { game, useGame } from '../state/store.ts'
-import { Btn } from './kit.tsx'
+import { Btn, Page } from './kit.tsx'
 import { AthletePick } from './select/common.tsx'
 import { placeArt } from './select/PlacePicker.tsx'
 
@@ -23,14 +23,15 @@ function OwnItem({ item, at, change, remove }: { item: Item; at: number; change:
     {remove && <Btn ghost on={remove}>Entfernen</Btn>}
   </li>
 }
-export function OwnCup() {
+export function OwnCup({ tabs }: { tabs: Parameters<typeof Page>[0]['tabs'] }) {
   const [list, setList] = useState<Item[]>(FIRST), [name, setName] = useState('Mein Turnier'), quick = useGame((s) => s.save.quick), length = useGame((s) => s.save.settings.length)
   const change = (at: number, p: Partial<Item>) => setList(list.map((item, k) => (k === at ? { ...item, ...p } : item)))
   const start = () => {
     const events = makeSeries('custom', { seed: hashSeed(Date.now(), 'own'), year: game().save.year, athlete: myAthlete(quick.gender), length, events: list, name: name.trim() || 'Eigenes Turnier' })
     game().patch(() => ({ cup: events })); game().go('series', 'cup')
   }
-  return <div className="stack"><div className="cols"><div className="field"><label htmlFor="cup-name">Name des Turniers</label><input id="cup-name" type="text" maxLength={32} value={name} onChange={(e) => setName(e.target.value)} /></div><AthletePick g={quick.gender} /></div>
-    <ol className="stack" style={{ gap: 8 }}>{list.map((item, at) => <OwnItem key={at} item={item} at={at} change={(p) => change(at, p)} remove={list.length > 1 ? () => setList(list.filter((_, k) => k !== at)) : undefined} />)}</ol>
-    <div className="row wraprow"><Btn off={list.length >= MOST} on={() => setList([...list, { ...list.at(-1)!, venue: VENUES[list.length % VENUES.length]!.id, hill: 0 }])}>Bewerb hinzufügen</Btn><Btn pri id="start" on={start}>Turnier starten</Btn></div></div>
+  return <Page title="Eigenes Turnier" art="own" tabs={tabs} foot={<><Btn off={list.length >= MOST} on={() => setList([...list, { ...list.at(-1)!, venue: VENUES[list.length % VENUES.length]!.id, hill: 0 }])}>Bewerb hinzufügen</Btn><span className="sp" /><Btn pri id="start" on={start}>Turnier starten</Btn></>}>
+    <div className="stack"><div className="cols"><div className="field"><label htmlFor="cup-name">Name des Turniers</label><input id="cup-name" type="text" maxLength={32} value={name} onChange={(e) => setName(e.target.value)} /></div><AthletePick g={quick.gender} /></div>
+    <ol className="stack" style={{ gap: 8 }}>{list.map((item, at) => <OwnItem key={at} item={item} at={at} change={(p) => change(at, p)} remove={list.length > 1 ? () => setList(list.filter((_, k) => k !== at)) : undefined} />)}</ol></div>
+  </Page>
 }

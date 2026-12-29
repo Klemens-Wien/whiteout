@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { create } from 'zustand'
 import { director } from '../../game/director.ts'
 
@@ -18,6 +18,15 @@ const useWall = create<Wall>()(() => ({ art: null, veil: 'open' }))
 export function useBackdrop(art: Art | null | undefined, veil: Veil = 'open') {
   useEffect(() => { if (art !== undefined) useWall.setState({ art, veil }) }, [art, veil])
 }
+
+/** Where the main person stands in a scene, as a share of its width. Upright phones show only a part of the picture round this place. */
+const SUBJECT: Record<Art, number> = {
+  career: 0.62, champ: 0.45, final: 0.6, fly: 0.38, gundersen: 0.46, jump: 0.63, junior: 0.52, mass: 0.4, mixed: 0.6, own: 0.45,
+  prolog: 0.5, single: 0.47, sprint: 0.45, team: 0.5, teamsprint: 0.7, training: 0.57, worldcup: 0.42, xc: 0.42,
+}
+/** Share of a 16:9 picture that is visible on an upright phone. */
+const CUT = 0.394
+const uprightX = (art: Art) => `${Math.round(Math.min(1, Math.max(0, ((SUBJECT[art] ?? 0.5) - CUT / 2) / (1 - CUT))) * 100)}%`
 
 const FADE = 460
 interface Layer { art: Art; key: number }
@@ -41,5 +50,5 @@ export function Backdrop({ playing }: { playing: boolean }) {
 /** The small picture is on the device already and fills the frame until the large one has arrived. */
 function WallLayer({ art }: { art: Art }) {
   const [ready, setReady] = useState(false)
-  return <div className="walllayer" data-place={art.startsWith('place:') || undefined} style={{ backgroundImage: `url(${artUrl(art, 'small')})` }}><img src={artUrl(art, 'large')} alt="" decoding="async" data-ready={ready || undefined} onLoad={() => setReady(true)} /></div>
+  return <div className="walllayer" data-place={art.startsWith('place:') || undefined} style={{ backgroundImage: `url(${artUrl(art, 'small')})`, '--sx': uprightX(art) } as CSSProperties}><img src={artUrl(art, 'large')} alt="" decoding="async" data-ready={ready || undefined} onLoad={() => setReady(true)} /></div>
 }

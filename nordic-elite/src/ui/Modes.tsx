@@ -17,7 +17,7 @@ function careerMode({ career }: Save): GalleryItem {
   const base = { id: 'career', art: 'career', name: 'Karriere' }
   if (!career) return { ...base, text: 'Mit 17 im Juniorencup beginnen, trainieren, aufsteigen und einmal das Gelbe Trikot tragen.', facts: [['Start', 'Juniorencup'], ['Saison', `${SEASON_WEEKS} Wochen`], ['Ziel', 'Weltcup']], actions: [{ label: 'Karriere beginnen', on: open('career') }] }
   const next = nextEvent(career)
-  return { ...base, tag: `Woche ${career.week}`, text: `${career.athlete.first} ${career.athlete.last} im ${TIER_NAME[career.tier]}.${next ? ` Nächster Start: ${next.name}.` : ''}`, facts: [['Klasse', TIER_NAME[career.tier]], ['Woche', `${career.week}/${SEASON_WEEKS}`], ['Form', Math.round(career.form)]], actions: [{ label: 'Fortsetzen', on: open('career') }] }
+  return { ...base, tag: `Woche ${career.week}`, text: `${career.athlete.first} ${career.athlete.last} ${career.tier === 'junior' ? 'bei den' : 'im'} ${TIER_NAME[career.tier]}.${next ? ` Nächster Start: ${next.name}.` : ''}`, facts: [['Klasse', TIER_NAME[career.tier]], ['Woche', `${career.week}/${SEASON_WEEKS}`], ['Form', Math.round(career.form)]], actions: [{ label: 'Fortsetzen', on: open('career') }] }
 }
 function worldCupMode({ series, year }: Save): GalleryItem {
   const base = { id: 'worldcup', art: 'worldcup', name: 'Weltcup', text: 'Eine ganze Saison von Ruka bis Trondheim, mit Gelbem Trikot, Skifliegen am Kulm und Nationenwertung.' }

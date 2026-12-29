@@ -6,10 +6,10 @@
 @keyframes wall{from{opacity:0}}@keyframes drift{from{transform:translate(var(--off,0%),var(--up,0%)) scale(var(--zoom,1.015))}to{transform:translate(calc(var(--off,0%) - .8%),var(--up,0%)) scale(calc(var(--zoom,1.015) + .06))}}
 /* the subject stands clear of the text on the left */
 @media(orientation:landscape){.wall[data-veil=open]{--off:7%;--zoom:1.16}.wall[data-veil=open] .walllayer[data-place]{--off:14%;--zoom:1.4;--up:-13%}}
-@media(orientation:portrait){.wall[data-veil=open] .walllayer img{height:66%;object-position:57% 50%}.wall[data-veil=open] .walllayer[data-place] img{object-position:50% 50%}.wall[data-veil=open] .walllayer{background-image:none!important}}
+@media(orientation:portrait){.wall .walllayer img{object-position:var(--sx) 50%}.wall[data-veil=open] .walllayer img{height:66%}.wall[data-veil=open] .walllayer{background-image:none!important}}
 .veil{position:absolute;inset:0;transition:background .3s}.wall[data-veil=open] .veil{background:linear-gradient(90deg,#060d18eb,#060d18a3 32%,#060d1800 62%),linear-gradient(0deg,#060d18e6,#060d1800 42%),linear-gradient(#060d1899,#060d1800 18%)}
 .wall[data-veil=read] .veil{background:linear-gradient(90deg,#060d18e0,#060d18c2 55%,#060d1894)}
-@media(orientation:portrait){.wall[data-veil=open] .veil{background:linear-gradient(0deg,#060d18fa 26%,#060d18d9 46%,#060d1800 72%),linear-gradient(#060d18b3,#060d1800 20%)}.wall[data-veil=read] .veil{background:#060d18d9}}
+@media(orientation:portrait){.wall[data-veil=open] .veil{background:linear-gradient(0deg,#060d18 35.5%,#060d18e0 43%,#060d1880 55%,#060d1800 74%),linear-gradient(#060d18b3,#060d1800 20%)}.wall[data-veil=read] .veil{background:#060d18d9}}
 
 .logo{display:block;font-style:italic;font-weight:850;font-stretch:125%;letter-spacing:-.01em;line-height:.95;white-space:nowrap}.logo b{font-weight:300;color:var(--ice)}.logo svg{display:block;width:3.7em;height:auto;margin:0 0 .12em .06em;fill:none;stroke-width:5;stroke-linejoin:round;stroke-linecap:round}.logo .ridge{stroke:var(--ink)}.logo .run{stroke:var(--ice)}
 
