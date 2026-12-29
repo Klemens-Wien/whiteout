@@ -14,6 +14,7 @@ import { EventScreen } from './Event.tsx'
 import { JumpHudView } from './hud/JumpHud.tsx'
 import { RaceHudView } from './hud/RaceHud.tsx'
 import { Backdrop } from './backdrop/Backdrop.tsx'
+import { Loading } from './Loading.tsx'
 import { Home } from './Home.tsx'
 import { Btn } from './kit.tsx'
 import { Modes } from './Modes.tsx'
@@ -69,7 +70,7 @@ export function App() {
     <Backdrop playing={screen === 'play'} />
     {(!load || load.beside) && <Screens />}
     {load?.beside && <div className="loadbeside" role="status"><span>{load.text} wird geladen</span><i style={{ '--w': `${Math.round(load.f * 100)}%` } as never} /></div>}
-    {load && !load.beside && <div className="load" role="status"><h1>{load.text}</h1><i style={{ '--w': `${Math.round(load.f * 100)}%` } as never} /></div>}
+    {load && !load.beside && <Loading load={load} />}
     {paused && !load && <Pause />}{toast && <div className="toast" role="status">{toast}</div>}
     {err && <div className="modal" role="alertdialog"><div><h2>Etwas ist schiefgegangen</h2><p>{err}</p><Btn pri on={() => location.reload()}>Neu laden</Btn></div></div>}
   </>

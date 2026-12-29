@@ -40,7 +40,7 @@ const partOf = (c: Competition): Part => (c.current?.kind === 'race' ? 'race' : 
 export async function startSession(comp: Competition, ctx: SessionCtx) {
   void suitsReady(comp.spec.entries.map((e) => e.nation))
   director.stop(); game().set({ session: { comp, ctx, phase: 'brief', row: null, order: 0 }, screen: 'event', paused: false })
-  if (await director.venue(comp.spec.venue, comp.spec.cond, partOf(comp))) if (game().session?.phase === 'brief') director.show?.hillShot()
+  await director.venue(comp.spec.venue, comp.spec.cond, partOf(comp))
 }
 /** Continues with whatever comes next. */
 export function proceed() {

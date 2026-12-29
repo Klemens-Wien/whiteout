@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { FORMATS } from '../data/rules.ts'
 import { venueById } from '../data/venues.ts'
 import { director } from '../game/director.ts'
@@ -7,7 +6,7 @@ import { suitsReady } from '../render/athlete/suits.ts'
 import { jumpRating, overall, xcRating } from '../sim/athlete.ts'
 import { TIER_NAME, age, levelOf, levelSpan, myCupRank, nextEvent, weekLabel, type Career } from '../sim/career.ts'
 import { fmtNum } from '../sim/trial.ts'
-import { useGame } from '../state/store.ts'
+import { useMenuStage } from './home/scene.ts'
 import { Facts, Flag, Rows } from './kit.tsx'
 import { HillSketch, LoopSketch } from './VenueSketch.tsx'
 
@@ -16,17 +15,11 @@ const TIRED = 45
 
 /** Shows the career athlete beside the overview. */
 export function useCareerModel(career: Career | null, visible: boolean) {
-  const idle = useGame((s) => s.loading === null)
-  useEffect(() => {
+  useMenuStage(async () => {
     if (!career || !visible) return
-    let current = true
-    void suitsReady([career.athlete.nation]).then(() => {
-      if (!current || !director.show || !director.stage?.venue) return
-      director.show.side = 0.42; director.show.turn = 0
-      director.show.figure(look(career.athlete, 'xc', career.bib), `career${career.helmet}${career.bib}`)
-    })
-    return () => { current = false }
-  }, [career, visible, idle])
+    await suitsReady([career.athlete.nation]); const { show } = director; if (!show) return
+    show.side = 0.5; show.tallSide = 0; show.turn = 0; show.arena({ ...look(career.athlete, 'xc', career.bib), bare: true }, `career${career.helmet}${career.bib}`, 'front'); show.part = null
+  }, [career, visible], !!career && visible)
 }
 
 const Meter = ({ label, value, warn }: { label: string; value: number; warn: boolean }) =>

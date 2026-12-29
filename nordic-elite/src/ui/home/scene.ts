@@ -24,12 +24,12 @@ export async function openMenuStage(): Promise<boolean> {
   return !!director.show && standing()
 }
 /** True once the hill stands and `prepare` has put the scene together. Until then a picture of the same place is shown. */
-export function useMenuStage(prepare: () => Promise<unknown> | void, inputs: unknown[]): void {
+export function useMenuStage(prepare: () => Promise<unknown> | void, inputs: unknown[], wanted = true): void {
   const ready = useGame((s) => s.ready), [live, setLive] = useState(false)
-  useBackdrop(live ? null : 'career', 'open')
+  useBackdrop(!wanted ? undefined : live ? null : 'career', 'open')
   useEffect(() => {
     let here = true
-    const open = async () => { if (!ready || !(await openMenuStage()) || !here) return; await prepare(); if (here) { director.prime(); setLive(true) } }
+    const open = async () => { if (!ready || !wanted || !(await openMenuStage()) || !here) return; await prepare(); if (here && !live) { director.prime(); setLive(true) } }
     void open(); return () => { here = false }
   }, [ready, ...inputs])
 }

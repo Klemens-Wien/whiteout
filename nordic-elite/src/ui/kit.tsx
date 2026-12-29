@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { drawFlag, nationByCode } from '../data/nations.ts'
 import { director } from '../game/director.ts'
 import { emit } from '../game/events.ts'
@@ -30,9 +30,10 @@ const usePageArt = (art: Art | undefined) => useBackdrop(art, 'read')
 export function Page({ title, back, right, tabs, foot, children, half, behind, art }: { art?: Art | null; title: string; back?: () => void; right?: ReactNode; tabs?: { v: string; items: [string, string][]; set: (v: string) => void }; foot?: ReactNode; children: ReactNode; half?: 'l' | 'r'; behind?: ReactNode }) {
   const screen = useGame((s) => s.screen); usePageArt(half ? undefined : art ?? PAGE_ART[screen] ?? 'own')
   const head = <header className="head"><IconBtn i="back" label="Zurück" on={back ?? goUp} /><h1>{title}</h1>{right}</header>
-  const nav = tabs && <Tabs {...tabs} />
-  if (half) return <main className={`page half ${half}`}>{behind}<div className="head">{head.props.children}</div><section className="panel">{nav}{children}</section>{foot ? <footer className="foot">{foot}</footer> : <span />}</main>
-  return <main className="page"><div>{head}{nav}</div><div className="body"><div className="wrap">{children}</div></div>{foot ? <footer className="foot">{foot}</footer> : <span />}</main>
+  const nav = tabs && <Tabs {...tabs} />, box = useRef<HTMLDivElement>(null), shown = tabs?.v
+  useLayoutEffect(() => { if (box.current) box.current.scrollTop = 0 }, [shown])
+  if (half) return <main className={`page half ${half}`}>{behind}<div className="head">{head.props.children}</div><section className="panel" ref={box}>{nav}{children}</section>{foot ? <footer className="foot">{foot}</footer> : <span />}</main>
+  return <main className="page"><div>{head}{nav}</div><div className="body" ref={box}><div className="wrap">{children}</div></div>{foot ? <footer className="foot">{foot}</footer> : <span />}</main>
 }
 export interface RowData { key: string; pl: ReactNode; nation?: string; name: string; sub?: string; v: ReactNode; v2?: ReactNode; me?: boolean; top?: boolean; medal?: number; cut?: boolean; on?: () => void }
 export const Rows = ({ list }: { list: RowData[] }) => <ol className="rows">{list.map((r) => { const cls = `${r.me ? 'me ' : ''}${r.top ? 'top ' : ''}${r.cut ? 'cut' : ''}`, inner = <><span className={`pl${r.medal && r.medal <= 3 ? ` medal${r.medal}` : ''}`}>{r.pl}</span>{r.nation ? <Flag n={r.nation} /> : <span />}<span className="nm">{r.name}{r.sub && <small className="mute"> {r.sub}</small>}</span><span className="v">{r.v}{r.v2 !== undefined && <small className="mute">{r.v2}</small>}</span></>; return r.on ? <li key={r.key} style={{ display: 'contents' }}><button type="button" className={`r ${cls}`} onClick={tap(r.on)}>{inner}</button></li> : <li key={r.key} className={cls} data-me={r.me || undefined}>{inner}</li> })}</ol>

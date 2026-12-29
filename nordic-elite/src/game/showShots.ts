@@ -1,6 +1,7 @@
 import { Vector3 } from 'three'
 import type { VenueScene } from '../render/world/VenueScene.ts'
 import type { Shot } from '../render/Stage.ts'
+import { besidePanel } from './gearShots.ts'
 import { raceShot } from './raceShots.ts'
 
 const TOUR_SPEED = 15
@@ -52,11 +53,12 @@ interface ArenaCamera { pos: [number, number, number]; look: [number, number, nu
 /** Measured from the athlete's feet: left, up, away from the hill. */
 const ARENA: Record<ArenaView, { wide: ArenaCamera; tall: ArenaCamera }> = {
   back: { wide: { pos: [-0.2, 1.1, 3.2], look: [-0.8, 2.3, -3], fov: 46 }, tall: { pos: [0.1, 1.3, 4.9], look: [0, 0.15, -3], fov: 58 } },
-  front: { wide: { pos: [1.5, 0.75, 3.4], look: [-0.1, 1.5, 0], fov: 40 }, tall: { pos: [0.9, 0.9, 4.4], look: [0, 0.7, 0], fov: 50 } },
+  front: { wide: { pos: [1.1, 0.8, 3.5], look: [0.1, 1.28, 0], fov: 38 }, tall: { pos: [0.5, 0.9, 3.7], look: [0.1, 1.0, 0], fov: 46 } },
 }
 /** Slow drift around the athlete, never more than a few hand widths. */
-export function arenaShot(venue: VenueScene, o: { time: number; view: ArenaView; port: boolean; side: number }): Shot {
-  const { at, heading } = arenaPlace(venue), camera = ARENA[o.view][o.port ? 'tall' : 'wide'], drift = Math.sin(o.time * 0.13), rise = Math.sin(o.time * 0.09)
+export function arenaShot(venue: VenueScene, o: { time: number; view: ArenaView; aspect: number; side: number; tallSide: number }): Shot {
+  const { at, heading } = arenaPlace(venue), camera = ARENA[o.view][o.aspect < 0.9 ? 'tall' : 'wide'], drift = Math.sin(o.time * 0.13), rise = Math.sin(o.time * 0.09)
   const place = ([x, y, z]: [number, number, number]) => new Vector3(x, y, z).applyAxisAngle(new Vector3(0, 1, 0), heading).add(at)
-  return { pos: place([camera.pos[0] + drift * 0.28, camera.pos[1] + rise * 0.07, camera.pos[2]]), look: place(camera.look), fov: camera.fov, blur: 0.8 }
+  const shot = { pos: place([camera.pos[0] + drift * 0.28, camera.pos[1] + rise * 0.07, camera.pos[2]]), look: place(camera.look), fov: camera.fov, blur: 0.8 }
+  return o.view === 'front' ? besidePanel(shot, { ...o, heading }) : shot
 }

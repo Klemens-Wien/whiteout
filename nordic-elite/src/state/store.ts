@@ -16,7 +16,7 @@ export interface Drill { kind: 'jump' | 'race'; athlete: Athlete; back: [Screen,
 export interface DrillRun { time: number; splits: number[]; best: { time: number; splits: number[] } | null; par: number; perfect: number; pushes: number; top: number; mean: number; left: number; name: string }
 export interface Session { comp: Competition | null; drill?: Drill; ctx: SessionCtx; phase: Phase; row: JumpRow | null; order: number; note?: string; trial?: { value: number; best: number | null; distance?: number; tape: string; rank: number; rivalBeaten: boolean | null } }
 export interface State {
-  save: Save; screen: Screen; tab: string; session: Session | null; loading: { f: number; text: string; beside?: boolean } | null; toast: string | null; paused: boolean; ready: boolean; stored: boolean; v: number; error: string | null
+  save: Save; screen: Screen; tab: string; session: Session | null; loading: { f: number; text: string; venue?: string; beside?: boolean } | null; toast: string | null; paused: boolean; ready: boolean; stored: boolean; v: number; error: string | null
   go: (s: Screen, tab?: string) => void
   patch: (f: (s: Save) => Partial<Save>) => void
   set: (p: Partial<State>) => void

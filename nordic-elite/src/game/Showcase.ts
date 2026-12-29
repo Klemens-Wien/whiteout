@@ -11,6 +11,7 @@ import { carrying } from '../render/athlete/carry.ts'
 import { exhale } from './vapour.ts'
 import { feel } from '../render/world/crowdMood.ts'
 import { windAt } from '../render/world/windField.ts'
+import { gearShot, type GearPart } from './gearShots.ts'
 import { clamp, damp, lerp, smooth } from '../sim/math.ts'
 
 const UP = new THREE.Vector3(0, 1, 0)
@@ -24,10 +25,14 @@ export class Showcase {
   mode: ShowMode = 'hero'
   /** Horizontal place of the subject on screen, -1 left .. 1 right. */
   side = 0.45
+  /** The same on upright screens. */
+  tallSide = 0
   private framing = 0
   turn = 0
   /** Where the camera stands around the athlete in front of the hill. */
   view: ArenaView = 'back'
+  /** Piece of equipment in close-up, or null for the whole athlete. */
+  part: GearPart | null = null
   private close = false; private zoom = 0; private flags: PodiumFlags | null = null
   private wind = new THREE.Vector3(); private lamp = new THREE.Vector3()
   private stage: Stage; private group = new THREE.Group(); private people: { m: AthleteModel; pose: (t: number) => P.Pose; at: THREE.Vector3; yaw: number; enter?: number; mood?: Mood }[] = []; private t = 0; private cut = true; private spin = 0; private key = ''; private props: THREE.Object3D[] = []; private base = new THREE.Vector3(); private hd = 0; private holder: THREE.Scene | null = null
@@ -45,10 +50,10 @@ export class Showcase {
   /** Athlete viewer. `close` shows the bare head for choosing the looks. */
   figure(o: AthleteOptions, key: string, close = false) { this.close = close; if (this.mode === 'figure' && this.key === key) return; const same = this.mode === 'figure'; this.clear(); this.mode = 'figure'; this.key = key; this.cut = !same; this.add(o, (t) => P.stand(t), 0, 0, 0.12); if (close) this.hideSkis() }
   /** One athlete on foot in the out-run, the skis at hand, with the whole hill in the picture. */
-  arena(o: AthleteOptions, key: string, view: ArenaView) {
-    const id = `${view}${key}`; if (this.mode === 'arena' && this.key === id) return
-    const how = view === 'back' ? 'shoulder' : 'upright'; this.clear(); this.mode = 'arena'; this.key = id; this.view = view; this.cut = true; this.t = 0
-    this.add({ ...o, carry: how }, (t) => carrying(how, t), 0, 0, view === 'back' ? Math.PI : 0.12)
+  arena(o: AthleteOptions, key: string, view: ArenaView, stance: 'carrying' | 'skiing' = 'carrying') {
+    const id = `${view}${stance}${key}`; if (this.mode === 'arena' && this.key === id) return
+    const how = view === 'back' ? 'shoulder' : 'upright', same = this.mode === 'arena' && this.view === view; this.clear(); this.mode = 'arena'; this.key = id; this.view = view; if (!same) { this.cut = true; this.t = 0; this.part = null }
+    if (stance === 'skiing') this.add(o, (t) => P.stand(t), 0, 0, 0.12); else this.add({ ...o, carry: how }, (t) => carrying(how, t), 0, 0, view === 'back' ? Math.PI : 0.12)
   }
   podium(list: AthleteOptions[], nations: string[]) {
     this.clear(); this.mode = 'podium'; this.key = 'podium'; this.cut = true; this.t = 0; const H = PLACES.map((p) => p.height), X = PLACES.map((p) => p.x)
@@ -77,11 +82,11 @@ export class Showcase {
     this.attach(); const v = this.stage.venue; if (!v) return; this.t += dt; const st = this.stage, t = this.t, port = st.camera.aspect < 0.9, B = this.base
     this.group.position.copy(B); const face = this.hd + (this.mode === 'hero' ? Math.PI : 0); this.group.rotation.y = face
     this.spin = damp(this.spin, this.turn, 8, dt); this.zoom = damp(this.zoom, this.close ? 1 : 0, 5, dt)
-    for (const p of this.people) { p.m.position.copy(p.at); p.m.rotation.set(0, p.yaw + (this.mode === 'figure' ? this.spin : 0), 0); p.m.setLevel(0); const walking = this.walkIn(p, t); p.m.feel(p.mood ?? CALM, st.camera.position); p.m.update(walking ?? p.pose(t), Math.max(dt, 1e-3), walking ? 22 : 7); if (dt > 0) exhale(v, p.m, { cycle: t / 3.8 + p.at.x, heading: face + p.m.rotation.y, speed: 0 }, dt) }
+    for (const p of this.people) { p.m.position.copy(p.at); p.m.rotation.set(0, p.yaw + (this.mode === 'figure' || (this.mode === 'arena' && this.view === 'front') ? this.spin : 0), 0); p.m.setLevel(0); const walking = this.walkIn(p, t); p.m.feel(p.mood ?? CALM, st.camera.position); p.m.update(walking ?? p.pose(t), Math.max(dt, 1e-3), walking ? 22 : 7); if (dt > 0) exhale(v, p.m, { cycle: t / 3.8 + p.at.x, heading: face + p.m.rotation.y, speed: 0 }, dt) }
     feel(this.mode === 'podium' ? { excite: 0.72, rhythm: 0.25, hot: 0.3, radius: 25, pace: 1 } : { excite: 0.25, pace: 1 }, this.stage.focus, dt)
     const pos = new THREE.Vector3(), look = new THREE.Vector3(); let fov = 34, rate = 2.4, blur = 0
     const rel = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), face).add(B)
-    if (this.mode === 'arena') { this.arenaFrame(v, port, dt); return }
+    if (this.mode === 'arena') { this.arenaFrame(v, dt); return }
     if (this.mode === 'podium') this.flags?.update(t, dt, windAt(B.x, B.z, this.wind).length())
     v.portrait = this.mode === 'podium' || this.mode === 'figure' ? this.lamp.set(-0.62, 0.42, 0.78).applyAxisAngle(UP, face).normalize() : null
     if (this.mode === 'hill' || this.mode === 'tour') {
@@ -100,11 +105,12 @@ export class Showcase {
     st.focus.copy(B); if (this.mode === 'hill' && v.hills[0]) st.focus.set(0, -20, 60); if (this.mode === 'tour') st.focus.copy(look); st.shadowRadius = this.mode === 'hill' ? 130 : this.mode === 'tour' ? 45 : 11
     st.shift = this.mode === 'hill' || this.mode === 'tour' ? OVERVIEW : NO_SHIFT; st.aim({ pos, look, fov, blur }, this.cut ? 0 : rate, dt); this.cut = false
   }
-  private arenaFrame(v: VenueScene, port: boolean, dt: number) {
-    const st = this.stage, here = arenaPlace(v), man = this.people[0], shot = arenaShot(v, { time: this.t, view: this.view, port, side: this.side })
-    this.group.position.copy(here.at); this.group.rotation.y = here.heading; if (man) man.m.rotation.x = here.slope * (this.view === 'back' ? -1 : 1)
+  private arenaFrame(v: VenueScene, dt: number) {
+    const st = this.stage, here = arenaPlace(v), man = this.people[0], { aspect } = st.camera, { side, tallSide, part } = this
+    this.group.position.copy(here.at); this.group.rotation.y = here.heading; if (man) man.m.rotation.x = here.slope * Math.cos(man.m.rotation.y)
     v.portrait = this.lamp.set(this.view === 'back' ? 0.7 : -0.62, 0.42, this.view === 'back' ? 0.6 : 0.78).applyAxisAngle(UP, here.heading).normalize()
-    st.focus.copy(here.at); st.shadowRadius = 14; st.shift = NO_SHIFT; st.aim(shot, this.cut ? 0 : 1.6, dt); this.cut = false
+    this.group.updateMatrixWorld(true); const shot = part && man ? gearShot(man.m, part, { aspect, side, tallSide, heading: here.heading }) : arenaShot(v, { time: this.t, view: this.view, aspect, side, tallSide })
+    st.focus.copy(here.at); st.shadowRadius = part ? 6 : 14; st.shift = NO_SHIFT; st.aim(shot, this.cut ? 0 : 3.4, dt); this.cut = false
   }
   recut() { this.cut = true }
   hide() { const v = this.stage.venue; if (v) v.portrait = null; this.clear(); this.key = ''; this.group.removeFromParent(); this.holder = null }

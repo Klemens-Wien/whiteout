@@ -17,6 +17,8 @@ export interface AthleteOptions { gender: Gender; outfit: Outfit; kit: Kit; look
 
 const HAIRCUTS: Record<Gender, string[]> = { m: ['crop', 'part', 'short', 'back', 'fringe', 'curl', 'crop'], w: ['tail', 'braid', 'bun', 'tail'] }
 const BEARDS = [0.12, 0, 0.45, 0.2, 0, 0.85, 0.3]
+/** Ground colour, ink and maker of the skis this athlete uses. */
+export const skiStyle = ({ look, ski }: Pick<AthleteOptions, 'look' | 'ski'>) => SKI_STYLES[(ski ?? look.face * 3 + look.hair + look.hairColor) % SKI_STYLES.length]!
 /** Room for skis, poles and raised arms in every pose. */
 const REACH = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0.1), 2.9), SHADOW_INSET = 0.007
 /** Every face blends two of eight head shapes, picked from the look of the athlete. */
@@ -51,7 +53,7 @@ export class AthleteModel extends THREE.Group {
     this.add(this.rig.root)
     const { u: air } = this.air, { kit, look, gender } = opts, G = a.meshes[gender], jump = opts.outfit === 'jump'
     const skin = SKIN_TONES[look.skin % SKIN_TONES.length]!, pal = palette(kit, skin, HAIR_COLORS[look.hairColor % HAIR_COLORS.length]!, EYE_COLORS[(look.face + look.hairColor) % EYE_COLORS.length]!, kit.primary)
-    const kind = jump ? 'jump' : 'xc', style = SKI_STYLES[(opts.ski ?? look.face * 3 + look.hair + look.hairColor) % SKI_STYLES.length]!, [base, ink] = style
+    const kind = jump ? 'jump' : 'xc', style = skiStyle(opts), [base, ink] = style
     pal.push([base, 0.32, 0.05], [ink, 0.32, 0.05], ['#23262b', 0.35, 0.3])
     const print = bibTexture(opts.bib ?? 1, opts.bibStyle), gear = gearMaterial(pal, { bib: opts.bib === undefined ? undefined : print, kit, gender, air, bare: opts.outfit === 'podium' || !!opts.bare, xc: !jump, band: opts.outfit === 'xc' && !(opts.hat ?? (look.hair % 3 === 2 && gender === 'm')) }), suit = suitMaterial(a, { kit, gender, disc: kind, skin, air, bib: opts.bib !== undefined }), gaze = { value: new THREE.Vector2() }, head = headMaterial(a, pal, { beard: gender === 'm' ? BEARDS[(look.face + look.hair * 2) % BEARDS.length]! : 0, brow: gender === 'm' ? 0 : 0.42, gaze })
     const bib = bibMaterial(a, print, air)

@@ -30,10 +30,10 @@ class Director {
   attach(s: Stage) { this.stage = s; this.show = new Showcase(s) }
   onFrame(f: (dt: number) => void) { this.listeners.add(f); return () => { this.listeners.delete(f) } }
   /** Loads a venue behind a progress screen. Returns false when a newer request has replaced this one. */
-  venue(v: Venue, c: Conditions, part: Part = 'race', text = v.real ? `${v.place}, ${part === 'jump' ? 'Schanze' : 'Langlaufstadion'}` : v.name): Promise<boolean> { return this.loadVenue(v, c, part, { text }) }
+  venue(v: Venue, c: Conditions, part: Part = 'race', text = v.real ? `${v.place}, ${part === 'jump' ? 'Schanze' : 'Langlaufstadion'}` : v.name): Promise<boolean> { return this.loadVenue(v, c, part, { text, venue: v.id }) }
   /** Loads a venue beside an open menu page. */
   preview(v: Venue, c: Conditions, part: Part): Promise<boolean> { return this.loadVenue(v, c, part, { text: v.place, beside: true }) }
-  private async loadVenue(v: Venue, c: Conditions, part: Part, notice: { text: string; beside?: boolean }): Promise<boolean> {
+  private async loadVenue(v: Venue, c: Conditions, part: Part, notice: { text: string; venue?: string; beside?: boolean }): Promise<boolean> {
     const st = this.stage; if (!st) return false; const id = ++this.req, g = game(), q = pickQuality(), same = this.at(v, part)
     if (!same) { this.show?.hide(); g.set({ loading: { f: 0.02, ...notice } }); await new Promise((r) => setTimeout(r, 30)) }
     try { this.onQuality?.(q); await st.load(v, c, q, (f) => { if (id === this.req && !same) game().set({ loading: { f, ...notice } }) }, part) } catch (e) { game().set({ error: `Der Austragungsort konnte nicht geladen werden. ${(e as Error).message}`, loading: null }); return false }

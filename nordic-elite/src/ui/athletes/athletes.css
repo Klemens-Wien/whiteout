@@ -1,0 +1,17 @@
+/* names beside the live athlete */
+.roster{grid-template:"head klass" auto "names whois" minmax(0,1fr)/minmax(320px,43%) minmax(0,1fr);pointer-events:none}.roster>*{pointer-events:auto}.roster>.turnarea{z-index:-1}.roster>:not(.turnarea){position:relative;z-index:1}
+.roster .head{grid-area:head}.names{grid-area:names;overflow:auto;overscroll-behavior:contain;display:grid;align-content:start;gap:10px;padding:4px 16px 20px var(--sl);background:#060d18d4}.roster .klass{grid-area:klass;justify-self:end;align-self:center;margin:0;padding:0 calc(var(--sr) + 4px)}
+.cols.two{grid-template-columns:1fr 1fr;gap:10px}.names select{min-height:44px}
+.whois{grid-area:whois;align-self:end;display:grid;gap:8px;justify-items:start;padding:20px var(--sr) calc(var(--sb) + 14px) 22px;pointer-events:none!important;animation:in .3s var(--soft)}.whois::before{content:'';position:absolute;inset:-70px 0 0;z-index:-1;background:linear-gradient(90deg,#060d18d9,#060d1800 62%);-webkit-mask-image:linear-gradient(#0000,#000 45%);mask-image:linear-gradient(#0000,#000 45%)}.whois button{pointer-events:auto}.whois .row.wraprow{display:grid;gap:6px;justify-items:start}
+.whois p{gap:9px;font-size:15px}.whois h2{font-size:clamp(21px,2.5vw,34px);font-weight:500;font-style:italic;font-stretch:112%;line-height:1}.whois h2 b{font-size:1.55em;font-weight:850;font-stretch:120%}
+.whois .facts{display:grid;grid-template-columns:auto auto;gap:4px 26px}.whois .facts dd{font-size:21px}
+.gear{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(168px,100%),1fr));gap:4px}.gear button{position:relative;isolation:isolate;display:grid;gap:1px;align-content:center;min-height:58px;padding:7px 16px;transition:color .16s}.gear button::before{content:'';position:absolute;inset:0 3px;z-index:-1;background:var(--p);transform:skewX(var(--slant));transition:background .16s}.gear b{font-size:16px;line-height:1.2}.gear small{font-size:13.5px;line-height:1.25;color:var(--mute)}.gear .on{color:var(--bg)}.gear .on::before{background:var(--ink)}.gear .on small{color:#3f5270}
+.teamcolors{display:flex;gap:3px;padding:0 3px}.teamcolors i{width:52px;height:12px;transform:skewX(-20deg)}
+.foot .turns{margin:0;padding:0 3px;gap:3px}
+@media(hover:hover){.gear button:not(.on):hover::before{background:var(--p2)}}
+@media(orientation:landscape) and (max-height:430px){.whois{gap:5px;padding-bottom:calc(var(--sb) + 10px)}.whois h2{font-size:18px}.whois .facts dd{font-size:17px}.whois .btn{padding:0 17px;min-height:46px}}
+@media(min-width:1100px) and (min-height:620px){.roster{grid-template-columns:minmax(420px,38%) minmax(0,1fr)}.names{padding-left:48px;padding-right:44px}.whois{padding:70px 48px 40px 34px;gap:14px}.whois .facts{gap:6px 44px}.whois .facts dd{font-size:28px}}
+@media(orientation:portrait){.roster{grid-template:"head" auto "whois" 44% "klass" auto "names" minmax(0,1fr)/minmax(0,1fr)}.whois{padding:0 0 14px var(--sl);max-width:250px}.whois::before{inset:-90px -140px 0 0;background:linear-gradient(90deg,#060d18eb 30%,#060d1800)}.whois h2{font-size:20px}.whois .facts dd{font-size:18px}.roster .klass{justify-self:stretch;padding:10px var(--sr) 0 calc(var(--sl) + 3px);background:#060d18f0}.names{background:#060d18f0;padding:10px var(--sr) 20px var(--sl)}}
+/* titles stay readable above snow */
+.page.half::before,.roster::before{content:'';position:fixed;inset:0 0 auto;height:110px;z-index:-1;pointer-events:none;background:linear-gradient(#060d18cc,#060d1800)}.half .facts dd{font-size:18.5px}
+@media(orientation:portrait){.half .panel{max-height:50vh}}
