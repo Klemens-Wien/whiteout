@@ -4,7 +4,7 @@ Stand: 29. Dezember 2026.
 
 ## Automatische Tests
 
-`npm test`: 152 Tests, alle bestanden.
+`npm test`: 173 Tests, alle bestanden.
 
 | Bereich | Umfang |
 |---|---|
@@ -15,8 +15,10 @@ Stand: 29. Dezember 2026.
 | Formate | 19 Tests: alle neun Formate bis zur Endwertung, Abstände, 30/20/10, kein fester Sieger |
 | Karriere, Saison, Speicher | 13 Tests |
 | Athleten | 9 Tests: Quelle und Erfolg bei jeder echten Person, belegte oder als Annahme markierte Geburtsjahre, eindeutige Namen, aktive im Feld, ehemalige nicht |
-| Orte | 8 Tests: alle neun Orte, zwei Gelände, Quellen, K-Punkt und Hillsize im gebauten Profil, Rundenform, Querungen, Kalender, Wetter |
-| Seiten | 21 Tests: jede Menüseite öffnet sich, jeder Eintrag des Hauptmenüs führt hin und zurück, jeder Knopf wird einmal gedrückt, alle neun Formate laufen von der Einweisung über die Tabellen bis zur Siegerehrung, Kartenquellen stehen an jedem Ort |
+| Orte | 8 Tests: alle zehn echten Orte, zwei Gelände, Quellen, K-Punkt und Hillsize im gebauten Profil, Rundenform, Querungen, Kalender, Wetter |
+| Kulm und Skifliegen | 6 Tests: Aufsprung nach dem Zertifikat, 120 Punkte und 1,2 je Meter, Weiten eines ganzen Felds im Bereich der Premiere, sechs Runden über 7,5 km, Loipe und Aufsprung getrennt, Quellen und Abweichungen genannt |
+| Training | 13 Tests: Trainer landet auf jeder Schanze mit Telemark, Auswertung ordnet eingebaute Fehler richtig zu, Übergabe je Schwerpunkt, gleicher und neuer Wind, Gate, jeder Abschnitt jeder Runde, müde Beine, Weltklasseläufer, Kulm im Kalender, alte Spielstände |
+| Seiten | 23 Tests: jede Menüseite öffnet sich, jeder Eintrag des Hauptmenüs führt hin und zurück, jeder Knopf wird einmal gedrückt, alle neun Formate laufen von der Einweisung über die Tabellen bis zur Siegerehrung, Kartenquellen stehen an jedem Ort |
 | Online-Dienst | 11 Tests: Anmeldung, gefälschte Werte, beschädigte Daten, Rangliste, Turnier, Live-Rennen, Anfragegrenze |
 | Bildausschnitt am Telefon | 3 Tests: Proportionen bleiben in Hoch- und Querformat erhalten |
 | Boden | 1 Test: Höhe für Figuren und Pflanzen stimmt mit dem gezeichneten Netz überein |
@@ -38,19 +40,21 @@ Für den Grafik-Ausbau hat der Auftraggeber am 28. Dezember 2026 Bilder ohne sic
 - alle neun echten Anlagen von Auslauf, Turm und Hang aus; die neue Bedienung auf sechs Bildschirmgrößen und für Linkshänder
 
 - nach der zweiten Grafikrunde: Sprung, Rennen und Siegerehrung an allen 15 Orten, zusammen alle zehn Wetterlagen, 12 Bewerbe auf Niedrig und 4 auf Mittel, ohne Fehlermeldung und ohne ausgebrannte Flächen (höchstens 3 % der Bildpunkte rein weiß)
+- nach Kulm, Auswahl und Training: neue Seiten hoch, quer und am Desktop; am Kulm Turm, Anlauf, Kante, Flug, Auslauf und Runde; Trainingseinheiten in Ramsau, Ruka und am Kulm, über die echten Knöpfe gespielt
+- am fertigen Build: Sprung, Rennen und Siegerehrung am Kulm bei Sonne, Nacht, Sturm und Nebel, dazu Ramsau, Ruka und Oberstdorf, auf Niedrig und Mittel, ohne Fehlermeldung
 - der Ton des laufenden Spiels, aufgezeichnet und gemessen: Pegel, Frequenzbereiche, kein Übersteuern
 
-Gefunden und behoben: gestauchtes Bild am Telefon, Podest hinter der Tabelle, Anzeige vor dem eigenen Läufer, überlappende Zeitfelder, Flutlichtmast im Aufsprunghang, unsichtbarer ferner Schneefall.
+Gefunden und behoben: gestauchtes Bild am Telefon, Podest hinter der Tabelle, Anzeige vor dem eigenen Läufer, überlappende Zeitfelder, Flutlichtmast im Aufsprunghang, unsichtbarer ferner Schneefall, Fernsehkamera am Absprung hinter der Wand des Schanzentischs (auf allen Schanzen).
 
 Das ist kein Ersatz für eine Abnahme am Gerät.
 
 ## Offen
 
 - **Bildrate:** auf keinem Gerät gemessen, auch nicht auf dem iPhone.
-- Spielen-Seite, Karriere-Übersicht, Ortsvorschau und alle neun Lektionen hat seit dem Grafik-Ausbau niemand als Ganzes angesehen.
+- Karriere-Übersicht und alle neun Lektionen hat seit dem Grafik-Ausbau niemand als Ganzes angesehen.
 - Ruka, Trondheim, Val di Fiemme und Lake Placid: Rennrunden nur stichprobenweise im Bild.
 
-- **Browsertests:** An Menüs und Steuerung angepasst und auf sichtbare Fenster umgestellt, seither nicht gelaufen. Der letzte vollständige Lauf (28 bestanden, 5 ausgelassen) gehört zur ersten Fassung und lief ohne Fenster.
+- **Browsertests:** An die neuen Seiten angepasst und am 29. Dezember 2026 gelaufen, ohne Fenster und ohne Grafikkarte: 34 bestanden, 5 für einzelne Größen ausgelassen. Das Live-Rennen zweier Spieler besteht nur, wenn daneben kein anderer Test rechnet; mit zweien zugleich lud die Seite hier zu langsam. Mit sichtbarem Fenster (`npm run e2e`) steht der Lauf noch aus.
 - **Kein echtes iPhone, kein Safari, kein echtes Gamepad.**
 - **Klang nur gemessen, nicht gehört.** Beim Stadionsprecher hängt die Stimme vom Gerät ab.
 - **Spielgefühl:** Die Vergleichswerte der drei Steuerungen stammen von simulierten Spielern, nicht von Menschen.
@@ -71,8 +75,8 @@ npm run build && npm run e2e    # Browsertests mit sichtbarem Fenster
 
 ## Messwerte
 
-Steuerung, neun Orte und Saisonverläufe: Zahlen in [CONTROLS.md](CONTROLS.md), [VENUES.md](VENUES.md) und in den Ausgaben von `tools/control-lab.ts`, `npm run balance real` und `tools/probe-season.ts`.
+Steuerung, Orte und Saisonverläufe: Zahlen in [CONTROLS.md](CONTROLS.md), [VENUES.md](VENUES.md) und in den Ausgaben von `tools/control-lab.ts`, `npm run balance real` und `tools/probe-season.ts`.
 
-Umfang des Builds: 20 MB in 125 Dateien, davon 2,1 MB Programm (rund 670 KB komprimiert) und 4,8 MB Gelände. Je Ort wird nur das eigene Gelände geladen, je Rennen nur die Anzüge der Teilnehmer.
+Umfang des Builds: 21 MB in 144 Dateien, davon 2,2 MB Programm (rund 700 KB komprimiert) und 5,1 MB Gelände. Je Ort wird nur das eigene Gelände geladen, je Rennen nur die Anzüge der Teilnehmer.
 
 Dreiecke, Zeichenaufrufe und Grafikspeicher je Stufe: [GRAPHICS.md](GRAPHICS.md). Bildraten sind nicht gemessen.
