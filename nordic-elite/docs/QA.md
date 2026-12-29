@@ -56,7 +56,7 @@ Das ist kein Ersatz für eine Abnahme am Gerät.
 - Karriere-Übersicht und alle neun Lektionen hat seit dem Grafik-Ausbau niemand als Ganzes angesehen.
 - Ruka, Trondheim, Val di Fiemme und Lake Placid: Rennrunden nur stichprobenweise im Bild.
 
-- **Browsertests:** An die neuen Seiten angepasst und am 29. Dezember 2026 gelaufen, ohne Fenster und ohne Grafikkarte: 34 bestanden, 5 für einzelne Größen ausgelassen. Das Live-Rennen zweier Spieler besteht nur, wenn daneben kein anderer Test rechnet; mit zweien zugleich lud die Seite hier zu langsam. Mit sichtbarem Fenster (`npm run e2e`) steht der Lauf noch aus.
+- **Browsertests:** An die neuen Seiten angepasst und am 29. Dezember 2026 gelaufen, ohne Fenster und ohne Grafikkarte: 34 bestanden, 5 für einzelne Größen ausgelassen. Dabei hatte jeder Klick 25 statt 8 Sekunden Zeit und jeder Test 240 Sekunden, weil das erste Bild einer Szene ohne Grafikkarte bis zu 14 Sekunden braucht. Mit den kürzeren Zeiten aus `playwright.config.ts` und sichtbarem Fenster (`npm run e2e`) steht der Lauf noch aus.
 - **Kein echtes iPhone, kein Safari, kein echtes Gamepad.**
 - **Klang nur gemessen, nicht gehört.** Beim Stadionsprecher hängt die Stimme vom Gerät ab.
 - **Spielgefühl:** Die Vergleichswerte der drei Steuerungen stammen von simulierten Spielern, nicht von Menschen.
@@ -79,6 +79,6 @@ npm run build && npm run e2e    # Browsertests mit sichtbarem Fenster
 
 Steuerung, Orte und Saisonverläufe: Zahlen in [CONTROLS.md](CONTROLS.md), [VENUES.md](VENUES.md) und in den Ausgaben von `tools/control-lab.ts`, `npm run balance real` und `tools/probe-season.ts`.
 
-Umfang des Builds: 21 MB in 145 Dateien, davon 2,2 MB Programm (rund 700 KB komprimiert) und 5,1 MB Gelände. Je Ort wird nur das eigene Gelände geladen, je Rennen nur die Anzüge der Teilnehmer.
+Umfang des Builds: 25 MB in 201 Dateien, davon 2,4 MB Programm, 5,1 MB Gelände und 3,8 MB Szenenbilder. Je Ort wird nur das eigene Gelände geladen, je Rennen nur die Anzüge der Teilnehmer, je Menüseite nur das eigene Bild mit den kleinen Kacheln.
 
 Dreiecke, Zeichenaufrufe und Grafikspeicher je Stufe: [GRAPHICS.md](GRAPHICS.md). Bildraten sind nicht gemessen.
