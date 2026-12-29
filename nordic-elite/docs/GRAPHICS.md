@@ -30,14 +30,18 @@ Regel 1 in `AGENTS.md` verbietet Bilder ohne sichtbares Fenster. Für diese Aufg
 
 Telefone starten auf Mittel. Die Auflösung folgt in jeder Stufe der Bildzeit (bis 55 %). Bleibt ein Gerät auch dann über 24 ms, zeigt es weniger Athleten in voller Genauigkeit und rechnet Schatten nur jedes zweite Bild (`Stage.relief`).
 
-Gezählt mit `tools/count-load.mjs` am fertigen Build, Startphase eines Rennens mit vollem Feld. Das ist der teuerste Augenblick.
+Gezählt mit `tools/count-load.mjs` am fertigen Build, Startphase eines Rennens mit vollem Feld.
 
 | Stufe | Ort | Dreiecke | Zeichenaufrufe | Texturen | Bildspeicher |
 |---|---|---|---|---|---|
-| Niedrig | Ramsau | 0,89 Mio. | 141 | 125 MB | 9 MB (640 × 360) |
-| Mittel | Ramsau | 1,75 Mio. | 221 | 157 MB | 23 MB (844 × 390) |
-| Hoch | Seefeld | 2,68 Mio. | 319 | 287 MB | 133 MB (560 × 315) |
-| Ultra | Ruka | 4,16 Mio. | 422 | 449 MB | 191 MB (320 × 180) |
+| Niedrig | Ramsau | 0,66 Mio. | 76 | 120 MB | 2 MB (640 × 360) |
+| Mittel | Ramsau | 1,53 Mio. | 111 | 136 MB | 6 MB (844 × 390) |
+| Hoch | Seefeld | 2,74 Mio. | 215 | 321 MB | 44 MB (560 × 315) |
+| Ultra | Ruka | 4,57 Mio. | 278 | 414 MB | 68 MB (320 × 180) |
+
+Stand 29. Dezember 2026. Vor der zweiten Runde: 0,89, 1,75, 2,68 und 4,16 Mio. Dreiecke bei 141, 221, 319 und 422 Aufrufen. Der alte Bildspeicher ist nicht vergleichbar, weil das Werkzeug damals freigegebenen Speicher mitzählte. Der Moment liegt 13 statt 14 Sekunden nach dem Start der Szene.
+
+Beim Rennen in Granåsen sind es auf Mittel rund 1,9 Mio. Dreiecke und 230 Aufrufe. Der teuerste Augenblick hängt also vom Ort ab.
 
 Diese Zählung lief ohne sichtbares Fenster; Dreiecke und Aufrufe hängen nicht vom Treiber ab. Der Bildspeicher wächst mit der Auflösung. **Bildraten sind auf keinem Gerät gemessen.**
 
@@ -97,12 +101,43 @@ Bilder aus dem laufenden Spiel: Köpfe, Ganzkörper, alle Bewegungen, Publikum, 
 | 9 | Licht steht still: keine Wolkenschatten, keine Lichtkegel im Flutlicht | Sonne und Wolken werden einmal je Bewerb berechnet |
 | 10 | Ton ohne Ort: Publikum gleich laut von überall, kein Hall, Wind ohne Böen | Lautstärken ohne Position der Kamera |
 
-Umfang und Ergebnis je Punkt stehen in den Abschnitten darunter.
+### Was daraus wurde
+
+| Rang | Umfang | Ergebnis im Bild |
+|---|---|---|
+| 1, 2 | feine Haarsträhnen mit eigenem Glanz (`athlete/hairShader.ts`), Lider, Blick und Mund als Formen im Kopfmodell (`face.ts`) | Köpfe blinzeln, schauen, lächeln und keuchen. Ganz nah bleibt es eine Computerfigur |
+| 3 | ein Windfeld für alles: `world/windField.ts` liest dieselbe Böenformel wie Flug und Rennen (`gustFront` in `sim/wind.ts`) | Bäume, Fahnen, Banner, Haare, Schneefall und Schneefahnen auf Graten bewegen sich mit der Böe, die der Athlet spürt |
+| 4 | persönliche Bewegungsart je Athlet, Ermüdung als stufenloser Wert, vier Arten, sich im Ziel zu erholen (`manner.ts`) | Läufer im Feld unterscheiden sich, Müde sinken zusammen |
+| 5 | Fahrtwind auf Anzug, Leibchen und Zopf (`airflow.ts`), Reif auf dem Stoff (`frost.ts`) | Stoff flattert bei hohem Tempo |
+| 6 | zwölf neue Personen mit Gesichtern, Mützen, Schals und Fahnen in der Hand; 15 Bewegungen; Stimmung aus dem Bewerb (`crowdMoves.ts`, `crowdMood.ts`, `crowdPictures.ts`) | Klatschen beim Anlauf, Anspannung im Flug, Jubel nach Weite und Platz, Applaus bei der Ehrung |
+| 7 | Spuren von Ski, Stöcken und Landung in einer mitwandernden Karte (`marks.ts`, `game/tracks.ts`) | Spuren bleiben, Schneefall und Verwehung füllen sie auf |
+| 8 | Wetterlagen „windig“, „strahlend“ und „Schneesturm“, Neuschnee zu brechen kostet Kraft, Windschatten zählt mehr | siehe Messung unten |
+| 9 | Wolkenschatten ziehen mit dem Wind, Lichtkegel an Flutlichtmasten (`beams.ts`), Schatten rasten auf eigenen Bildpunkten ein | Schatten stehen still, während die Kamera fährt |
+| 10 | Tonraum mit Hall je Umgebung, Publikum aus seiner Richtung, Windstimmen aus dem Windfeld (`audio/room.ts`, `weatherSound.ts`, `scene.ts`) | gemessen, nicht gehört |
+
+Dazu kamen Fernsehkameras an der Loipe (`game/trackCameras.ts`), Warteplätze beim Verfolgungsstart (`game/startQueue.ts`), Startnummern auf allen Entfernungsstufen, Waldbestände verschiedenen Alters und eine weiche Lampe für die Siegerehrung.
+
+### Messungen
+
+- **Sprungweite nach Wetter**, 48 Sprünge je Zelle, Können 80, Mittelwert und Streuung in Metern: Granåsen Sonne 130,2 ± 1,7, Wind 129,7 ± 2,6, Sturm 130,1 ± 2,5. Lillehammer 131,6 ± 2,0, 130,5 ± 2,6, 130,8 ± 2,0. Oberstdorf 128,5 ± 2,3, 128,0 ± 2,7, 127,6 ± 2,1. Wind vergrößert die Streuung meist, der Mittelwert bleibt nah beisammen, weil die Jury den Anlauf anpasst.
+- **Langlauf im Schneesturm:** ein einzelner Läufer braucht über 2,5 km mindestens 3 % länger als bei strahlendem Wetter (`tests/weather.test.ts`).
+- **Schatten bei Kamerafahrt:** wandert der Blickpunkt 0,35 m, ändern sich 0,02 % der Bildpunkte, bei 2,1 m 0,3 % (Mittel). Der Rest liegt am Rand der Schattenkarte.
+- **Lautstärke** (Granåsen, Niedrig, je eine Aufnahme): vor dem Start ist es im Sturm rund 4 dB lauter als bei Wind, während des Rennens rund 2 dB. Kein Übersteuern. Beim Sprung steigt der Pegel von der Ruhe vor dem Anlauf bis zur Landung um mehr als 15 dB.
+
+### Erkenntnisse für später
+
+- Ein Bild mit vierfacher Kantenglättung (`samples: 4`) behält seinen Zwischenspeicher, solange das Ziel lebt. Die Bilder der Zuschauer hielten so 162 MB auf Niedrig und Mittel und über 500 MB auf Hoch fest. Jetzt wird das fertige Bild in eine einfache Textur übertragen und das Ziel freigegeben.
+- Der Detailgrad von Athleten richtet sich nach der Größe im Bild, nicht nach dem Abstand. Mit langer Brennweite standen sonst grobe Figuren ohne Nummer groß im Bild.
+- Ein Schattenraster entlang der Weltachsen reicht nicht. Es muss entlang der Achsen der Lampe einrasten, sonst flimmern Kanten bei jeder Fahrt.
+- Wer Wartende abwechselnd nach ihrer Stelle in der Schlange auf zwei Seiten verteilt, schickt bei jedem Start alle auf die andere Seite. Die Seite gehört zur Person.
+- Ein doppelt vergebener Name im Schattierer (`far_`) lässt das ganze Gelände verschwinden. Im Bild sieht das wie fehlender Schnee aus.
 
 ## Bekannte Schwächen
 
+- Haut, Haare und Finger bleiben in Nahaufnahme als Computerfigur erkennbar. Die Handschuhe haben eine feste Fingerhaltung.
+- Wälder auf fernen Bergen wirken bei tiefer Sonne noch körnig.
 - Häuser haben gleichmäßige Fenster und wenig Einzelheiten.
-- Strähnen am Stirnband sind bei Männern leicht fransig, Farbgrenzen auf Anzügen leicht wellig.
+- Farbgrenzen auf Anzügen sind leicht wellig, der Haaransatz unter dem Stirnband ist auf Mittel leicht unruhig.
 - Bei Rennen mit Einzelstart zeigt die Videowand Abstände auf der Strecke, keine Nettozeiten.
 - `bakeCrowd` und `buildCrowd` in `world/crowd.ts` sowie die Bilder `suit_0` bis `suit_2` und `suit_normal` werden nicht mehr gebraucht. Sie stehen noch da, weil Löschen eine Freigabe braucht (Regel 2).
 

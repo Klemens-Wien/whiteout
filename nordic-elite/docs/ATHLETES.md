@@ -67,7 +67,15 @@ trademarks of teams, federations or suppliers.
 `src/render/athlete/suits.ts` keeps one byte per pixel of a decoded sheet. All 15 sheets take 23 MB that way, 94 MB as
 RGBA.
 
+## Movement and faces
+
+Every athlete has an own manner of moving, derived from the id (`src/render/athlete/manner.ts`): arm height, crouch, lean, roll, head. The values are invented and small, they never touch the simulation. Fatigue is a continuous value from the race and lowers the body, slows the arms and opens the mouth. Behind the finish line an athlete stands bent, leans on the poles, kneels or lies down, depending on habit and fatigue.
+
+Faces blink, look around and hold on to a point in the world such as the camera of the ceremony (`face.ts`). Joy, effort and breath are the three expressions.
+
 ## Bibs
+
+The number is printed on all three levels of detail. The two simple models carry no texture coordinates, so the shader wraps the print around the chest (`BIB_WRAP` in `materials.ts`). The constants are fitted to the bib mesh and have to be fitted again if `build_athletes.py` changes the torso.
 
 | Bib | Colour | Source |
 |---|---|---|

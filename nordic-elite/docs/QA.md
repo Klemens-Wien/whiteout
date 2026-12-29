@@ -1,10 +1,10 @@
 # Qualitätssicherung
 
-Stand: 28. Dezember 2026.
+Stand: 29. Dezember 2026.
 
 ## Automatische Tests
 
-`npm test`: 144 Tests, alle bestanden.
+`npm test`: 152 Tests, alle bestanden.
 
 | Bereich | Umfang |
 |---|---|
@@ -20,6 +20,7 @@ Stand: 28. Dezember 2026.
 | Online-Dienst | 11 Tests: Anmeldung, gefälschte Werte, beschädigte Daten, Rangliste, Turnier, Live-Rennen, Anfragegrenze |
 | Bildausschnitt am Telefon | 3 Tests: Proportionen bleiben in Hoch- und Querformat erhalten |
 | Boden | 1 Test: Höhe für Figuren und Pflanzen stimmt mit dem gezeichneten Netz überein |
+| Wetter und lebendige Umgebung | 8 Tests: sichtbarer und gespürter Wind sind gleich, Schneesturm ist langsamer, Warteplätze beim Verfolgungsstart ohne Überschneidung und Seitenwechsel, Fernsehkameras ohne Ruck, Waldbestände verschiedenen Alters |
 | Gepackte Modelle | 4 Tests: Athletin, Athlet, Publikum und Baum kommen nach dem Packen gleich zurück |
 
 Die Seitentests bauen nur den Aufbau der Oberfläche nach (happy-dom), ohne Browser, Bild und 3D-Szene. Sie finden Abstürze und tote Verweise, keine Darstellungsfehler. Knöpfe, die eine 3D-Szene starten, sind davon ausgenommen.
@@ -35,6 +36,9 @@ Für den Grafik-Ausbau hat der Auftraggeber am 28. Dezember 2026 Bilder ohne sic
 - die Entlastung für langsame Geräte: greift bei 50 ms je Bild, Schatten jedes zweite Bild
 - nach dem Umbau von Schanzen und Steuerung noch einmal: ganze Bewerbe in Ruka, Val di Fiemme und Lillehammer, Sprung und Rennen in Seefeld auf Hoch, ohne Fehlermeldung
 - alle neun echten Anlagen von Auslauf, Turm und Hang aus; die neue Bedienung auf sechs Bildschirmgrößen und für Linkshänder
+
+- nach der zweiten Grafikrunde: Sprung, Rennen und Siegerehrung an allen 15 Orten, zusammen alle zehn Wetterlagen, 12 Bewerbe auf Niedrig und 4 auf Mittel, ohne Fehlermeldung und ohne ausgebrannte Flächen (höchstens 3 % der Bildpunkte rein weiß)
+- der Ton des laufenden Spiels, aufgezeichnet und gemessen: Pegel, Frequenzbereiche, kein Übersteuern
 
 Gefunden und behoben: gestauchtes Bild am Telefon, Podest hinter der Tabelle, Anzeige vor dem eigenen Läufer, überlappende Zeitfelder, Flutlichtmast im Aufsprunghang, unsichtbarer ferner Schneefall.
 

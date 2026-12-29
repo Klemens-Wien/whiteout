@@ -9,7 +9,7 @@ Keine gekauften oder fremden Modelle, Texturen und Klänge außer den genannten.
 | Kopfformen, Haut, Haare, Hände | Grunddaten von MakeHuman (Zusatz `LICENSE.ASSETS.md`), Texturen mit `tools/assets/build_head_textures.py`, Haare mit `hair.py` | Grunddaten CC0, Texturen eigenes Werk |
 | Falten in Anzug und Leibchen | berechnet mit `tools/assets/build_cloth.py` und `build_bib.py` | eigenes Werk |
 | Helme, Brillen, Ski, Nummern | mit `tools/assets/build_suit_textures.py` und im Spiel erzeugt | eigenes Werk |
-| Publikum | Körper aus MakeHuman-Daten, Kleidung und Bilder mit `tools/assets/build_people.py` | Grunddaten CC0, Kleidung eigenes Werk |
+| Publikum | Körper aus MakeHuman-Daten, Kleidung und Gesichter mit `tools/assets/build_spectators.py`; die Bilder für die Ferne entstehen beim Laden im Spiel | Grunddaten CC0, Kleidung eigenes Werk |
 | Schnee, Fußspuren, Fels | berechnet mit `tools/assets/build_ground.py` | eigenes Werk |
 | Bäume, Büsche, Felsblöcke | modelliert mit `tools/assets/build_forest.py` | eigenes Werk |
 | Berge | berechnet mit `tools/assets/build_nature.py` | eigenes Werk |
@@ -34,6 +34,8 @@ Die Werkzeuge sind Python-Programme und brauchen `numpy`, `scipy`, `Pillow`, ein
 3. `build_cloth.py bake public/assets <Ordner mit der Stoffberechnung>`
 4. `build_head_textures.py public/assets`
 5. `build_bib.py public/assets`
+
+Das Publikum ist unabhängig davon: `build_spectators.py public/assets` schreibt `people.glb` in etwa neun Sekunden. Der Vorgänger `build_people.py` und seine beiden Bilder (`tools/assets/archive/`) bleiben liegen, das Spiel lädt sie nicht mehr.
 
 Im Repository liegen die Modelle ungepackt. Erst der Build verkleinert sie ([GRAPHICS.md](GRAPHICS.md)).
 
