@@ -31,8 +31,9 @@ const WOODS = /* glsl */ `
   float px_ = length(fwidth(normalize(vWp - cameraPosition))) * dist / rho_ * 1024.0, lod_ = log2(max(1024.0 / rho_, max(px_ * 0.5, fwidth(eye_.y / rho_) * 460.0))), l0_ = floor(lod_), lt_ = smoothstep(0.15, 0.85, lod_ - l0_);
   vec3 t0_ = spruces(su_ / exp2(l0_)), t1_ = spruces(su_ / exp2(l0_ + 1.0)), tre = mix(t0_, t1_, lt_);
   float patch_ = texture2D(tSnow, vWp.xz * 0.0041).b * 0.6 + texture2D(tRock, vWp.zx * 0.0117 + 0.2).b * 0.4, edge_ = vSurf.x * 0.72 + (patch_ - 0.5) * 1.05 + 0.08 + (tre.y - 0.5) * 0.22, stand_ = 0.55 + 0.9 * smoothstep(0.3, 0.7, texture2D(tSnow, vWp.zx * 0.0023 + 0.1).b), high_ = smoothstep(150.0, 700.0, vWp.y);
+  float remote_ = smoothstep(800.0, 3000.0, dist); tre.y = mix(tre.y, 0.40, remote_ * 0.62); tre.x = mix(tre.x, 0.86, remote_ * 0.55); tre.z *= mix(1.0, 0.32, remote_);
   kWood = smoothstep(560.0, 940.0, dist) * (1.0 - kRock * 0.55) * smoothstep(0.34, 0.44, edge_) * step(0.02, vSurf.x);
-  diffuseColor.rgb *= 1.0 - vSurf.x * 0.24 * (1.0 - kWood);
+  diffuseColor.rgb *= 1.0 - vSurf.x * mix(0.24, 0.62, smoothstep(70.0, 260.0, dist)) * (1.0 - kWood);
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.010, 0.019, 0.019), mix(vec3(0.045, 0.075, 0.066), vec3(0.24, 0.285, 0.30), clamp(tre.y * (0.7 + 0.6 * high_) + high_ * 0.22, 0.0, 1.0)) * stand_, tre.x), kWood * 0.96);
   nAdd += tan_ * tre.z * kWood * 1.5;
   float snowMask = (1.0 - kRock) * (1.0 - kWood);`

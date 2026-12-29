@@ -1,6 +1,6 @@
 import { makeRng } from '../../sim/rng.ts'
-import { smoothstep } from '../../sim/math.ts'
-import type { VenueGeo } from './geo.ts'
+import { lerp, smoothstep } from '../../sim/math.ts'
+import { fbm2, type VenueGeo } from './geo.ts'
 import { laneDistance, liftLanes } from './hill/lanes.ts'
 import type { Ground } from './terrain.ts'
 import { PLANTS, pick, woodsOf } from './plants.ts'
@@ -8,6 +8,8 @@ import { PLANTS, pick, woodsOf } from './plants.ts'
 export interface Planting { pos: number[]; look: number[]; kind: number[]; yaw: number[]; rocks: number[] }
 const REACH = 900, SPACING = 6.2, NEAR = 60
 type Rng = ReturnType<typeof makeRng>
+/** A forest is a patchwork: stands of one age and height side by side, each with its own leading species. */
+const stand = (x: number, z: number) => ({ age: smoothstep(0.32, 0.66, fbm2(x * 0.012, z * 0.012, 2)), grove: smoothstep(0.28, 0.72, fbm2(x * 0.02 + 40, z * 0.02, 2)) })
 
 /** Decides what grows where. Trees stand in groups of different age, bushes and grass fill the edge of the trail. */
 export function plant(geo: VenueGeo, amount: number, ground: Ground): Planting {
@@ -29,8 +31,9 @@ export function plant(geo: VenueGeo, amount: number, ground: Ground): Planting {
     const slope = Math.abs(geo.height(px + 2, pz) - h) + Math.abs(geo.height(px, pz + 2) - h), dense = geo.trees(px, pz, h)
     if (q > keep * dense) { if (cl < NEAR && slope < 3.4) meadow(q / Math.max(keep, 0.01), px, pz, cl); continue }
     if (slope > 3.2) continue
-    const birch = r.next() < geo.venue.look.birch, edge = cl < 9, kind = birch ? r.int(8, 9) : edge && r.chance(0.35) ? pick(woods.young, r.next()) : pick(woods.trees, r.next())
-    put(kind, px, pz, r.range(0.66, 1.16) * (edge ? 0.82 : 1), cl); if (cl < NEAR) group(px, pz)
+    const { age, grove } = stand(px, pz), birch = r.next() < geo.venue.look.birch * 2 * (1 - age), edge = cl < 9, kind = birch ? r.int(8, 9) : edge && r.chance(0.35) ? pick(woods.young, r.next()) : pick(woods.trees, grove * 0.6 + r.next() * 0.4)
+    put(kind, px, pz, lerp(0.62, 1.16, age) * r.range(0.8, 1.18) * (edge ? 0.85 : 1), cl); if (cl < NEAR) group(px, pz)
+    else if (cl < 420 && r.next() < (0.75 - 0.6 * age) * amount) { const a = r.range(0, 6.28), d = r.range(2.2, 4.2), c = near(px + Math.cos(a) * d, pz + Math.sin(a) * d, 3.4); if (c) put(pick(woods.trees, grove * 0.6 + r.next() * 0.4), px + Math.cos(a) * d, pz + Math.sin(a) * d, lerp(0.55, 1, age) * r.range(0.7, 1.15), c) }
   }
   function meadow(q: number, x: number, z: number, cl: number) {
     if (q < 0.90 - 0.10 * amount) return
