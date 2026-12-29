@@ -10,6 +10,8 @@ export interface ParticleStyle {
   glow: number; glint: number
 }
 export const SNOW_DUST: ParticleStyle = { grains: 0.74, drag: 2.6, gravity: 0.9, growth: 1.9, life: [0.45, 0.75], opacity: 0.34, glow: 0.9, glint: 1 }
+/** Snow that slides from the branches and hangs in the air as a long veil. */
+export const POWDER: ParticleStyle = { grains: 0.3, drag: 1.5, gravity: 1.7, growth: 0.75, life: [1.5, 1.9], opacity: 0.26, glow: 1.1, glint: 1 }
 export const BREATH: ParticleStyle = { grains: -1, drag: 2.8, gravity: -0.22, growth: 2.1, life: [0.7, 0.5], opacity: 0.075, glow: 0.45, glint: 0 }
 
 const CELL = 96
@@ -80,16 +82,17 @@ export class Particles extends THREE.Points {
   }
   /** Light for the backlit look: direction towards the sun, its colour, and the colour of the snow. */
   setLight(sun: THREE.Vector3, sunColor: THREE.Color, body: THREE.Color) { this.u.uSun.value.copy(sun); this.u.uSunCol.value.copy(sunColor); this.u.uCol.value.copy(body) }
-  update(dt: number, time: number, heightPx: number) {
+  /** wind in m/s: loose snow and breath are carried along by it. */
+  update(dt: number, time: number, heightPx: number, wind: THREE.Vector3) {
     this.u.uT.value = time; this.u.uPx.value = heightPx
     const slow = Math.exp(-dt * this.style.drag)
-    for (let i = 0; i < this.capacity; i++) if (this.life[i]! > 0) this.step(i, dt, slow)
+    for (let i = 0; i < this.capacity; i++) if (this.life[i]! > 0) this.step(i, dt, slow, wind)
     this.geometry.attributes.position!.needsUpdate = true; this.geometry.attributes.aA!.needsUpdate = true
   }
   private grain(i: number) { return this.look[i * 4 + 2]! <= this.style.grains }
-  private step(i: number, dt: number, slow: number) {
+  private step(i: number, dt: number, slow: number, wind: THREE.Vector3) {
     const k = i * 3, n = i * 4, left = Math.max(0, this.life[i]! - dt), age = 1 - left / this.span[i]!, grain = this.grain(i); this.life[i] = left
-    for (let axis = 0; axis < 3; axis++) this.speed[k + axis]! *= slow
+    this.speed[k] = wind.x + (this.speed[k]! - wind.x) * slow; this.speed[k + 1]! *= slow; this.speed[k + 2] = wind.z + (this.speed[k + 2]! - wind.z) * slow
     this.speed[k + 1]! -= (grain ? 7 : this.style.gravity) * dt
     for (let axis = 0; axis < 3; axis++) this.place[k + axis]! += this.speed[k + axis]! * dt
     this.look[n] = grain ? 0.95 * Math.min(1, 3 * (1 - age)) : this.style.opacity * Math.min(1, age * 14) * (1 - age); if (!grain) this.look[n + 1]! *= 1 + dt * this.style.growth; this.look[n + 3] = age

@@ -8,9 +8,9 @@ import type { WorldTex } from './textures.ts'
 export function rockMaterial(tex: WorldTex, rock: string): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: rock, roughness: 0.92 })
   m.onBeforeCompile = (s) => {
-    s.uniforms.tRock = { value: tex.rock }
+    s.uniforms.tRock = { value: tex.rock }; s.uniforms.tSnow = { value: tex.snow }
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz; vWn = mat3(instanceMatrix) * (normal / vec3(dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz)));')
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn; uniform sampler2D tRock; float cap;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn; uniform sampler2D tRock, tSnow; float cap;')
       .replace('#include <color_fragment>', `vec3 snowPos = vWp, wn = normalize(vWn); vec2 q = abs(wn.x) > abs(wn.z) ? vWp.zy : vWp.xy; vec3 rk = texture2D(tRock, q * 0.31).rgb, rk2 = texture2D(tRock, vWp.xz * 0.23).rgb;
         cap = smoothstep(0.34, 0.52, wn.y + (rk2.b - 0.5) * 0.4 + (rk.b - 0.5) * 0.25); float snowMask = cap; diffuseColor.rgb = mix(diffuseColor.rgb * (0.16 + 1.15 * rk.b), vec3(0.90, 0.92, 0.95), cap);`)
       .replace('#include <normal_fragment_maps>', '{ vec3 n = normalize(wn + vec3(rk.x - 0.5, 0.0, rk.y - 0.5) * 2.2 * (1.0 - cap) + vec3(0.0, cap * 0.5, 0.0)); normal = normalize((viewMatrix * vec4(n, 0.0)).xyz); }')

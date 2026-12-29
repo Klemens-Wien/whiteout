@@ -10,7 +10,7 @@ import { juryGate } from './jury.ts'
 import { clamp, round1 } from './math.ts'
 import { makeRace, runRace, type EntrySpec, type Race, type Racer } from './race.ts'
 import { hashSeed, makeRng } from './rng.ts'
-import { airDensity, makeWind, snowFriction, windForStart, type Conditions } from './wind.ts'
+import { airDensity, makeWind, raceAir, snowFriction, windForStart, type Conditions } from './wind.ts'
 
 /**
  * A competition from the start list to the result. No rendering, no player special cases: the player's jumps and
@@ -143,7 +143,7 @@ export class Competition {
       return { id: entry.id, legs: list, startAt, grid, form: f, wax: waxFactor(this.wax[entry.id] ?? 'universal', s.cond), isPlayer: playerDrives && entry.isPlayer, scheme: s.assist?.scheme }
     })
     const legLen = legs ? legs[0]! : distance
-    return makeRace({ course, entries, distance, mu: snowFriction(s.cond), rho: airDensity(s.cond), wind: s.cond.wind.mean * 0.7, seed: hashSeed(s.seed, 'race', st.index), gridCols: rd.start === 'order' ? 1 : rd.start === 'mass' ? 5 : 3, reserveScale: clamp((legLen / 10000) ** 0.45, 0.4, 1), assist: { corner: s.assist?.corner ?? 0, rhythm: s.assist?.rhythm, carry: s.assist?.carry } })
+    return makeRace({ course, entries, distance, mu: snowFriction(s.cond), rho: airDensity(s.cond), wind: s.cond.wind.mean * 0.7, air: raceAir(s.cond), seed: hashSeed(s.seed, 'race', st.index), gridCols: rd.start === 'order' ? 1 : rd.start === 'mass' ? 5 : 3, reserveScale: clamp((legLen / 10000) ** 0.45, 0.4, 1), assist: { corner: s.assist?.corner ?? 0, rhythm: s.assist?.rhythm, carry: s.assist?.carry } })
   }
   simulateRace(): Race { const r = runRace(this.buildRace(false)); this.recordRace(r); return r }
   recordRace(race: Race) {

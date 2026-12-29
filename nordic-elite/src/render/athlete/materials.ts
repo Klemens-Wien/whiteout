@@ -4,6 +4,7 @@ import { RIG, type AthleteAssets } from './assets.ts'
 import { suitMask } from './suits.ts'
 import type { Gender } from '../../sim/athlete.ts'
 import { AIR_PARS, RIPPLE, type AirUniforms } from './airflow.ts'
+import { DUST, FROST, frost } from './frost.ts'
 import { HAIR_LIGHT, HAIR_MOVE, HAIR_PARS, LASH } from './hairShader.ts'
 
 export type Four = [base: string, b: string, c: string, d: string]
@@ -49,11 +50,11 @@ export function gearMaterial(p: Slot[], { kit, gender, air, bare, xc, band }: Ge
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, alphaToCoverage: true }), head = RIG[gender].joints.head!
   const u = { uPal: paletteUniform(p), uMet: metalUniform(p), uBounce: bounce, uBare: { value: bare ? 1 : 0 }, uXc: { value: xc ? 1 : 0 }, uBand: { value: band ? 1 : 0 }, uHead: { value: new THREE.Vector3(head[0], head[1], head[2]) }, uShell: { value: kit.shell }, uH2: { value: new THREE.Color(kit.helmet2) }, uH3: { value: new THREE.Color(kit.helmet3) }, uK2: { value: new THREE.Color(kit.secondary) }, uK3: { value: new THREE.Color(kit.accent) } }
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u, air)
+    Object.assign(s.uniforms, u, air, { uFrost: frost })
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${AIR_PARS} attribute float _matid; uniform vec4 uPal[${SLOTS}]; uniform float uMet[${SLOTS}]; uniform float uBare, uBand; uniform vec3 uHead; varying vec4 vPal; varying float vMet; varying vec3 vB; varying float vY; varying vec2 vHair; flat varying float vId;`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nint id_ = int(_matid + .5); vPal = uPal[id_]; vMet = uMet[id_]; vId = float(id_); vB = position - uHead; vY = position.y; vHair = uv; if (uBand > .5 && id_ == 9) { float k = smoothstep(.052, .026, abs(vB.y - .092)); vec2 c = vec2(0., uHead.z + .012), q = (transformed.xz - c) / vec2(.0775, .0985); float l = length(q); transformed.xz = c + (transformed.xz - c) * mix(1., 1. / max(l, 1.), k); } if (uBare > .5 && (id_ == 6 || id_ == 7)) transformed = vec3(0., 1.6, 0.);\nif (id_ == 9) ' + HAIR_MOVE)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (abs(_matid - 9.) < .5) objectNormal = normalize(mix(objectNormal, normalize(position - uHead - vec3(0., .05, .01)), .82));').replace('#include <shadowmap_vertex>', CLEAR(0.016))
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vPal; varying float vMet; varying vec3 vB; varying float vY; varying vec2 vHair; flat varying float vId; uniform float uXc; uniform vec3 uBounce, uH2, uH3, uK2, uK3; uniform float uShell; vec3 hair_; ${EDGE} ${HAIR_PARS}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vPal; varying float vMet; varying vec3 vB; varying float vY; varying vec2 vHair; flat varying float vId; uniform float uXc; uniform vec3 uBounce, uH2, uH3, uK2, uK3; uniform float uShell; vec3 hair_; ${EDGE} ${HAIR_PARS} ${FROST}`)
       .replace('#include <color_fragment>', `diffuseColor.rgb = vPal.rgb; float bump_ = 0.;
         if (vId == 5.) { float x = abs(vB.x), y = vB.y, z = vB.z, a = 0., b = 0.;                  // helmet shells
           if (uShell < .5) { a = cut_(.02 - x); b = cut_(.026 - x) - a; }
@@ -66,7 +67,7 @@ export function gearMaterial(p: Slot[], { kit, gender, air, bare, xc, band }: Ge
         else if (vId == 13.) { float y = vB.y; diffuseColor.rgb = mix(diffuseColor.rgb, uK2, cut_(.0125 - abs(y - .092))); diffuseColor.rgb = mix(diffuseColor.rgb, uK3, max(cut_(.0022 - abs(y - .109)), cut_(.0022 - abs(y - .075)))); float an = atan(vB.x, vB.z - .02); bump_ = sin(an * 130.) * smoothstep(.03, .008, fwidth(an)); diffuseColor.rgb *= .93 + .07 * bump_; }
         else if (vId == 9.) { hair_ = strands_(vHair); if (hair_.y < .06) discard; diffuseColor = vec4(diffuseColor.rgb * hair_.x, hair_.y); bump_ = hair_.z * 1.1; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vId == 9. ? .82 : vPal.a;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMet;')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if (vId == 9.) normal = normalize(vNormal); if (bump_ != 0.) normal = normalize(normal + vec3(bump_ * .22, 0., 0.));')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if (vId == 9.) normal = normalize(vNormal); if (bump_ != 0.) normal = normalize(normal + vec3(bump_ * .22, 0., 0.));\n' + DUST('step(2.5, vId) * step(vId, 4.5) * smoothstep(.22, .03, vB.y) * .75'))
       .replace('#include <opaque_fragment>', BOUNCE + HAIR_LIGHT + '\n#include <opaque_fragment>')
   }
   m.customProgramCacheKey = () => 'ne-gear'
@@ -80,15 +81,15 @@ export function suitMaterial(a: AthleteAssets, { kit, gender, disc, skin, air, b
   const m = new THREE.MeshStandardMaterial({ map: suitMask(kit.code, disc), normalMap: a.folds[disc], normalScale: new THREE.Vector2(loose ? 1.1 : 1.25, loose ? 1.1 : 1.25), roughness: loose ? 0.92 : 0.8 })
   const u = { uK: { value: col.map((c) => new THREE.Color(c)) }, uShade: { value: a.suitShade }, uSkin: { value: new THREE.Color(skin) }, uNeck: { value: new THREE.Vector4(nk[1] + (gender === 'm' ? 0.019 : 0.024), nk[2], loose ? 1 : 0, 1) }, uBounce: bounce, uLoose: { value: loose ? 0.0062 : 0.002 }, uUnder: { value: new THREE.Vector4(joints.spine2![1]! - 0.02, joints.neck![1]! - 0.03, joints.armL![0]! - 0.02, bib ? (gender === 'm' ? 0.011 : 0.02) : 0) }, uCuff: { value: new THREE.Vector2(joints.handL![0]! - 0.045, loose ? 0.315 : 0.24) } }
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u, air)
+    Object.assign(s.uniforms, u, air, { uFrost: frost })
     s.vertexShader = flutter(s.vertexShader, 'smoothstep(.24, .42, position.y) * smoothstep(1.50, 1.30, position.y)').replace('#include <skinning_vertex>', 'transformed -= objectNormal * uUnder.w * smoothstep(uUnder.x, uUnder.x + .05, position.y) * smoothstep(uUnder.y, uUnder.y - .05, position.y) * smoothstep(uUnder.z, uUnder.z - .04, abs(position.x)) + objectNormal * (.021 * smoothstep(uCuff.x, uCuff.x + .02, abs(position.x)) + .014 * smoothstep(uCuff.y, uCuff.y - .03, position.y));\n#include <skinning_vertex>').replace('#include <common>', '#include <common>\nuniform vec4 uUnder; uniform vec2 uCuff;').replace('#include <shadowmap_vertex>', CLEAR(0.012)).replace('#include <common>', '#include <common>\nvarying vec3 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB = position;')
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 uK[4], uSkin, uBounce; uniform vec4 uNeck; uniform sampler2D uShade; varying vec3 vB; float skin_ = 0.; vec3 fold_; ${EDGE}`)
-      .replace('#include <map_fragment>', `fold_ = texture2D(normalMap, vNormalMapUv).xyz; vec3 k_ = texture2D(map, vMapUv).rgb - .5, w_ = max(fwidth(k_) * .7, vec3(.012)); k_ = smoothstep(-w_, w_, k_); float sh_ = texture2D(uShade, vMapUv).r;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 uK[4], uSkin, uBounce; uniform vec4 uNeck; uniform vec2 uCuff; uniform sampler2D uShade; varying vec3 vB; float skin_ = 0.; vec3 fold_; ${EDGE} ${FROST}`)
+      .replace('#include <map_fragment>', `if (abs(vB.x) > uCuff.x + .026) discard; fold_ = texture2D(normalMap, vNormalMapUv).xyz; vec3 k_ = texture2D(map, vMapUv).rgb - .5, w_ = max(fwidth(k_) * .7, vec3(.012)); k_ = smoothstep(-w_, w_, k_); float sh_ = texture2D(uShade, vMapUv).r;
         diffuseColor.rgb = mix(mix(mix(uK[0], uK[1], k_.r), uK[2], k_.g), uK[3], k_.b) * (.62 + .38 * sh_) * mix(1., .34 + .92 * fold_.z, .8);
         float fw_ = fwidth(vMapUv.x) + fwidth(vMapUv.y); if (uNeck.z > .5) { vec2 q_ = fract(vMapUv * 420.) - .5; diffuseColor.rgb *= 1. - .10 * smoothstep(.2, .12, length(q_)) * smoothstep(.0016, .0004, fw_); } else { float kn_ = sin((vMapUv.x + vMapUv.y) * 3600.) * sin((vMapUv.x - vMapUv.y) * 3600.); diffuseColor.rgb *= 1. + kn_ * .05 * smoothstep(.0009, .0002, fw_); }
         if (abs(vB.x) < .1) { float n_ = max(cut_(vB.y - uNeck.x), step(.079, vB.z - uNeck.y) * step(uNeck.x - .024, vB.y)); if (uNeck.w > .5) { if (n_ > .5) discard; } else { diffuseColor.rgb = mix(diffuseColor.rgb, uSkin * .92, n_); skin_ = n_; } }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor - k_.b * .10, .55, skin_);')
-      .replace('#include <normal_fragment_maps>', 'vec3 mapN = vec3((fold_.xy * 2. - 1.) * normalScale * (1. - skin_) * mix(.32, 1., smoothstep(.46, .78, vB.y)), 0.); mapN.z = sqrt(max(.08, 1. - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN);')
+      .replace('#include <normal_fragment_maps>', 'vec3 mapN = vec3((fold_.xy * 2. - 1.) * normalScale * (1. - skin_) * mix(.32, 1., smoothstep(.46, .78, vB.y)), 0.); mapN.z = sqrt(max(.08, 1. - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN);' + DUST('smoothstep(.42, .16, vB.y) * .35'))
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor *= mix(.45, 1., skin_);')
       .replace('#include <opaque_fragment>', `float rim_ = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += diffuseColor.rgb * rim_ * .12;` + BOUNCE + '\n#include <opaque_fragment>')
   }

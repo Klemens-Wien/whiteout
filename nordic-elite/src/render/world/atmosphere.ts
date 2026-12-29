@@ -14,6 +14,8 @@ export interface Atmosphere {
   /** Fraction of the clear-day sunlight, drives glints and warm rims on snow. */
   sunlight: number
   sky: SkyLook
+  /** Shadows of drifting clouds: how dark, how wide in metres, how much of the ground, how fast in m/s. */
+  shade?: { depth: number; size: number; cover: number; pace: number }
   /** How dark the land lies outside the floodlit venue, 0..1. */
   dim?: number
   /** Floodlight that takes over the shadows from the sun: height and turn against the sun in degrees. */
@@ -32,6 +34,7 @@ function clearDay(low: number): Mood {
     ground: mixC('#aab8c9', '#a3adbd', low), haze: 0.00009, fog: lerp(0.00012, 0.00024, low), fogBase: 0, fogFall: 0.011, mist: lerp(0.4, 1, low),
     env: lerp(0.72, 0.66, low), exposure: lerp(0.78, 0.9, low), night: 0, snowfall: 0, flood: false, lamps: 0.12, sunlight: 1,
     sky: { cover: lerp(0.3, 0.36, low), density: 1.9, base: 1.7, thick: 1.0, scale: 1.15, cirrus: 0.75, disc: 40, sun: mixC('#fff4e6', '#ffc995', low), top: C('#8fb0d8', 0.8), bottom: mixC('#7f93b0', '#6f7c98', low), belt: mixC('#000000', '#3a2430', low) },
+    shade: { depth: 0.55, size: 520, cover: 0.27, pace: 6 },
   }
 }
 /** After sunset: cold snow under white floodlight, the last orange light only grazes edges and clouds. */
@@ -43,7 +46,19 @@ function dusk(): Mood {
   }
 }
 const overcast = (cover: number, light: number): SkyLook => ({ cover, density: 3.4, base: 1.1, thick: 0.9, scale: 1.35, cirrus: 0, disc: 0, sun: C('#eef1f5', light), top: C('#c3cfdc', 1), bottom: C('#66738a', 0.62), belt: C('#000000') })
-const COVERED: Record<Exclude<Weather, 'sun' | 'dusk'>, () => Mood> = {
+/** Fair-weather clouds sail over the sun: bright patches wander across the forest. */
+function brightDay(low: number): Mood {
+  const day = clearDay(low); return { ...day, sunIntensity: day.sunIntensity * 0.94, env: day.env * 1.08, sunlight: 0.9, sky: { ...day.sky, cover: 0.4, density: 2.5, thick: 1.15, scale: 1.45, cirrus: 0.3 }, shade: { depth: 0.8, size: 330, cover: 0.44, pace: 9 } }
+}
+const COVERED: Record<Exclude<Weather, 'sun' | 'bright' | 'dusk'>, () => Mood> = {
+  wind: () => ({
+    sunColor: C('#fff3e4'), sunIntensity: 5.2, zenith: C('#4d6d96'), horizon: C('#b4c4d6'), glow: C('#4a4132'), ground: C('#9caabb'), haze: 0.0003, fog: 0.0006, fogBase: 0, fogFall: 0.013, mist: 0.35,
+    env: 0.98, exposure: 0.88, night: 0, snowfall: 0, flood: false, lamps: 0.4, sunlight: 0.65, sky: { ...overcast(0.45, 1.5), density: 2.7, base: 1.3, thick: 0.95, scale: 1.7, cirrus: 0.7, disc: 22, top: C('#9fb4d0', 0.95), bottom: C('#6d7b92', 0.8) }, shade: { depth: 0.86, size: 240, cover: 0.52, pace: 21 },
+  }),
+  storm: () => ({
+    sunColor: C('#e6ebf0'), sunIntensity: 1.2, zenith: C('#848e99'), horizon: C('#b3bbc4'), glow: C('#060606'), ground: C('#9ba3ad'), haze: 0.0034, fog: 0.0026, fogBase: 0, fogFall: 0.006, mist: 0.9,
+    env: 1.45, exposure: 1.7, night: 0, snowfall: 1.6, flood: true, lamps: 2.6, sunlight: 0.03, sky: overcast(0.9, 0.7),
+  }),
   cloud: () => ({
     sunColor: C('#eaf0f7'), sunIntensity: 1.9, zenith: C('#6f8093'), horizon: C('#b2bfcc'), glow: C('#1c1a16'), ground: C('#97a3b1'), haze: 0.00016, fog: 0.0005, fogBase: 0, fogFall: 0.011, mist: 0.8,
     env: 1.35, exposure: 1.24, night: 0, snowfall: 0, flood: false, lamps: 0.7, sunlight: 0.12, sky: overcast(0.62, 1.1),
@@ -76,9 +91,14 @@ const direction = (az: number, el: number) => new THREE.Vector3(Math.sin(az) * M
 /** One atmosphere for everything. sun = true position for real places, azimuth relative to +z towards +x, degrees. */
 export function makeAtmosphere(look: VenueLook, c: Conditions, sun?: { az: number; el: number }): Atmosphere {
   const az = (sun?.az ?? look.sunAz) * DEG, height = sunHeight(c.weather, look, c.hour, sun?.el), el = height * DEG
-  const mood = c.weather === 'sun' ? clearDay(1 - smoothstep(8, 24, height)) : c.weather === 'dusk' ? dusk() : COVERED[c.weather]()
+  const low = 1 - smoothstep(8, 24, height), mood = c.weather === 'sun' ? clearDay(low) : c.weather === 'bright' ? brightDay(low) : c.weather === 'dusk' ? dusk() : COVERED[c.weather]()
   return { ...mood, sunDir: direction(az, el), keyDir: mood.key && direction(az + mood.key.turn * DEG, mood.key.height * DEG) }
 }
 export function applyAtmosphere(a: Atmosphere) {
-  ATM.set([a.horizon.r, a.horizon.g, a.horizon.b, a.haze, a.glow.r, a.glow.g, a.glow.b, a.fog, a.sunDir.x, a.sunDir.y, a.sunDir.z, a.fogBase, a.fogFall, a.mist, a.dim ?? a.night, 0, a.zenith.r, a.zenith.g, a.zenith.b, a.sunlight])
+  ATM.set([a.horizon.r, a.horizon.g, a.horizon.b, a.haze, a.glow.r, a.glow.g, a.glow.b, a.fog, a.sunDir.x, a.sunDir.y, a.sunDir.z, a.fogBase, a.fogFall, a.mist, a.dim ?? a.night, a.shade?.depth ?? 0, a.zenith.r, a.zenith.g, a.zenith.b, a.sunlight, ATM[20]!, ATM[21]!, a.shade?.size ?? 500, a.shade?.cover ?? 0])
+}
+/** Clouds sail with the wind. `x` and `z` give its direction. */
+export function driftClouds(a: Atmosphere, wind: { x: number; z: number }, dt: number) {
+  if (!a.shade) return
+  const s = Math.hypot(wind.x, wind.z) || 1; ATM[20]! += (wind.x / s) * a.shade.pace * dt; ATM[21]! += (wind.z / s) * a.shade.pace * dt
 }

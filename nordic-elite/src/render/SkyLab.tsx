@@ -7,7 +7,7 @@ import { installAtmosphere } from './world/air.ts'
 import { applyAtmosphere, makeAtmosphere } from './world/atmosphere.ts'
 import { bakeSky } from './world/sky/bake.ts'
 
-const MOODS: [Conditions['weather'], number, number][] = [['sun', 22, 12], ['sun', 9, 9], ['dusk', 4.5, 16], ['cloud', 15, 12], ['flurry', 14, 12], ['snow', 12, 12], ['fog', 12, 12], ['night', 0, 19]]
+const MOODS: [Conditions['weather'], number, number][] = [['sun', 22, 12], ['sun', 9, 9], ['dusk', 4.5, 16], ['bright', 20, 12], ['cloud', 15, 12], ['wind', 15, 12], ['flurry', 14, 12], ['snow', 12, 12], ['storm', 12, 12], ['fog', 12, 12], ['night', 0, 19]]
 /** Developer view: every weather mood towards the sun, across it and away from it. ?lab=sky&q=512&only=2 */
 export function SkyLab() {
   const ref = useRef<HTMLDivElement>(null)

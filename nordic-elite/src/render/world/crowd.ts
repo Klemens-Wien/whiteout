@@ -1,3 +1,4 @@
+import { GLSL_WIND, air } from './windField.ts'
 import * as THREE from 'three'
 import { AthleteModel } from '../athlete/AthleteModel.ts'
 import { CHEER, stand, mix } from '../athlete/pose.ts'
@@ -54,7 +55,6 @@ export function buildCrowd(tex: THREE.Texture, seats: Seat[], fill: number, live
 }
 
 /** Cloth on poles: wind flags at the hill and national flags in the stadium. */
-export const windState = { dir: { value: new THREE.Vector2(0, -1) }, power: { value: 0.4 } }
 export function buildFlags(items: { p: [number, number, number]; cell: number; w: number; h: number }[], accent: string): THREE.Mesh {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 384; const g2 = c.getContext('2d')!
   NATIONS.forEach((n, i) => drawFlag(g2, n.flag, (i % 8) * 128, Math.floor(i / 8) * 128, 128, 128)); g2.fillStyle = accent; g2.fillRect(7 * 128, 256, 128, 128); g2.fillStyle = '#f08a1c'; g2.fillRect(6 * 128, 256, 128, 128)
@@ -63,9 +63,10 @@ export function buildFlags(items: { p: [number, number, number]; cell: number; w
   g.setAttribute('aP', new THREE.InstancedBufferAttribute(new Float32Array(items.flatMap((i) => i.p)), 3)); g.setAttribute('aS', new THREE.InstancedBufferAttribute(new Float32Array(items.flatMap((i) => [i.cell, i.w, i.h])), 3)); g.instanceCount = items.length
   const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide })
   m.onBeforeCompile = (s) => {
-    s.uniforms.tA = { value: tex }; s.uniforms.uT = crowdState.time; s.uniforms.uW = windState.dir; s.uniforms.uP = windState.power
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aP; attribute vec3 aS; uniform float uT, uP; uniform vec2 uW; varying vec2 vU; varying float vW;')
-      .replace('#include <begin_vertex>', `float k = clamp(uP, 0.0, 1.0), q = position.x, ph = aP.x * 1.7 + aP.z; float wob = sin(uT * (5.0 + 5.0 * k) - q * 7.0 + ph) * q * (0.10 + 0.05 * k); float droop = (1.0 - k) * 1.25 * q; vec2 sd = vec2(-uW.y, uW.x);
+    s.uniforms.tA = { value: tex }; s.uniforms.uT = crowdState.time; Object.assign(s.uniforms, air)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aP; attribute vec3 aS; uniform float uT; varying vec2 vU; varying float vW;' + GLSL_WIND)
+      .replace('#include <begin_vertex>', `vec2 wind_ = airAt(aP.xz + vec2(fract(aP.y) * 9.0)); float speed_ = length(wind_), k = smoothstep(0.2, 4.4, speed_), q = position.x, ph = aP.x * 1.7 + aP.z; vec2 uW = speed_ > 0.01 ? wind_ / speed_ : uFront;
+        float wob = mix(sin(uT * 2.6 - q * 3.6 + ph) * 0.07, sin(uT * 9.6 - q * 8.0 + ph + position.y * 1.6) * 0.13 + sin(uT * 15.3 - q * 14.0 - ph) * 0.05, k) * q; float droop = (1.0 - k) * 1.32 * q + sin(uT * 3.3 + ph) * 0.05 * q; vec2 sd = vec2(-uW.y, uW.x);
         float cs = cos(droop), sn = sin(droop); vec3 transformed = aP + vec3(uW.x, 0.0, uW.y) * q * cs * aS.y + vec3(sd.x, 0.0, sd.y) * wob * aS.y + vec3(0.0, position.y * aS.z - q * sn * aS.y, 0.0); vU = vec2((mod(aS.x, 8.0) + q * 0.98 + 0.01) / 8.0, 1.0 - (floor(aS.x / 8.0) - position.y * 0.98 + 0.01) / 3.0); vW = wob;`)
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tA; varying vec2 vU; varying float vW;').replace('#include <map_fragment>', 'diffuseColor.rgb = texture2D(tA, vU).rgb * (0.9 + vW * 2.2);')
   }

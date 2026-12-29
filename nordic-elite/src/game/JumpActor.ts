@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import { AthleteModel, type AthleteOptions } from '../render/athlete/AthleteModel.ts'
+import { Trail, landing, type Going } from './tracks.ts'
+import type { SnowMarks } from '../render/world/marks.ts'
 import { mannerOf, moodOf, personal, type Manner } from '../render/athlete/manner.ts'
 import * as P from '../render/athlete/pose.ts'
 import type { HillModel } from '../render/world/HillModel.ts'
@@ -15,6 +17,8 @@ export class JumpActor {
   model: AthleteModel
   pos = new THREE.Vector3(); vel = new THREE.Vector3(0, 0, 1)
   air: JumpAir = STILL
+  /** Snow surface that keeps the tracks of the skis, and how soft it is. */
+  marks: SnowMarks | null = null; going: Going = landing('packed'); private trail = new Trail()
   private manner: Manner; private calm: JumpAir = { ...STILL }; private eyes = new THREE.Vector3()
   private hill: HillModel; private pitch = 0; private t = 0; private crashT = 0; private spin = 0
   constructor(hill: HillModel, opts: AthleteOptions) { this.hill = hill; this.manner = mannerOf(JSON.stringify(opts.look)); this.model = new AthleteModel(opts); this.model.rotation.order = 'YXZ' }
@@ -53,7 +57,7 @@ export class JumpActor {
     m.position.set(o.x + x, o.y + y + 0.015, o.z + z); m.rotation.set(this.pitch, b.crashed && b.phase !== 'flight' ? this.spin * 0.7 : 0, b.phase === 'flight' ? -b.r * 0.16 : 0)
     this.pos.copy(m.position)
     if (b.phase === 'flight') this.vel.set(0, b.vy, b.vx).normalize(); else { const an = b.phase === 'inrun' || b.phase === 'gate' ? H.inrun(b.dist).angle : H.landAngle(z); this.vel.set(0, -Math.sin(an), Math.cos(an)) }
-    m.update(this.alive(pose, b, dt, cheer), dt, rate)
+    m.update(this.alive(pose, b, dt, cheer), dt, rate); if (this.marks && b.phase === 'outrun' && dt > 0) this.trail.leave(this.marks, m, this.going)
   }
   /** Own posture, the gust in the suit and on the skis, and the face. */
   private alive(base: P.Pose, s: JumpState, dt: number, cheer: number): P.Pose {

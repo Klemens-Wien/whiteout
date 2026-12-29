@@ -7,7 +7,8 @@ import { AthleteModel, type AthleteOptions } from '../render/athlete/AthleteMode
 import { exhale } from './vapour.ts'
 import { mannerOf, moodOf, personal, recover, type Manner } from '../render/athlete/manner.ts'
 import * as P from '../render/athlete/pose.ts'
-import { windAt, windForce } from '../render/world/windField.ts'
+import { Trail, skiing } from './tracks.ts'
+import { followClock, windAt, windForce } from '../render/world/windField.ts'
 import { NO_SHIFT, type Stage } from '../render/Stage.ts'
 import { BeatRing } from '../render/world/beatRing.ts'
 import { crowdState } from '../render/world/crowd.ts'
@@ -36,7 +37,7 @@ interface Shadow { m: AthleteModel; id: string; name: string; dist: number; d: n
 export type RaceStageName = 'intro' | 'count' | 'run' | 'finish' | 'over'
 export interface RaceHud { stage: RaceStageName; count: number; t: number; me: Racer | null; rank: number; field: number; speed: number; dist: number; total: number; section: string; grade: number; reserve: number; fatigue: number; exhausted: boolean; gapA: number; gapB: number; nameA: string; nameB: string; natA: string; natB: string; beat: number; beatOn: boolean; tap: string; tapAt: number; combo: number; tuckable: boolean; off: boolean; draft: number; lap: number; laps: number; startIn: number; split: { label: string; gap: number; rank: number; at: number } | null; leg: number; skid: number; ghost: number; scheme: PushScheme; effort: number; level: number; edge: boolean; bend: number }
 
-interface Actor { r: Racer; m: AthleteModel; manner: Manner; x: number; y: number; z: number; px: number; py: number; pz: number; hd: number; lean: number; seen: number; rank: number; ath: string; acc: number }
+interface Actor { r: Racer; m: AthleteModel; manner: Manner; trail: Trail; x: number; y: number; z: number; px: number; py: number; pz: number; hd: number; lean: number; seen: number; rank: number; ath: string; acc: number }
 
 export class RacePlay {
   hud: RaceHud = { stage: 'intro', count: 3, t: 0, me: null, rank: 1, field: 1, speed: 0, dist: 0, total: 1, section: '', grade: 0, reserve: 1, fatigue: 0, exhausted: false, gapA: NaN, gapB: NaN, nameA: '', nameB: '', natA: '', natB: '', beat: 0, beatOn: false, tap: 'none', tapAt: -9, combo: 0, tuckable: false, off: false, draft: 0, lap: 1, laps: 1, startIn: 0, split: null, leg: 0, skid: 0, ghost: NaN, scheme: 'beat', effort: 0, level: 1, edge: false, bend: 0 }
@@ -52,7 +53,7 @@ export class RacePlay {
     this.stage = stage; this.setup = setup; this.race = setup.race; this.course = setup.race.spec.course; this.focusId = setup.playerId ?? setup.race.racers[0]!.id; effort.reset(); setGameKeys(true)
     this.intent = new RaceIntent(setup.intent ?? raceOptions(LEVELS.standard)); this.hud.scheme = this.target.spec.scheme ?? 'beat'
     const scene = stage.venue!.scene
-    for (const r of this.race.racers) { const m = this.model(r); scene.add(m); this.actors.push({ r, m, manner: mannerOf(r.athlete.id), x: 0, y: 0, z: 0, px: 0, py: 0, pz: 0, hd: 0, lean: 0, seen: 0, rank: 0, ath: r.athlete.id, acc: 0 }) }
+    for (const r of this.race.racers) { const m = this.model(r); scene.add(m); this.actors.push({ r, m, manner: mannerOf(r.athlete.id), trail: new Trail(), x: 0, y: 0, z: 0, px: 0, py: 0, pz: 0, hd: 0, lean: 0, seen: 0, rank: 0, ath: r.athlete.id, acc: 0 }) }
     if (setup.playerId && this.hud.scheme !== 'beat' && setup.beatRing !== false) { this.ring = new BeatRing(); scene.add(this.ring) }
     if (setup.ghost) { const m = new AthleteModel(setup.ghost.look); m.rotation.order = 'YXZ'; m.traverse((o) => { const q = o as THREE.Mesh; if (q.isMesh) { q.castShadow = false; const f = (x: THREE.Material) => { x.transparent = true; x.opacity = 0.34; x.depthWrite = true }; Array.isArray(q.material) ? q.material.forEach(f) : f(q.material) } }); scene.add(m); this.ghost = { race: setup.ghost.race, read: raceTape().load(splitTape(setup.ghost.tape).data).reader(), m } }
     if (setup.live) setup.live.riders.forEach((q, i) => { const m = new AthleteModel(q.look); m.rotation.order = 'YXZ'; scene.add(m); this.shadows.push({ m, id: q.id, name: q.name, dist: 0, d: (i % 2 ? 1 : -1) * (1.3 + 1.3 * (i >> 1)), v: 0, phase: 0, side: 1, tech: 'start', time: 0 }) })
@@ -94,12 +95,12 @@ export class RacePlay {
       if (!me && race.done && h.stage === 'run') this.go('finish')
       if (h.stage === 'finish' && this.t > (me ? 7 : 4)) this.go('over')
     }
-    this.updateActors(Math.max(dt, 1e-4), clamp(this.acc / RACE_DT, 0, 1), dt > 0); this.fillHud(dt); this.camera(dt); this.beatRing(dt)
+    followClock(this.race.t); this.updateActors(Math.max(dt, 1e-4), clamp(this.acc / RACE_DT, 0, 1), dt > 0); this.fillHud(dt); this.camera(dt); this.beatRing(dt)
     const near = Math.abs(((tgt.dist + 60) % this.course.length) - 60) < 120 ? 0.85 : 0.45; crowdState.excite.value = damp(crowdState.excite.value, h.stage === 'finish' ? 1 : h.stage === 'run' ? near : 0.2, 1.5, dt)
   }
   private place(a: Actor, both: boolean) { const p = this.course.pos(a.r.dist, a.r.d); a.x = p.x; a.y = p.h + 0.035; a.z = p.z; a.hd = p.heading; if (both) { a.px = a.x; a.py = a.y; a.pz = a.z } }
   private updateActors(dt: number, f: number, live: boolean) {
-    const cam = this.stage.camera.position, { lod: [d0, d1], close } = this.stage.quality, order = this.actors.map((a) => a.rank).sort((p, q) => p - q), full = Math.min(d0, order[Math.min(close, order.length) - 1]!), T = this.stage.t, spray = this.stage.venue!.spray, fwd = this.tmp
+    const cam = this.stage.camera.position, { lod: [d0, d1], close } = this.stage.quality, order = this.actors.map((a) => a.rank).sort((p, q) => p - q), full = Math.min(d0, order[Math.min(close, order.length) - 1]!), T = this.stage.t, { spray, marks, conditions } = this.stage.venue!, going = skiing(conditions.snow), fwd = this.tmp
     this.stage.camera.getWorldDirection(fwd)
     for (const a of this.actors) {
       const r = a.r, x = lerp(a.px, a.x, f), y = lerp(a.py, a.y, f), z = lerp(a.pz, a.z, f), dx = x - cam.x, dy = y - cam.y, dz = z - cam.z, dist = Math.hypot(dx, dy, dz), behind = dx * fwd.x + dy * fwd.y + dz * fwd.z < -4
@@ -125,6 +126,7 @@ export class RacePlay {
       else pose = P.skateV2(cyc, pw, r.v)
       if (r.tech !== 'fall') pose = this.alive(a, pose, { pw, kap })
       a.m.update(pose, adt, rate)
+      if (live && marks && dist < 60) a.trail.leave(marks, a.m, going)
       if (live && dist < 22) exhale(this.stage.venue!, a.m, { cycle: T * (0.55 + 0.35 * pw) + r.index * 0.37, heading: a.hd, speed: r.v }, adt)
       if (live && dist < 45) { const push = r.tech === 'v1' || r.tech === 'v2' || r.tech === 'start'; if (r.skid > 0.12 || r.tech === 'brake') spray.emit(x, y, z, 0, 0.8, 0, 2.4, 2, 0.4); else if (!push && r.v > 7 && Math.random() < 0.45) spray.emit(x - Math.sin(a.hd) * 0.8, y, z - Math.cos(a.hd) * 0.8, Math.sin(a.hd) * r.v * 0.45, 0.45, Math.cos(a.hd) * r.v * 0.45, 0.9, 1, 0.16); else if (push && r.phase < 0.16 && Math.random() < 0.5) spray.emit(x - Math.cos(a.hd) * -r.side * 0.4, y, z + Math.sin(a.hd) * -r.side * 0.4, 0, 0.4, 0, 1.1, 1, 0.22); else if (r.tech === 'fall' && r.v > 2) spray.emit(x, y, z, 0, 1.4, 0, 3.4, 4, 0.5) }
     }

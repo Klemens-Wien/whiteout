@@ -5,7 +5,7 @@ import { overall, type Athlete, type Gender } from '../sim/athlete.ts'
 import { Competition } from '../sim/competition.ts'
 import { hashSeed } from '../sim/rng.ts'
 import { eventCompetition, isJunior, type CupId, type SeasonEvent } from '../sim/season.ts'
-import type { Conditions } from '../sim/wind.ts'
+import { withWeather, type Conditions } from '../sim/wind.ts'
 import { game, roster } from '../state/store.ts'
 import { startSession } from './flow.ts'
 import { playerControl } from '../input/levels.ts'
@@ -24,5 +24,5 @@ export function startQuick(o: QuickOptions) {
   const c = eventCompetition(e, { year, roster: roster(), gender: g, player, length: st.length, assist: playerControl(st), size: st.field, level: st.level })
   if (o.weather === 'auto') return startSession(c, { kind: 'quick' })
   const k = rollConditions(v, seed), w = o.weather
-  return startSession(new Competition({ ...c.spec, cond: { ...k, weather: w, hour: w === 'night' ? 19 : 12, snow: w === 'snow' ? 'fresh' : k.snow === 'fresh' ? 'packed' : k.snow } }), { kind: 'quick' })
+  return startSession(new Competition({ ...c.spec, cond: { ...withWeather(k, w), hour: w === 'night' ? 19 : w === 'dusk' ? 16 : 12 } }), { kind: 'quick' })
 }

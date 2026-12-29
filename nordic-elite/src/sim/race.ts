@@ -1,3 +1,4 @@
+import { tailWind, type RaceAir } from './wind.ts'
 import type { Athlete, Skills } from './athlete.ts'
 import { sk } from './athlete.ts'
 import type { Course } from './course.ts'
@@ -36,6 +37,8 @@ export interface RaceSpec {
   mu: number               // snow friction
   rho: number
   wind: number             // m/s, direction fixed in the venue frame (from -z)
+  /** Gusty wind and falling snow. Without it the wind is even, as in the trials against the clock. */
+  air?: RaceAir
   seed: number
   gridCols: number
   reserveScale: number     // short races use proportionally smaller reserves
@@ -127,6 +130,12 @@ export function stepRace(r: Race, player: Record<string, RaceInput>, dt = RACE_D
   r.done = r.racers.every((a) => a.finished)
 }
 
+/** New snow slows whoever breaks the trail; skiers behind glide in the packed line. */
+function ploughing(r: Race, a: Racer): number {
+  const powder = r.spec.air?.powder ?? 0; return powder ? 1 + powder * (0.13 - 0.11 * Math.min(1, a.draft / 0.26)) * Math.min(1, 0.35 + r.t / 700) : 1
+}
+/** How much it pays to stay behind others: head wind and new snow, 0..1. */
+const shelter = (r: Race) => { const w = r.spec.air; return w ? clamp01((Math.hypot(w.x, w.z) - 1) * 0.25 + w.powder * 0.5) : 0 }
 /** Bend technique: more hold, less thrust. On a straight it only costs speed. */
 const EDGE = { grip: 1.24, power: 0.55 }
 const RHYTHM_CHANGE: Record<PushQuality, number> = { none: 0, perfect: 0.16, good: 0.06, off: -0.14, hasty: -0.2 }
@@ -235,10 +244,10 @@ function move(r: Race, a: Racer, oi: number, dt: number) {
   // --- forces ---------------------------------------------------------------------------------
   const cda = { start: 0.56, v1: 0.58, v2: 0.55, double: 0.48, glide: 0.42, tuck: 0.24, brake: 0.62, fall: 0.5, finish: 0.6 }[tech] * (1 - a.draft)
   const hd = course.at(course.heading, a.dist)
-  const rel = a.v + r.spec.wind * -Math.cos(hd)
+  const rel = a.v - (r.spec.air ? tailWind(r.spec.air, { x: course.at(course.x, a.dist), z: course.at(course.z, a.dist), heading: hd }, r.t) : r.spec.wind * Math.cos(hd))
   const offTrack = Math.abs(a.d) > half - 0.2
   a.off = offTrack
-  const glide = mu * a.spec.wax * (offTrack ? 3.4 : 1)
+  const glide = mu * a.spec.wax * (offTrack ? 3.4 : 1) * ploughing(r, a)
   const thrust = Math.min(175, a.power * b.eff * rhythmGain / Math.max(1.1, a.v)) * (a.stroke ? pulse(a.phase) : 1)
   let f = thrust - b.mass * G * Math.sin(theta) - glide * b.mass * G * Math.cos(theta) - 0.5 * rho * cda * rel * Math.abs(rel)
   if (inp.brake) f -= b.mass * 3.4 * smoothstep(0.5, 4, a.v)
@@ -328,8 +337,8 @@ function think(r: Race, a: Racer, oi: number, dt: number) {
   if (front && gapF < 5 && togo > b.sprintFrom && b.attackT <= 0) {
     const stronger = body.cp * (0.8 + 0.4 * left) > front.body.cp * (0.8 + 0.4 * (front.body.reserve / front.body.reserveMax)) * 1.015
     const wait = style === 'closer' || (style === 'pack' && prog < 0.75) || !stronger
-    if (wait && a.blockedBy < 0) pace -= 0.05 + 0.08 * a.draft       // sit in and save energy
-    if (!wait && b.rng.chance(0.02 + 0.05 * b.aggression * (grade > 0.03 ? 2 : 0.6)) && left > 0.4) { b.attackT = b.rng.range(7, 14); b.duel = front.index }
+    const pays = shelter(r); if (wait && a.blockedBy < 0) pace -= 0.05 + (0.08 + 0.06 * pays) * a.draft       // sit in and save energy
+    if (!wait && b.rng.chance((0.02 + 0.05 * b.aggression * (grade > 0.03 ? 2 : 0.6)) * (1 - 0.5 * pays)) && left > 0.4) { b.attackT = b.rng.range(7, 14); b.duel = front.index }
   }
   if (front && gapF >= 5 && gapF < 30 && left > plan - 0.08) pace += 0.05 + 0.05 * b.aggression   // close the gap
   if (back && gapB < 4 && back.v > a.v + 0.25 && left > 0.35 && prog > 0.3) pace += 0.06 * b.aggression + 0.03   // answer an attack

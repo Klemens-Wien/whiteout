@@ -15,8 +15,10 @@ const SURFACE = /* glsl */ `
   vec3 a = texture2D(tSnow, vWp.xz * 0.37).rgb, a2 = texture2D(tSnow, vWp.zx * 1.31 + 0.2).rgb, b = texture2D(tSnow, vWp.xz * 0.043 + 0.3).rgb, big = texture2D(tSnow, vWp.zx * 0.0061 + 0.7).rgb;
   float wild = 1.0 - vSurf.y * 0.8;
   nAdd = ((a.xy - 0.5) * 2.6 + (a2.xy - 0.5) * 1.3) * nf + (b.xy - 0.5) * 1.5 * mf * wild + (big.xy - 0.5) * 1.7 * ff;
-  vec3 pr = texture2D(tPrints, vWp.xz * 0.25).rgb; float walked = smoothstep(0.25, 0.8, vSurf.y + (b.b - 0.5) * 0.9) * nf; nAdd += (pr.xy - 0.5) * 1.5 * walked;
-  diffuseColor.rgb *= 1.0 - (0.62 - pr.b) * 0.5 * walked - (0.5 - a.b) * 0.10 * nf - (0.5 - big.b) * 0.12;`
+  vec3 pr = texture2D(tPrints, vWp.xz * 0.25).rgb; float walked = smoothstep(0.42, 0.95, vSurf.y + (b.b - 0.5) * 1.3 + (big.b - 0.5) * 0.9) * nf; nAdd += (pr.xy - 0.5) * 1.35 * walked;
+  diffuseColor.rgb *= 1.0 - (0.62 - pr.b) * 0.24 * walked - (0.5 - a.b) * 0.10 * nf - (0.5 - big.b) * 0.12;
+  float dirt = smoothstep(0.55, 1.0, vSurf.y + (big.b - 0.5) * 0.7) * smoothstep(0.42, 0.72, b.b * 0.6 + a2.b * 0.4) * (1.0 - smoothstep(60.0, 220.0, dist)); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.765, 0.71), dirt * 0.6);
+  if (vSurf.x > 0.12 && nf > 0.02) { vec2 np = vWp.xz * 26.0, ni = floor(np), nq = fract(np) - 0.5; float nh = hash3(vec3(ni, 2.0)), na = nh * 57.0; nq = vec2(nq.x * cos(na) - nq.y * sin(na), nq.x * sin(na) + nq.y * cos(na)); float litter = step(1.0 - 0.10 * vSurf.x * smoothstep(0.42, 0.62, b.b), fract(nh * 91.7)) * smoothstep(0.42, 0.3, abs(nq.x)) * smoothstep(0.11, 0.05, abs(nq.y)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.12, 0.08), litter * 0.75 * nf); }`
 const ROCK = /* glsl */ `
   vec2 tuv = abs(wn.x) > abs(wn.z) ? vWp.zy : vWp.xy, tuv2 = mat2(0.8, 0.6, -0.6, 0.8) * tuv; vec3 rk = texture2D(tRock, tuv * 0.021).rgb, rk2 = texture2D(tRock, tuv2 * vec2(0.0037, 0.0053)).rgb, rk3 = texture2D(tRock, tuv2 * 0.00107 + 0.4).rgb;
   float far_ = smoothstep(500.0, 1800.0, dist), rb = mix(rk.b, rk2.b, far_), steep = 1.0 - wn.y; kRock = smoothstep(0.30, 0.42, steep - vSurf.z * 0.14 + (rk2.b - 0.5) * 0.34 + (rk3.b - 0.5) * 0.26 + (rk.b - 0.5) * 0.12 * (1.0 - far_));

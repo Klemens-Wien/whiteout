@@ -101,6 +101,8 @@ export class AthleteModel extends THREE.Group {
   }
   /** Expression, and a place in the world that the eyes hold on to. */
   feel(mood: Mood, watch: THREE.Vector3 | null = null) { this.face.mood = mood; this.face.target = watch }
+  /** The pose as it is drawn right now. */
+  get shown(): Pose { return this.current }
   snap() { this.first = true }
   dispose() { for (const m of this.mats) m.dispose(); this.rig.skeleton.dispose() }
 }

@@ -5,6 +5,7 @@ import { LEVELS, jumpOptions } from '../input/levels.ts'
 import type { AthleteOptions } from '../render/athlete/AthleteModel.ts'
 import { NO_SHIFT, type Stage } from '../render/Stage.ts'
 import { landHalf } from '../render/world/geo.ts'
+import { landing } from './tracks.ts'
 import { followWind } from '../render/world/windField.ts'
 import { crowdState } from '../render/world/crowd.ts'
 import type { HillModel } from '../render/world/HillModel.ts'
@@ -52,7 +53,7 @@ export class JumpPlay {
   constructor(stage: Stage, setup: JumpSetup) {
     this.stage = stage; this.setup = setup; const v = stage.venue!
     this.hill = v.hills[setup.hillIndex]!; this.hill.setGate(setup.env.hill.gateDist(setup.env.gate)); this.hill.setLight(0); this.hill.setBeat(setup.beat > 0 ? setup.beat : -50)
-    this.actor = new JumpActor(this.hill, setup.look); v.scene.add(this.actor.model)
+    this.actor = new JumpActor(this.hill, setup.look); this.actor.marks = v.marks; this.actor.going = landing(v.conditions.snow); v.scene.add(this.actor.model)
     this.state = newJump(setup.env); this.prev = { ...this.state }
     this.pilot = setup.control === 'ai' ? makePilot(setup.env, setup.params, makeRng(hashSeed(setup.env.seed, 'pilot')), setup.pressure ?? 0) : null
     this.intent = new JumpIntent(this.options); this.hud.release = this.options.takeoff === 'release'

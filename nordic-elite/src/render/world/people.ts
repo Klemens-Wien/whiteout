@@ -3,7 +3,8 @@ import { loadGltf } from '../gltf.ts'
 import { ASSET } from '../athlete/paths.ts'
 import { FLAG_CELLS, NATIONS, drawFlag } from '../../data/nations.ts'
 import { makeRng, type Rng } from '../../sim/rng.ts'
-import { crowdState, windState } from './crowd.ts'
+import { crowdState } from './crowd.ts'
+import { GLSL_WIND, air } from './windField.ts'
 import type { V3 } from './Builder.ts'
 import { loadTex } from './textures.ts'
 
@@ -160,10 +161,10 @@ function handFlags(at: Hand[]): THREE.Mesh {
   g.setAttribute('aP', new THREE.InstancedBufferAttribute(new Float32Array(at.flatMap((h) => h.p)), 3)); g.setAttribute('aS', new THREE.InstancedBufferAttribute(new Float32Array(at.flatMap((h) => [h.cell, h.mood, h.size])), 3)); g.instanceCount = at.length; cloth.dispose()
   const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide })
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { tA: { value: flags() }, uT: crowdState.time, uEx: crowdState.excite, uW: windState.dir })
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float part; attribute vec3 aP, aS; uniform float uT, uEx; uniform vec2 uW; varying vec2 vU; varying float vK, vW;')
-      .replace('#include <begin_vertex>', `float ph = aS.y * 40.0 + aP.x * 3.1, up = smoothstep(0.05, 0.5, uEx * 1.5 - aS.y * 0.6), a = sin(uT * (2.2 + aS.y * 2.0) + ph) * (0.12 + 0.55 * up); vec3 side = vec3(uW.y, 0.0, -uW.x), wind = vec3(uW.x, 0.0, uW.y);
-        vec3 pole = normalize(vec3(0.0, 1.0, 0.0) + side * a + wind * 0.15); float ripple = sin(uT * 7.0 - position.x * 6.0 + ph) * position.x * 0.12; vec3 along = normalize(wind - side * a * 1.4 - vec3(0.0, 0.25, 0.0));
+    Object.assign(s.uniforms, { tA: { value: flags() }, uT: crowdState.time, uEx: crowdState.excite, ...air })
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float part; attribute vec3 aP, aS; uniform float uT, uEx; varying vec2 vU; varying float vK, vW;' + GLSL_WIND)
+      .replace('#include <begin_vertex>', `vec2 wind_ = airAt(aP.xz); float speed_ = length(wind_), k = smoothstep(0.2, 4.0, speed_); vec2 uW = speed_ > 0.01 ? wind_ / speed_ : uFront; float ph = aS.y * 40.0 + aP.x * 3.1, up = smoothstep(0.05, 0.5, uEx * 1.5 - aS.y * 0.6), a = sin(uT * (2.2 + aS.y * 2.0) + ph) * (0.12 + 0.55 * up); vec3 side = vec3(uW.y, 0.0, -uW.x), wind = vec3(uW.x, 0.0, uW.y);
+        vec3 pole = normalize(vec3(0.0, 1.0, 0.0) + side * a + wind * (0.05 + 0.2 * k)); float ripple = mix(sin(uT * 4.0 - position.x * 4.5 + ph), sin(uT * 10.0 - position.x * 8.0 + ph), k) * position.x * 0.12; vec3 along = normalize(wind * (0.25 + k) - side * a * 1.4 - vec3(0.0, 0.9 - 0.8 * k, 0.0));
         vec3 transformed = aP + vec3(0.0, (up - 1.0) * 0.35, 0.0) + (part > 0.5 ? pole * position.y * 1.25 + side * position.x : pole * (0.72 + position.y * 0.52) + along * position.x * 0.78 + side * ripple) * aS.z;
         vU = vec2((mod(aS.x, 8.0) + 0.01 + position.x * 0.98) / 8.0, 1.0 - (floor(aS.x / 8.0) + 0.99 - position.y * 0.98) / 3.0); vK = part; vW = ripple;`)
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tA; varying vec2 vU; varying float vK, vW;').replace('#include <map_fragment>', 'diffuseColor.rgb = vK > 0.5 ? vec3(0.35, 0.27, 0.18) : texture2D(tA, vU).rgb * (0.88 + vW * 2.4);')

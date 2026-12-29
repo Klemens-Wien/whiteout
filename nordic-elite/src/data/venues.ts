@@ -1,8 +1,8 @@
 import type { CoursePoint, CourseSpec } from '../sim/course.ts'
 import type { HillSpec } from '../sim/hill.ts'
-import type { ClimateWeather, Conditions } from '../sim/wind.ts'
+import { withWeather, type ClimateWeather, type Conditions } from '../sim/wind.ts'
 import { clamp } from '../sim/math.ts'
-import { makeRng } from '../sim/rng.ts'
+import { makeRng, type Rng } from '../sim/rng.ts'
 import { HILLS } from './hills.ts'
 import { REAL_VENUES, type RealInfo } from './realvenues.ts'
 
@@ -129,7 +129,13 @@ export function rollConditions(v: Venue, seed: number, night?: boolean): Conditi
   const tempC = Math.round(clamp(r.gauss(v.climate.temp + (weather === 'night' ? -3 : weather === 'snow' ? 1 : 0), v.climate.tempSd), -24, 6))
   const gust = clamp(r.gauss(v.climate.gust, 0.25) * (weather === 'fog' ? 0.5 : 1), 0.2, 2)
   const snow = weather === 'snow' ? 'fresh' : tempC > 0 ? 'wet' : tempC < -9 ? 'cold' : 'packed'
-  return { tempC, altitude: v.altitude, wind: { mean: clamp(r.gauss(v.climate.wind, 0.5), -1.6, 1.8), gust, cross: r.range(-1, 1) * gust * 0.8 }, snow, ...timeOfDay(weather, r.pick([11, 12, 13, 14, 15]), makeRng(seed ^ 0x51f3).next()) }
+  return refine({ tempC, altitude: v.altitude, wind: { mean: clamp(r.gauss(v.climate.wind, 0.5), -1.6, 1.8), gust, cross: r.range(-1, 1) * gust * 0.8 }, snow, ...timeOfDay(weather, r.pick([11, 12, 13, 14, 15]), makeRng(seed ^ 0x51f3).next()) }, makeRng(seed ^ 0x2f71))
+}
+/** Seeded finer weather: some clear days get clouds, some grey ones strong wind, some snowy ones a storm. */
+function refine(c: Conditions, r: Rng): Conditions {
+  const q = r.next(); if (c.weather === 'sun' && c.hour > 9 && q < 0.4) return withWeather(c, 'bright')
+  if (c.weather === 'cloud' && q < 0.2 + 0.3 * c.wind.gust) return withWeather(c, 'wind')
+  return c.weather === 'snow' && q < 0.35 ? withWeather(c, 'storm') : c
 }
 /** Looks of the day. They change light and clouds only, never the sport. */
 function timeOfDay(weather: Conditions['weather'], hour: number, q: number): Pick<Conditions, 'weather' | 'hour'> {
