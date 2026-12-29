@@ -9,7 +9,7 @@
 .readout>div{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:4px;font-size:13px;font-weight:650;line-height:1.2;color:var(--silver);white-space:nowrap}.readout>div b{color:var(--ink);font-weight:750}
 .windarrow{width:18px;height:18px;margin-left:auto}.windarrow g{transform-origin:12px 12px}.windarrow path{fill:none;stroke:var(--ice);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 
-.name{display:flex;align-items:center;height:36px;background:var(--glass);border-radius:8px;overflow:hidden;font-weight:700;max-width:100%}.name .no{align-self:stretch;background:var(--ink);color:var(--bg);min-width:36px;padding:0 8px;display:grid;place-items:center;font-weight:800}.name .fl{margin:0 0 0 10px;flex:none}.name>span:last-child{padding:0 12px 0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name{display:flex;align-items:center;height:36px;background:var(--glass);border-radius:8px;overflow:hidden;font-weight:700;max-width:100%}.name .no{white-space:nowrap;flex:none;align-self:stretch;background:var(--ink);color:var(--bg);min-width:36px;padding:0 8px;display:grid;place-items:center;font-weight:800}.name .fl{margin:0 0 0 10px;flex:none}.name>span:last-child{padding:0 12px 0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{background:var(--glass);border-radius:8px;font-size:13.5px;line-height:1.3;padding:4px 10px;max-width:100%}
 
 .stand{width:196px;max-width:100%;background:var(--glass);border-radius:8px;overflow:hidden}

@@ -11,7 +11,7 @@ import { PlacePicker } from '../select/PlacePicker.tsx'
 import { WeatherCards } from '../select/WeatherCards.tsx'
 import { Stepper } from './Stepper.tsx'
 
-export const FOCUS: [JumpFocus, string][] = [['full', 'Ganzer Sprung'], ['table', 'Absprung'], ['air', 'Flug'], ['landing', 'Landung']]
+export const FOCUS: [JumpFocus, string][] = [['full', 'Ganz'], ['table', 'Absprung'], ['air', 'Flug'], ['landing', 'Landung']]
 const FOCUS_TEXT: Record<JumpFocus, string> = {
   full: 'Vom Balken bis in den Auslauf.', table: 'Der Trainer fährt an. Du übernimmst zweieinhalb Sekunden vor der Kante.',
   air: 'Der Trainer springt ab. Du übernimmst in der Luft.', landing: 'Der Trainer fliegt. Du übernimmst gut zwei Sekunden vor dem Aufsetzen.',

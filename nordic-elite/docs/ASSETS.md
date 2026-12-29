@@ -15,9 +15,11 @@ Keine gekauften oder fremden Modelle, Texturen und Klänge außer den genannten.
 | Berge | berechnet mit `tools/assets/build_nature.py` | eigenes Werk |
 | Himmel und Wolken | im Spiel berechnet (`src/render/world/sky`) | eigenes Werk |
 | Schanzen, Stadien, Loipen | im Spiel aus Daten erzeugt | eigenes Werk |
-| Höhenraster der neun Orte | Terrain Tiles auf AWS (Mapzen, Tilezen) | nach Ländern verschieden, Nennung vorgeschrieben |
+| Bilder der Orte in der Auswahl | im Spiel aufgenommen mit `tools/places.mjs`, verkleinert mit `tools/assets/pack_places.py` | eigenes Werk; zeigt Gelände aus den Daten der nächsten Zeilen |
+| Höhenraster der zehn Orte | Terrain Tiles auf AWS (Mapzen, Tilezen) | nach Ländern verschieden, Nennung vorgeschrieben |
 | Waldflächen | ESA WorldCover 2021 v200 | CC BY 4.0 |
 | Gebäude, Lage der Schanzen, Verlauf der Loipen | Overture Maps 2026-12-16.0, abgeleitet aus OpenStreetMap | ODbL 1.0 |
+| Verlauf der Rennrunde am Kulm | nachgezeichnet nach Aufnahmen von Copernicus Sentinel-2, 8., 10. und 13. März 2026 | freie Nutzung, Nennung vorgeschrieben |
 | Klänge und Musik | berechnet mit `tools/audio.py`, keine Aufnahmen | eigenes Werk |
 | Stadionsprecher | Sprachausgabe des Geräts (Web Speech API), keine mitgelieferte Stimme | gehört zum Betriebssystem oder Browser |
 | Schrift Archivo | über Fontsource | SIL Open Font License 1.1 |
@@ -45,7 +47,7 @@ Manche Browser schicken den Text der Durchsagen an einen Dienst des Herstellers,
 
 ## Echte Namen, erfundene Bilder
 
-- **Echt:** Namen, Nationen, Lebensdaten, Vereine und Erfolge der 56 gekennzeichneten Athleten, jeweils mit Quelle. Namen und Maße der neun Weltcuporte.
+- **Echt:** Namen, Nationen, Lebensdaten, Vereine und Erfolge der 56 gekennzeichneten Athleten, jeweils mit Quelle. Namen und Maße der zehn Weltcuporte.
 - **Erfunden:** Aussehen aller Athleten, Spielstärken, alle Ergebnisse im Spiel, alle Werbepartner und ihre Logos, die Entwürfe der Anzüge, sechs weitere Orte.
 - Es wurden keine Fotos von Personen verwendet, auch die drei Referenzbilder nicht.
 - Offizielle Logos, Anzüge und Startnummern der FIS, der Verbände und der Sponsoren sind nicht nachgebildet. Übernommen ist nur die Bedeutung der Leibchen, zum Beispiel Gelb für die Führung.

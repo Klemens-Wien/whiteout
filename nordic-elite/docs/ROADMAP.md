@@ -6,11 +6,12 @@
 |---|---|
 | Simulation, Regeln, neun Formate | fertig und getestet |
 | Saison, Turniere, Karriere über mehrere Jahre | fertig und getestet |
-| Neun echte Orte, 14 Schanzen, neun Rennrunden | gebaut, Daten getestet, Anlagen nach Fotos ([VENUES.md](VENUES.md)) |
+| Zehn echte Orte, 15 Schanzen, zehn Rennrunden | gebaut, Daten getestet, Anlagen nach Fotos ([VENUES.md](VENUES.md)) |
 | 56 echte Athleten mit Quellen | fertig, mit Wikipedia und Olympedia abgeglichen; FIS-Seiten nur als Suchauszug |
 | Anzüge für 15 Nationen, Leibchen | gebaut |
 | Steuerung für Touch, Tastatur, Gamepad; neun Lektionen | gebaut, Rechenmodell getestet, mit simulierten Fingern bedient, am Gerät offen |
-| Menüs | gebaut |
+| Menüs mit Bildauswahl | gebaut, in Bildern ohne Grafikkarte geprüft ([UI.md](UI.md)) |
+| Training für Sprung und Langlauf mit Auswertung | gebaut und getestet ([TRAINING.md](TRAINING.md)) |
 | Grafik in vier Qualitätsstufen | gebaut, in Bildern ohne Grafikkarte geprüft, Bildrate offen ([GRAPHICS.md](GRAPHICS.md)) |
 | Ton mit Stadionsprecher | gebaut, nicht gehört |
 | Online | Dienst und Oberfläche fertig, noch nirgends öffentlich in Betrieb |

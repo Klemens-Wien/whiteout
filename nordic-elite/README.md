@@ -1,6 +1,6 @@
 # NORDIC ELITE
 
-Nordische Kombination als 3D-Browserspiel: Skispringen und Langlauf mit aktiver Steuerung an neun echten Weltcuporten, neun Wettkampfformate, Weltcupsaison, Karriere und Online-Wertung. Spielbar mit Touch (Hoch- und Querformat), Tastatur und Gamepad.
+Nordische Kombination als 3D-Browserspiel: Skispringen und Langlauf mit aktiver Steuerung an zehn echten Weltcuporten samt Skifliegen am Kulm, neun Wettkampfformate, Training mit Auswertung, Weltcupsaison, Karriere und Online-Wertung. Spielbar mit Touch (Hoch- und Querformat), Tastatur und Gamepad.
 
 Das Spiel nennt echte Athleten und Orte mit Quellen. Aussehen, Spielstärken und Ergebnisse sind erfunden, eine Zustimmung der Athleten oder Verbände liegt nicht vor ([Assets und Lizenzen](docs/ASSETS.md)).
 

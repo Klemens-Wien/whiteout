@@ -13,7 +13,7 @@ const TABS: [string, string][] = [['jump', 'Sprungtraining'], ['race', 'Langlauf
 
 function JumpFoot() {
   const plan = useGame((s) => s.save.training.jump), gender = useGame((s) => s.save.quick.gender), venue = venueById(plan.venue)
-  return <><p className="summary grow"><b>{venue.place}, HS {venue.hills[plan.hill]!.hs}</b><small>{FOCUS.find(([id]) => id === plan.focus)![1]}, {windText(plan.wind)}, Anlauf {gateText(plan.gate).toLowerCase()}</small></p>
+  return <><p className="summary grow"><b>{venue.place}, HS {venue.hills[plan.hill]!.hs}</b><small>{plan.focus === 'full' ? 'Ganzer Sprung' : `Nur ${FOCUS.find(([id]) => id === plan.focus)![1]}`}, {windText(plan.wind)}, Anlauf {gateText(plan.gate).toLowerCase()}</small></p>
     <Btn pri id="start" on={() => void startJumpDrill(myAthlete(gender))}>Auf die Schanze</Btn></>
 }
 function RaceFoot() {

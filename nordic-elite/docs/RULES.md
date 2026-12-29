@@ -21,6 +21,7 @@ Kurze und halbe Distanz: Die Startabstände schrumpfen im Verhältnis zur gelauf
 ## Sprungwertung
 
 - K-Punkt = 60 Punkte. Meterwert 2,2 (K70 bis 79), 2,0 (K80 bis 99), 1,8 (ab K100). [9][10]
+- Skifliegen (Hillsize ab 185): K-Punkt = 120 Punkte, Meterwert 1,2. [13]
 - Fünf Noten bis 20, höchste und niedrigste gestrichen. [9]
 - Abzüge für Flug, Landung und Ausfahrt; ohne Telemark mindestens 2 Punkte je Note. Der Abzug von 7 für einen Sturz ist nicht bestätigt.
 - Wind und Gate: Aufwind und längerer Anlauf kosten Punkte, Rückenwind und kürzerer Anlauf bringen welche. Die FIS bewertet Rückenwind mit dem 1,5-fachen Faktor. Das Spiel leitet beide Faktoren aus seiner eigenen Flugphysik ab, damit der Ausgleich zur Simulation passt.
@@ -44,3 +45,4 @@ Kurze und halbe Distanz: Die Startabstände schrumpfen im Verhältnis zur gelauf
 10. [FIS: ICR Ski Jumping 2024 (PDF)](https://assets.fis-ski.com/f/252177/x/c0404a825e/icr-ski-jumping-2024_e_markedup.pdf)
 11. [Wikipedia: Weltcup 2023/24](https://en.wikipedia.org/wiki/2023%E2%80%9324_FIS_Nordic_Combined_World_Cup)
 12. [FIS: Committee updates 2026/27](https://www.fis-ski.com/nordic-combined/news/2026-27/nordic-combined-committee-approves-key-updates-for-2026-27)
+13. [Wikipedia: Ski flying, mit Verweis auf die Wettkampfordnung der FIS](https://en.wikipedia.org/wiki/Ski_flying)

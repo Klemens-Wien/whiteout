@@ -7,6 +7,13 @@ import { REAL_VENUES, VENUES } from '../src/data/venues.ts'
 import { simulateStage } from '../src/game/flow.ts'
 import { game, type Phase, type Screen } from '../src/state/store.ts'
 import { Screens } from '../src/ui/App.tsx'
+import { JumpDrillCard, RaceDrillCard } from '../src/ui/hud/DrillCards.tsx'
+import { freshSave, type JumpNote } from '../src/state/save.ts'
+import { makeCoach, reviewJump } from '../src/sim/coach.ts'
+import { JUMP_PLAN, drillJump } from '../src/sim/drill.ts'
+import { newJump, startJump, stepJump } from '../src/sim/jump.ts'
+import { jumpTape, quantJump } from '../src/sim/replay.ts'
+import { scoreJump } from '../src/sim/judge.ts'
 import { MEN, makeComp } from './helpers.ts'
 
 /** Builds the pages without any picture: proves that they open, link up and do not crash. Says nothing about their look. */
@@ -29,7 +36,7 @@ beforeEach(async () => {
 afterEach(async () => { await act(async () => { root.unmount() }); box.remove(); vi.restoreAllMocks(); expect(errors).toEqual([]) })
 
 const PAGES: [Screen, string[]][] = [
-  ['modes', ['']], ['quick', ['']], ['comps', ['']], ['series', ['']], ['training', ['']], ['athletes', ['']], ['ranks', ['']], ['stats', ['']], ['career', ['']], ['create', ['']], ['help', ['']], ['room', ['']], ['tutorial', ['']],
+  ['modes', ['']], ['quick', ['', 'event', 'field']], ['comps', ['', 'single', 'own']], ['series', ['']], ['training', ['jump', 'race', 'log', 'trial', 'week']], ['athletes', ['']], ['ranks', ['']], ['stats', ['']], ['career', ['']], ['create', ['']], ['help', ['']], ['room', ['']], ['tutorial', ['']],
   ['settings', ['gfx', 'ctl', 'snd', 'data']], ['venues', ['', ...VENUES.flatMap((v) => [v.id, `${v.id}:race`, `${v.id}:facts`])]],
 ]
 describe('pages', () => {
@@ -52,7 +59,7 @@ describe('pages', () => {
     for (const [screen, tabs] of PAGES) for (const tab of tabs.slice(0, 5)) {
       await open('home'); await open(screen, tab); const count = box.querySelectorAll('button').length
       for (let i = 0; i < count; i++) {
-        await open('home'); await open(screen, tab); const button = box.querySelectorAll('button')[i]; if (!button || button.disabled || starts.test(button.textContent! + button.getAttribute('aria-label'))) continue
+        await open('home'); await open(screen, tab); const button = box.querySelectorAll('button')[i]; if (!button || button.disabled || button.id === 'start' || (screen === 'training' && tab !== 'jump' && button.classList.contains('withart')) || starts.test(button.textContent! + button.getAttribute('aria-label'))) continue
         await click(button); pressed++; if (!box.textContent && game().screen !== 'play') dead.push(`${screen}/${tab}: ${button.textContent}`)
       }
     }
@@ -71,5 +78,20 @@ describe('pages', () => {
   })
   it('changes settings from the page', async () => {
     await open('settings', 'gfx'); await click(byText('Ultra')); expect(game().save.settings.quality).toBe('ultra'); await click(byText('Automatisch')); expect(game().save.settings.quality).toBe('auto')
+  })
+  it('keeps the log book and the choice of the training', async () => {
+    const note = (distance: number, crashed: boolean): JumpNote => ({ venue: 'kulm', hill: 0, who: 'x', name: 'X', focus: 'full', gate: 20, wind: 0.3, distance, points: 150, timing: 0.01, lost: [1, 2, 6, 0.5], telemark: !crashed, crashed, at: '2026-12-28' })
+    await act(async () => { game().patch(() => ({ training: { ...freshSave().training, jumps: [note(201.5, false), note(188, true), note(214, false)] } })) }); await open('training', 'log')
+    for (const part of ['214,0 m', 'Sturz', 'Kulm, HS 235', '−6,0 m']) expect(box.textContent).toContain(part)
+    await open('training', 'race'); await click(byText('Hauptanstieg')); expect(game().save.training.race.section).toBeGreaterThan(0); await open('home'); await open('training', 'race'); expect(box.querySelector('.sections .on')!.textContent).toContain('Hauptanstieg')
+    await act(async () => { game().patch(() => ({ training: freshSave().training })) })
+  })
+  it('evaluates a jump and a run', async () => {
+    const athlete = MEN[4]!, env = drillJump({ ...JUMP_PLAN, venue: 'kulm' }, athlete, 1), params = { skills: athlete.skills, massKg: athlete.massKg, form: 1, assist: 0.5 }, s = newJump(env), coach = makeCoach(env), tape = jumpTape(); startJump(s)
+    for (let i = 0; i < 6000 && s.phase !== 'done'; i++) { const input = quantJump(coach.control(s)); tape.push(input); stepJump(s, input, env, params) }
+    const drill = { athlete, back: ['training', 'jump'] as [Screen, string], round: 1, run: null, jump: { score: scoreJump(s, env.hill.spec, env.seed, env.gate), review: reviewJump(env, params, tape) }, log: [{ venue: 'kulm', hill: 0, who: 'x', name: 'X', focus: 'full' as const, gate: 20, wind: 0, distance: s.distance, points: 1, timing: 0, lost: [0, 0, 0, 0] as [number, number, number, number], telemark: true, crashed: false, at: '' }] }
+    await act(async () => { root.render(<JumpDrillCard drill={{ ...drill, kind: 'jump' }} />) }); for (const part of ['Genau auf der Kante.', 'Telemark im richtigen Moment.', 'Nächster Sprung']) expect(box.textContent).toContain(part)
+    const run = { time: 25.5, splits: [8, 17, 25.5], best: { time: 26, splits: [8.2, 17, 26] }, par: 24, perfect: 12, pushes: 20, top: 31, mean: 20, left: 0.7, name: 'Hauptanstieg' }
+    await act(async () => { root.render(<RaceDrillCard drill={{ ...drill, kind: 'race', run }} />) }); for (const part of ['Neue Bestzeit: 0,50 s schneller.', '−0,20 s', '60 %']) expect(box.textContent).toContain(part)
   })
 })

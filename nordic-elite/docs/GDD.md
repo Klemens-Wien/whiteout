@@ -36,6 +36,10 @@ Grundlage ist ein Leistungsmodell: Dauerleistung, begrenzte Reserve, Ermüdung. 
 
 Gundersen, Gundersen mit zwei Sprüngen, Compact, Massenstart, Prolog, Elimination, Team, Team Sprint, Mixed Team. Renndistanzen in drei Längen: kurz, halb, voll. Dazu Weltcupsaison, Tour, Weltmeisterschaft und frei zusammengestellte Turniere.
 
+## Training
+
+Einzelne Teile eines Sprungs oder Abschnitte einer Runde beliebig oft üben, mit verstellbarem Anlauf und Wind. Die Auswertung rechnet in Metern aus, wo die Weite verloren ging. Einzelheiten: [TRAINING.md](TRAINING.md).
+
 ## Karriere
 
 Athlet erstellen (Name, Nation, Gesicht, Haar, Statur, Verein, Nummer), dann Woche für Woche planen.
@@ -48,7 +52,7 @@ Athlet erstellen (Name, Nation, Gesicht, Haar, Statur, Verein, Nummer), dann Woc
 
 ## Schauplätze
 
-Neun echte Weltcuporte auf gemessenem Gelände: Ruka, Trondheim, Lillehammer, Ramsau, Seefeld, Val di Fiemme, Oberstdorf, Schonach und Lake Placid, zusammen 14 Schanzen. Jeder Ort hat eine Rennrunde auf kartierten Loipen und eine Stadionrunde. Was belegt und was ergänzt ist, steht in [VENUES.md](VENUES.md).
+Zehn echte Weltcuporte auf gemessenem Gelände: Ruka, Trondheim, Lillehammer, Ramsau, Seefeld, Val di Fiemme, Oberstdorf, Schonach, Lake Placid und der Kulm mit seiner Flugschanze, zusammen 15 Schanzen. Jeder Ort hat eine Rennrunde auf kartierten Loipen und eine Stadionrunde. Was belegt und was ergänzt ist, steht in [VENUES.md](VENUES.md).
 
 Dazu sechs erfundene Orte für Continental Cup, Juniorencup und nationale Bewerbe.
 

@@ -17,11 +17,22 @@ Vorbild ist die TV-Grafik im Wintersport: ruhige Flächen, harte Kanten, große 
 | Spielen | Fortsetzen, alle Spielarten, Training, Lektionen, Ranglisten |
 | Karriere | neue Karriere oder Übersicht mit Athlet, nächstem Bewerb, Form, Zielen |
 | Weltcup | Saison mit Kalender und Wertungen |
-| Schneller Bewerb | Ort, Schanze, Format, Wetter, Athlet |
+| Schneller Bewerb | drei Schritte: Ort und Schanze, Format und Wetter, Athlet und Gegner. Die Fußleiste fasst die Wahl zusammen, starten geht aus jedem Schritt. |
 | Athleten | aktiv, ehemalig, erfunden; Filter; drehbares Modell in beiden Outfits |
-| Orte | Karten aller Orte; je Ort Schanze, Langlauf, Daten und Quellen mit Kamerafahrt im echten Gelände |
+| Training (unter Spielen) | Sprungtraining, Langlauftraining, Trainingsbuch, Bestenjagd, Wochenaufgabe ([TRAINING.md](TRAINING.md)) |
+| Orte | Bildkarten aller Orte, Filter nach Schanzengröße; je Ort Schanze, Langlauf, Daten und Quellen mit Kamerafahrt im echten Gelände |
 | Statistiken | Bestwerte und Verlauf |
 | Einstellungen | Grafik, Steuerung, Ton, Daten |
+
+## Auswahl
+
+Seit 29. Dezember 2026 wählt man nach Bildern statt nach Namenslisten. Dieselben Bausteine (`src/ui/select/`) stehen in Schnellem Bewerb, Training, Orten und eigenen Turnieren.
+
+- **Ort:** Aufnahme der Anlage aus dem Spiel, Flagge, Hillsize. Filter für Skifliegen, Großschanze und Normalschanze. Am Telefon wischt man seitwärts, am Desktop stehen alle 16 Orte zugleich da.
+- **Schanze:** Längsschnitt aus denselben Maßen, aus denen das Spiel die Schanze baut. Alle Schanzen haben einen Maßstab, der Kulm ist also auch im Bild größer. K-Punkt blau, Hillsize rot.
+- **Format:** Skizze des Ablaufs, etwa zwei Springer, dann ein Läufer, dazu die Distanz, die an diesem Ort wirklich gelaufen wird.
+- **Wetter:** ein Zeichen je Wetterlage.
+- Der Kulm steht als eigenes Bild oben auf der Seite „Spielen“ und füllt den Schnellen Bewerb mit dem Format der Premiere.
 
 Hinter dem Hauptmenü steht der eigene Athlet am nächsten Weltcuport. Seiten mit 3D-Vorschau belegen nur die linke Hälfte; während ein Ort lädt, bleibt die Seite bedienbar.
 

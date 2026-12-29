@@ -8,7 +8,7 @@ export const install = (page) => page.evaluate(() => {
   function thinkJump(play) {
     const h = play.hud, s = play.state
     T.stick = true; T.x = clip(-2.4 * s.r - 0.9 * s.rd); T.y = clip(-2.4 * (s.p - 0.12) - 0.9 * s.pd)
-    if (h.stage === 'ready' && h.light === 2) T.a = held++ % 8 < 3
+    if (h.stage === 'ready' && (h.light === 2 || h.coached)) T.a = held++ % 8 < 3
     else if (h.phase === 'inrun' && h.stage === 'run') T.a = h.release ? h.eta > 0.008 : h.eta <= 0.008
     else T.a = h.phase === 'flight' && h.ttg <= 0.02
   }
