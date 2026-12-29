@@ -15,7 +15,7 @@ float creeping(vec3 p) {
   float far_ = length(p - cameraPosition); if (uCreep.x < 0.01 || far_ > 520.0) return 0.0;
   vec2 q = vec2(dot(p.xz, uFront), dot(p.xz, vec2(-uFront.y, uFront.x))); q.y += sin(q.x * 0.13 + uAir.w * 0.5) * 0.5 + sin(q.x * 0.37 - uAir.w * 0.9) * 0.16;
   float n = texture2D(tSnow, vec2((q.x - uCreep.y * 0.9) * 0.021, q.y * 0.17)).b, f = texture2D(tSnow, vec2((q.x - uCreep.y * 1.25) * 0.055, q.y * 0.57)).b;
-  return uCreep.x * smoothstep(0.44, 0.76, n * 0.62 + f * 0.38 + (airGust(p.xz) - 0.5) * 0.34) * (1.0 - smoothstep(260.0, 520.0, far_));
+  return uCreep.x * smoothstep(0.50, 0.74, n * 0.62 + f * 0.38 + (airGust(p.xz) - 0.5) * 0.34) * (1.0 - smoothstep(260.0, 520.0, far_));
 }
 float snowHash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 /** Ice crystals that flash when they mirror the light. The grid follows the size of a pixel, so they never blur or crawl. */
@@ -31,7 +31,7 @@ vec3 snowGlints(vec3 p, vec3 view, vec3 sun) {
 }`
 const SURFACE = /* glsl */ `
   pressed(snowPos, snowMask, diffuseColor.rgb, normal); creep_ = creeping(snowPos) * snowMask;
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.94, 0.96, 0.99), creep_ * 0.8); normal = normalize(mix(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, creep_ * 0.55));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.94, 0.96, 0.99), creep_ * 0.6); normal = normalize(mix(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, creep_ * 0.35));
 #include <lights_physical_fragment>`
 /** Light that enters the snow leaves it softer and bluer next to the shadow line, and glows when the sun stands behind it. */
 const LIGHT = /* glsl */ `

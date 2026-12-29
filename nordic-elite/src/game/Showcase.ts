@@ -7,7 +7,7 @@ import { venueBoard } from './boards.ts'
 import { PodiumFlags } from './podiumFlags.ts'
 import { podiumShot, tourShot, venueShot } from './showShots.ts'
 import { exhale } from './vapour.ts'
-import { crowdState } from '../render/world/crowd.ts'
+import { feel } from '../render/world/crowdMood.ts'
 import { clamp, damp, lerp, smooth } from '../sim/math.ts'
 
 const OVERVIEW = { wide: 0, tall: 0.26 }
@@ -65,7 +65,7 @@ export class Showcase {
     this.group.position.copy(B); const face = this.hd + (this.mode === 'hero' ? Math.PI : 0); this.group.rotation.y = face
     this.spin = damp(this.spin, this.turn, 8, dt); this.zoom = damp(this.zoom, this.close ? 1 : 0, 5, dt)
     for (const p of this.people) { p.m.position.copy(p.at); p.m.rotation.set(0, p.yaw + (this.mode === 'figure' ? this.spin : 0), 0); p.m.setLevel(0); const walking = this.walkIn(p, t); p.m.feel(p.mood ?? CALM, st.camera.position); p.m.update(walking ?? p.pose(t), Math.max(dt, 1e-3), walking ? 22 : 7); if (dt > 0) exhale(v, p.m, { cycle: t / 3.8 + p.at.x, heading: face + p.m.rotation.y, speed: 0 }, dt) }
-    crowdState.excite.value = damp(crowdState.excite.value, this.mode === 'podium' ? 0.9 : 0.25, 1, dt)
+    feel(this.mode === 'podium' ? { excite: 0.72, rhythm: 0.25, hot: 0.3, radius: 25, pace: 1 } : { excite: 0.25, pace: 1 }, this.stage.focus, dt)
     const pos = new THREE.Vector3(), look = new THREE.Vector3(); let fov = 34, rate = 2.4, blur = 0
     const rel = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), face).add(B)
     if (this.mode === 'podium') this.flags?.update(t)

@@ -14,6 +14,7 @@ import { SnowMarks } from './marks.ts'
 import { frost } from '../athlete/frost.ts'
 import { air, setLooseness, setWind, stepWind, windAt } from './windField.ts'
 import { People, loadPeople, type PeopleKit, type Spot } from './people.ts'
+import { takePictures } from './crowdPictures.ts'
 import { CourseModel } from './CourseModel.ts'
 import { makeForest, type Forest } from './forest.ts'
 import { loadModel } from './plants.ts'
@@ -85,7 +86,7 @@ export class VenueScene {
     geo.hills.forEach((p, i) => { const h = new HillModel(p, { geo, tex, structure, banner, veil, accent: look.accent, main: i === 0 }); this.hills.push(h); s.add(h) })
     if (geo.stadium) { this.course = new CourseModel(geo, { tex, structure, banner, accent: look.accent, lamps: true, chunks: q.chunks, clod }); s.add(this.course) }
     const houses = buildHouses(geo); if (houses) { s.add(houses); this.disposables.push(houses.geometry, houses.material as THREE.Material) }
-    const host = nationByCode(geo.venue.nation); this.people = new People(people, this.audience(t.ground), { home: { colors: [host.kit.primary, host.kit.secondary], cell: NATIONS.indexOf(host) }, near: q.people }); s.add(this.people); this.disposables.push(this.people)
+    const host = nationByCode(geo.venue.nation); this.people = new People(people, this.audience(t.ground), { home: { colors: [host.kit.primary, host.kit.secondary], cell: NATIONS.indexOf(host) }, near: q.people, pictures: takePictures(r, people, q.post ? 96 : 64) }); s.add(this.people); this.disposables.push(this.people)
     const world = (h: HillModel, p: [number, number, number]) => new THREE.Vector3(...p).applyEuler(h.rotation).add(h.position).toArray() as [number, number, number]
     const flags = buildFlags([...(this.course?.flags ?? []), ...this.hills.flatMap((h) => h.flags.map((f) => ({ p: world(h, f.p), cell: 22, w: 1.15, h: 0.62 })))], look.accent); s.add(flags); this.disposables.push(flags.geometry)
     this.halos = glowPoints([...(this.course?.lamps ?? []), ...this.hills.flatMap((h) => h.lamps.map((l) => world(h, l)))], 9, '#ffe9c4'); this.beams = new LightBeams(this.masts(world)); s.add(this.halos, this.beams); this.disposables.push(this.beams)

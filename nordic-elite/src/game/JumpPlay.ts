@@ -7,7 +7,7 @@ import { NO_SHIFT, type Stage } from '../render/Stage.ts'
 import { landHalf } from '../render/world/geo.ts'
 import { landing } from './tracks.ts'
 import { followWind } from '../render/world/windField.ts'
-import { crowdState } from '../render/world/crowd.ts'
+import { feel, type Feeling } from '../render/world/crowdMood.ts'
 import type { HillModel } from '../render/world/HillModel.ts'
 import { JUMP_DT, TAKEOFF_TIME, makePilot, newJump, startJump, stepJump, timeToGround, TELEMARK_TIME, type JumpEnv, type JumpInput, type JumpPilot, type JumpState, type JumperParams, type LandMode } from '../sim/jump.ts'
 import { scoreJump, type JumpScore } from '../sim/judge.ts'
@@ -85,7 +85,7 @@ export class JumpPlay {
         if (!pr && s.pressed) emit('push')
         const now = s.phase as JumpState['phase']
         if (ph === 'inrun' && now === 'flight') { emit('edge', s.takeoffV); h.timing = s.pressErr }
-        if (ph === 'flight' && now === 'outrun') { emit('land', s.vn); this.stage.shake = Math.min(2.4, s.vn * 0.4); if (s.crashed) emit('crash'); crowdState.excite.value = s.distance > env.hill.spec.k ? 1 : 0.5 }
+        if (ph === 'flight' && now === 'outrun') { emit('land', s.vn); this.stage.shake = Math.min(2.4, s.vn * 0.4); if (s.crashed) emit('crash') }
         else if (ph === 'outrun' && s.crashed && !this.prev.crashed) emit('crash')
       }
       if (s.phase === 'outrun' && !this.score && s.t > 1.6 || s.phase === 'done' && !this.score) { this.score = scoreJump(finalState(s), env.hill.spec, env.seed, env.gate, this.setup.scoring) }
@@ -94,11 +94,19 @@ export class JumpPlay {
     const f = clamp(this.acc / JUMP_DT, 0, 1), spray = dt > 0 ? this.stage.venue!.spray : null
     this.blow(this.rep?.s ?? s)
     if (this.rep) this.runReplay(dt); else { this.actor.update(this.prev, s, f, Math.max(dt, 1e-4), spray, this.after > 0.3 && this.score && s.distance >= env.hill.spec.k * 0.97 && !s.crashed ? this.after : 0); this.camera(this.setup.camera, dt, s) }
-    crowdState.excite.value = damp(crowdState.excite.value, s.phase === 'flight' ? 0.55 : s.phase === 'outrun' || s.phase === 'done' ? (s.crashed ? 0.1 : s.distance > env.hill.spec.k ? 0.95 : 0.4) : 0.22, s.phase === 'outrun' ? 3 : 0.6, dt)
+    feel(this.stands(this.rep?.s ?? s), this.actor.pos, dt)
     // HUD values
     h.phase = s.phase; h.speed = s.v * 3.6; h.p = s.p; h.r = s.r; h.toEdge = s.dist; const cue = this.cue(s), lag = this.setup.lag ?? 0; h.eta = cue.takeoff - lag; h.rise = s.rise; h.wind = env.wind.head(s.clock, s.x); h.cross = env.wind.cross(s.clock, s.x); h.dist = s.phase === 'flight' ? env.hill.landDist(Math.max(0, s.x)) : s.distance; h.hgt = s.hgt; h.ttg = cue.landing - lag; h.mode = s.mode
     this.stage.focus.copy(this.actor.pos)
     if (this.stage.t > this.boardAt) { this.boardAt = this.stage.t + 0.7; this.stage.venue!.announce(jumpBoard(this.setup.who, h, s.phase === 'done' ? this.score : null, env.gate)) }
+  }
+  /** The stand claps the athlete down the track, holds its breath in the air and answers the length. */
+  private stands(s: JumpState): Feeling {
+    const { k } = this.setup.env.hill.spec, long = clamp((s.distance / k - 0.86) / 0.2, 0, 1)
+    if (s.phase === 'inrun') return { excite: 0.4, tense: 0.35, rhythm: 0.85, pace: 1.2 }
+    if (s.phase === 'flight') { const now = clamp((this.setup.env.hill.landDist(Math.max(0, s.x)) / k - 0.82) / 0.3, 0, 1); return { excite: 0.2 + 0.75 * now, tense: 1 - now, pace: 2.5 } }
+    if (s.phase === 'outrun' || s.phase === 'done') return s.crashed ? { excite: 0.05, dismay: 1, pace: 3 } : { excite: 0.3 + 0.75 * long, hot: 0.35, radius: 40, rhythm: 0.1, pace: 3 }
+    return { excite: 0.26, rhythm: 0.4, pace: 0.6 }
   }
   /** The wind of the flight physics moves the athlete, flags, trees and snow at the same moment. */
   private blow(s: JumpState) {

@@ -11,7 +11,7 @@ import { Trail, skiing } from './tracks.ts'
 import { followClock, windAt, windForce } from '../render/world/windField.ts'
 import { NO_SHIFT, type Stage } from '../render/Stage.ts'
 import { BeatRing } from '../render/world/beatRing.ts'
-import { crowdState } from '../render/world/crowd.ts'
+import { feel, type Feeling } from '../render/world/crowdMood.ts'
 import type { Course } from '../sim/course.ts'
 import { clamp, clamp01, damp, lerp, smooth, smoothstep, wrapAngle } from '../sim/math.ts'
 import { RACE_DT, gradeAt, idleInput, liveGap, stepRace, type Race, type RaceInput, type Racer } from '../sim/race.ts'
@@ -96,7 +96,14 @@ export class RacePlay {
       if (h.stage === 'finish' && this.t > (me ? 7 : 4)) this.go('over')
     }
     followClock(this.race.t); this.updateActors(Math.max(dt, 1e-4), clamp(this.acc / RACE_DT, 0, 1), dt > 0); this.fillHud(dt); this.camera(dt); this.beatRing(dt)
-    const near = Math.abs(((tgt.dist + 60) % this.course.length) - 60) < 120 ? 0.85 : 0.45; crowdState.excite.value = damp(crowdState.excite.value, h.stage === 'finish' ? 1 : h.stage === 'run' ? near : 0.2, 1.5, dt)
+    const a = this.actors.find((x) => x.r === tgt); if (a) feel(this.stands(tgt), a, dt)
+  }
+  /** Whoever stands by the track gets loud when the race comes past; the last stretch and a good place lift the whole stadium. */
+  private stands(r: Racer): Feeling {
+    const { stage } = this.hud, left = this.race.spec.distance - r.dist, duel = this.race.racers.some((o) => o !== r && !o.finished && Math.abs(o.dist - r.dist) < 6)
+    if (stage === 'finish' || r.finished) return { excite: r.rank <= 3 ? 1 : r.rank <= 10 ? 0.7 : 0.5, hot: 0.3, radius: 35 }
+    if (stage !== 'run') return { excite: 0.28, tense: 0.4, rhythm: 0.7 }
+    return left < 250 ? { excite: 0.75, tense: duel ? 0.35 : 0, hot: 0.5, radius: 45 } : { excite: 0.3, hot: 0.6, radius: 26 }
   }
   private place(a: Actor, both: boolean) { const p = this.course.pos(a.r.dist, a.r.d); a.x = p.x; a.y = p.h + 0.035; a.z = p.z; a.hd = p.heading; if (both) { a.px = a.x; a.py = a.y; a.pz = a.z } }
   private updateActors(dt: number, f: number, live: boolean) {

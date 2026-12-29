@@ -3,23 +3,24 @@ import { loadGltf } from '../gltf.ts'
 import { ASSET } from '../athlete/paths.ts'
 import { FLAG_CELLS, NATIONS, drawFlag } from '../../data/nations.ts'
 import { makeRng, type Rng } from '../../sim/rng.ts'
-import { crowdState } from './crowd.ts'
+import { RIG } from '../athlete/assets.ts'
+import { GLSL_BONES, clipId, moveTexture } from './crowdMoves.ts'
+import { GLSL_DRESS, GLSL_MOOD, GLSL_STAND, GLSL_TINT, GLSL_TINTS, moodUniforms } from './crowdMood.ts'
+import { pictureMaterial, type Pictures } from './crowdPictures.ts'
 import { GLSL_WIND, air } from './windField.ts'
 import type { V3 } from './Builder.ts'
-import { loadTex } from './textures.ts'
 
-/** Sixteen characters from tools/assets/build_people.py: pictures for all, solid models for eight of them. */
-const NEAR_IDS = [0, 1, 4, 5, 8, 9, 12, 13], modelOf = (who: number) => NEAR_IDS.indexOf(who & ~2)
-const CELL = 8, REACH = 24, PICTURE = { w: 1.15, h: 2.3, foot: 0.02 }
+/** Twelve characters from tools/assets/build_spectators.py: solid around the camera, pictures of the same figures further away. */
+const CROWD = 12, CELL = 8, REACH = 24
 export interface Spot { p: V3; yaw: number; s: number; lively: number }
-export interface PeopleKit { area: THREE.Texture; normal: THREE.Texture; models: THREE.BufferGeometry[] }
+export interface PeopleKit { models: THREE.BufferGeometry[]; moves: THREE.DataTexture }
 
 let kit: Promise<PeopleKit> | null = null
 export function loadPeople(): Promise<PeopleKit> {
-  kit ??= Promise.all([loadTex('people.webp', { aniso: 4 }), loadTex('people_normal.webp', { aniso: 4 }), loadGltf(ASSET('models/people.glb'))]).then(([area, normal, g]) => {
+  kit ??= loadGltf(ASSET('models/people.glb')).then((g) => {
     const found = new Map<string, THREE.BufferGeometry>()
     g.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) found.set(o.name, (o as THREE.Mesh).geometry) })
-    return { area, normal, models: NEAR_IDS.map((i) => found.get('p' + i)!) }
+    return { models: Array.from({ length: CROWD }, (_, i) => found.get('p' + i)!), moves: moveTexture([RIG.m.joints as never, RIG.w.joints as never]) }
   })
   return kit
 }
@@ -30,41 +31,24 @@ const HATS = ['#16181c', '#e6e8ea', '#b3222e', '#1d3f7a', '#5d6670', '#d9a62e', 
 const SKINS = ['#d3a182', '#c98f70', '#e0b295', '#b97a58', '#8d5a3c']
 export interface Home { colors: [string, string]; cell: number }
 
-const MOTION = /* glsl */`
-  float ph_ = who.y * 6.283, want_ = clamp(uEx * who.w * 1.5 - who.y * 0.62, 0.0, 1.0), beat_ = sin(uT * (2.4 + who.y * 2.6) + ph_);
-  float cheer_ = smoothstep(0.10, 0.34, want_ + 0.12 * sin(uT * (0.5 + who.y) + ph_ * 3.0)), hop_ = max(0.0, beat_) * cheer_ * want_ * 0.13, lean_ = sin(uT * (0.7 + who.y * 0.6) + ph_) * (0.012 + 0.03 * cheer_);`
-const HEAD = /* glsl */`attribute vec4 who; attribute vec3 cJ, cT, cH, cS; uniform float uEx, uT; varying vec3 vJ, vT, vH, vS;`
-const PASS = 'vJ = cJ; vT = cT; vH = cH; vS = cS;'
-const DRESS = /* glsl */`vec3 dress(vec4 a) { vec3 c = (vJ * a.r + vT * a.g + vH * a.b + vS * max(0.0, 1.0 - a.r - a.g - a.b)) * a.a; return mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.88) * 0.8 + 0.014; }`
-
-function pictureMaterial(k: PeopleKit): THREE.Material {
-  const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaToCoverage: true })
+/** Quilted jackets, ribbed hats and scarves: grooves along the seam coordinate, fading out before they shimmer. */
+const SEAMS = /* glsl */`
+  vec3 groove_(vec3 n, float seam, float hat, out float dark) {
+    float line = abs(fract(seam) - 0.5) * 2.0, fine = 1.0 - smoothstep(0.12, 0.5, fwidth(seam)), on = step(1e-4, abs(seam)) * fine; dark = on * smoothstep(0.6, 1.0, line);
+    float high = sqrt(max(0.0, 1.0 - line * line)) * mix(0.010, 0.0022, hat) * on; vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), a = cross(py, n), b = cross(n, px); float det = dot(px, a); vec3 slope = sign(det) * (dFdx(high) * a + dFdy(high) * b); return normalize(abs(det) * n - slope); }`
+function solidMaterials(moves: THREE.Texture): [THREE.Material, THREE.Material] {
+  const m = new THREE.MeshLambertMaterial(), d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), head = `#include <common>\n${GLSL_MOOD}${GLSL_STAND}`, uniforms = { tMoves: { value: moves }, ...moodUniforms() }
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { tA: { value: k.area }, tN: { value: k.normal }, uEx: crowdState.excite, uT: crowdState.time })
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${HEAD} attribute vec4 aP; attribute float aYaw; varying vec2 vU; varying vec3 vF; varying float vBack;`)
-      .replace('#include <begin_vertex>', `${MOTION}${PASS}
-        vec3 toC = cameraPosition - aP.xyz; toC.y = 0.0; vF = normalize(toC + vec3(1e-4, 0.0, 0.0)); vBack = smoothstep(0.1, -0.35, dot(vF, vec3(sin(aYaw), 0.0, cos(aYaw)))); vec3 rt = vec3(vF.z, 0.0, -vF.x);
-        vec3 transformed = aP.xyz + rt * ((position.x * ${PICTURE.w} + lean_ * position.y * 2.0) * aP.w) + vec3(0.0, (position.y * ${PICTURE.h} - ${PICTURE.foot}) * aP.w + hop_, 0.0);
-        float row = floor(who.x / 8.0) * 2.0 + step(0.5, cheer_); vU = vec2((mod(who.x, 8.0) + 0.5 + position.x * 0.98) / 8.0, 1.0 - (row + 1.0 - clamp(position.y, 0.006, 0.994)) / 4.0);`)
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D tA, tN; varying vec2 vU; varying vec3 vF, vJ, vT, vH, vS; varying float vBack; ${DRESS}`)
-      .replace('#include <map_fragment>', `vec4 ar = texture2D(tA, vU, -0.5); float al = clamp((ar.a - 0.42) / max(fwidth(ar.a), 0.0001) + 0.5, 0.0, 1.0); if (al < 0.05) discard; vec3 nl = texture2D(tN, vU, -0.5).xyz;
-        float bare = max(0.0, 1.0 - ar.r - ar.g - ar.b); ar.rgb = mix(ar.rgb, vec3(0.0, 0.25, 0.1), vBack * step(0.6, bare)); diffuseColor = vec4(dress(vec4(ar.rgb, nl.b * mix(1.0, 0.3, vBack * step(0.6, bare)))), al);`)
-      .replace('#include <normal_fragment_maps>', 'vec2 nx = nl.xy * 2.0 - 1.0; float nz = sqrt(max(0.05, 1.0 - dot(nx, nx))); normal = normalize((viewMatrix * vec4(vec3(vF.z, 0.0, -vF.x) * nx.x + vec3(0.0, nx.y + 0.15, 0.0) + vF * nz, 0.0)).xyz);')
+    Object.assign(s.uniforms, uniforms)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `${head}${GLSL_TINTS} attribute vec4 _area; varying vec4 vA; varying vec3 vK; varying vec2 vSeam;`)
+      .replace('#include <beginnormal_vertex>', `vec3 objectNormal = normal, stood = stand_(position, objectNormal, instanceMatrix); ${GLSL_TINT} vA = _area / 255.0; vK = _kind.xyz / 255.0; vSeam = vec2(_face.w * ${(60 / 32767).toFixed(8)}, _bone.w / 255.0);`).replace('#include <begin_vertex>', 'vec3 transformed = stood;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vA; varying vec3 vK; varying vec2 vSeam; ${GLSL_DRESS}`).replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${SEAMS}`)
+      .replace('#include <map_fragment>', 'diffuseColor.rgb = dress(vA, vK);').replace('#include <normal_fragment_maps>', 'float dark_; normal = groove_(normal, vSeam.x, max(vA.b, vK.z), dark_); diffuseColor.rgb *= 1.0 - 0.3 * dark_;')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= mix(0.4, 1.0, vSeam.y); reflectedLight.directDiffuse *= mix(0.75, 1.0, vSeam.y);')
   }
-  m.customProgramCacheKey = () => 'ne-people-far'
-  return m
-}
-function solidMaterial(): THREE.Material {
-  const m = new THREE.MeshLambertMaterial()
-  m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uEx: crowdState.excite, uT: crowdState.time })
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${HEAD} attribute vec3 _posb; attribute vec4 _area; varying vec4 vA;`)
-      .replace('#include <begin_vertex>', `${MOTION}${PASS} vA = _area / 255.0;
-        float mix_ = clamp(cheer_ * (0.86 + 0.14 * beat_), 0.0, 1.0); vec3 transformed = mix(position, _posb, mix_); transformed.x += lean_ * transformed.y; transformed.y += hop_;`)
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vJ, vT, vH, vS; varying vec4 vA; ${DRESS}`).replace('#include <map_fragment>', 'diffuseColor.rgb = dress(vA);')
-  }
-  m.customProgramCacheKey = () => 'ne-people-near'
-  return m
+  d.onBeforeCompile = (s) => { Object.assign(s.uniforms, uniforms); s.vertexShader = s.vertexShader.replace('#include <common>', head).replace('#include <begin_vertex>', 'vec3 still_ = vec3(0.0, 1.0, 0.0), transformed = stand_(position, still_, instanceMatrix);') }
+  m.customProgramCacheKey = () => 'ne-people-solid'; d.customProgramCacheKey = () => 'ne-people-solid-depth'
+  return [m, d]
 }
 
 /** Everyone who watches: pictures far away, solid figures around the camera, friends that dress and cheer alike. */
@@ -79,44 +63,43 @@ export class People extends THREE.Group {
   private last = new THREE.Vector3(1e9, 0, 0)
   private own: { dispose(): void }[] = []
   private max: number
-  constructor(k: PeopleKit, spots: Spot[], o: { home: Home; near: number }) {
+  constructor(k: PeopleKit, spots: Spot[], o: { home: Home; near: number; pictures: Pictures }) {
     super()
     this.spots = spots; this.max = o.near; const n = spots.length
     this.who = new Float32Array(n * 4); this.tint = { cJ: new Uint8Array(n * 3), cT: new Uint8Array(n * 3), cH: new Uint8Array(n * 3), cS: new Uint8Array(n * 3) }
     if (!n) return
-    this.dress(o.home); this.pictures(k); if (o.near) this.solids(k)
-    this.waving(o.home)
+    this.dress(o.home); this.waving(k, o.home); this.pictures(o.pictures); if (o.near) this.solids(k)
   }
   private dress(home: Home) {
     const r = makeRng(this.spots.length + 11), c = new THREE.Color(), put = (a: Uint8Array, i: number, hex: string) => { c.set(hex).offsetHSL(r.range(-0.01, 0.01), 0, r.range(-0.03, 0.03)); a.set([c.r * 255, c.g * 255, c.b * 255], i * 3) }
     let left = 0, mood = 0, fans = false
     this.spots.forEach((s, i) => {
       if (left-- <= 0) { left = r.int(1, 6); mood = r.next(); fans = r.next() < 0.34 }
-      this.who.set([r.int(0, 15), Math.min(0.999, Math.max(0, mood + r.range(-0.13, 0.13))), 0, s.lively], i * 4)
-      put(this.tint.cJ, i, fans && r.next() < 0.14 ? home.colors[0] : pickOf(JACKETS, r)); put(this.tint.cT, i, pickOf(TROUSERS, r)); put(this.tint.cH, i, fans && r.next() < 0.6 ? home.colors[r.next() < 0.6 ? 0 : 1] : pickOf(HATS, r)); put(this.tint.cS, i, SKINS[Math.min(4, Math.floor(r.next() ** 1.6 * 5))]!)
+      this.who.set([r.int(0, CROWD - 1), Math.min(0.999, Math.max(0, mood + r.range(-0.13, 0.13))), r.range(0.02, 1), s.lively], i * 4)
+      put(this.tint.cJ, i, fans && r.next() < 0.14 ? home.colors[0] : pickOf(JACKETS, r)); put(this.tint.cT, i, pickOf(TROUSERS, r)); put(this.tint.cH, i, fans && r.next() < 0.6 ? home.colors[r.next() < 0.6 ? 0 : 1] : pickOf(HATS, r)); put(this.tint.cS, i, SKINS[Math.min(4, Math.floor(r.next() ** 2.3 * 5))]!)
     })
   }
-  private pictures(k: PeopleKit) {
+  private pictures(p: Pictures) {
     const g = new THREE.InstancedBufferGeometry(), n = this.spots.length
     g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, -0.5, 1, 0, 0.5, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3)); g.setIndex([0, 1, 2, 1, 3, 2])
     this.place = new THREE.InstancedBufferAttribute(new Float32Array(this.spots.flatMap((s) => [...s.p, s.s])), 4).setUsage(THREE.DynamicDrawUsage)
     g.setAttribute('aP', this.place); g.setAttribute('aYaw', new THREE.InstancedBufferAttribute(new Float32Array(this.spots.map((s) => s.yaw)), 1)); g.setAttribute('who', new THREE.InstancedBufferAttribute(this.who, 4))
     for (const [name, a] of Object.entries(this.tint)) g.setAttribute(name, new THREE.InstancedBufferAttribute(a, 3, true))
-    g.instanceCount = n; const mat = pictureMaterial(k), m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; this.add(m); this.own.push(g, mat)
+    g.instanceCount = n; const mat = pictureMaterial(p), m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; this.add(m); this.own.push(g, mat)
   }
   private solids(k: PeopleKit) {
-    const mat = solidMaterial(); this.own.push(mat)
+    const [mat, depth] = solidMaterials(k.moves); this.own.push(mat, depth)
     this.spots.forEach((s, i) => { const key = keyOf(s.p[0], s.p[2]), l = this.grid.get(key); if (l) l.push(i); else this.grid.set(key, [i]) })
     for (const model of k.models) {
       const g = new THREE.BufferGeometry(); g.index = model.index; for (const [name, a] of Object.entries(model.attributes)) g.setAttribute(name, a)
       g.setAttribute('who', new THREE.InstancedBufferAttribute(new Float32Array(this.max * 4), 4)); for (const name of ['cJ', 'cT', 'cH', 'cS']) g.setAttribute(name, new THREE.InstancedBufferAttribute(new Uint8Array(this.max * 3), 3, true))
-      const m = new THREE.InstancedMesh(g, mat, this.max); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; this.near.push(m); this.add(m); this.own.push(g, m)
+      const m = new THREE.InstancedMesh(g, mat, this.max); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.customDepthMaterial = depth; this.near.push(m); this.add(m); this.own.push(g, m)
     }
   }
-  private waving(home: Home) {
+  private waving(k: PeopleKit, home: Home) {
     const r = makeRng(this.spots.length + 5), at: Hand[] = []
-    this.spots.forEach((s, i) => { if (s.lively > 0.5 && at.length < 150 && r.next() < 0.05) at.push({ p: [s.p[0], s.p[1] + 1.55 * s.s, s.p[2]], cell: r.next() < 0.6 ? home.cell : r.int(0, FLAG_CELLS - 1), mood: this.who[i * 4 + 1]!, size: r.range(0.75, 1.3) }) })
-    if (at.length) { const m = handFlags(at); this.add(m); this.own.push(m.geometry, m.material as THREE.Material) }
+    this.spots.forEach((s, i) => { if (s.lively > 0.5 && at.length < 170 && r.next() < 0.05) { const j = i * 4; this.who[j + 2] = -this.who[j + 2]!; at.push({ p: s.p, yaw: s.yaw, s: s.s, who: [...this.who.subarray(j, j + 4)], cell: r.next() < 0.6 ? home.cell : r.int(0, FLAG_CELLS - 1), size: r.range(0.7, 1.25) }) } })
+    if (at.length) { const m = handFlags(at, k); this.add(m); this.own.push(m.geometry, m.material as THREE.Material) }
   }
   private around(cam: THREE.Vector3): [number, number][] {
     const out: [number, number][] = [], ci = Math.floor(cam.x / CELL), cj = Math.floor(cam.z / CELL), span = Math.ceil(REACH / CELL)
@@ -136,7 +119,7 @@ export class People extends THREE.Group {
     if (before.length || this.hidden.length) this.place.needsUpdate = true
   }
   private stand(id: number) {
-    const s = this.spots[id]!, m = this.near[modelOf(this.who[id * 4]!)]!, k = m.count++
+    const s = this.spots[id]!, m = this.near[this.who[id * 4]!]!, k = m.count++
     m.setMatrixAt(k, POSE.m.compose(POSE.p.set(...s.p), POSE.q.setFromAxisAngle(UP, s.yaw), POSE.s.setScalar(s.s)))
     ;(m.geometry.getAttribute('who').array as Float32Array).set(this.who.subarray(id * 4, id * 4 + 4), k * 4)
     for (const [name, a] of Object.entries(this.tint)) (m.geometry.getAttribute(name).array as Uint8Array).set(a.subarray(id * 3, id * 3 + 3), k * 3)
@@ -147,27 +130,31 @@ const UP = new THREE.Vector3(0, 1, 0), POSE = { m: new THREE.Matrix4(), p: new T
 const keyOf = (x: number, z: number) => (Math.floor(x / CELL) + 2000) * 5000 + Math.floor(z / CELL) + 2000
 const pickOf = (list: string[], r: Rng) => list[r.int(0, list.length - 1)]!
 
-interface Hand { p: V3; cell: number; mood: number; size: number }
+interface Hand { p: V3; yaw: number; s: number; who: number[]; cell: number; size: number }
 let flagSheet: THREE.CanvasTexture | null = null
 function flags(): THREE.CanvasTexture {
   if (flagSheet) return flagSheet
   const c = document.createElement('canvas'); c.width = 1024; c.height = 384; const g = c.getContext('2d')!
   NATIONS.forEach((n, i) => drawFlag(g, n.flag, (i % 8) * 128, Math.floor(i / 8) * 128, 128, 128)); flagSheet = new THREE.CanvasTexture(c); flagSheet.colorSpace = THREE.SRGBColorSpace; return flagSheet
 }
-/** Flags on short sticks, swung from the hand. The first vertices are the stick, the rest is cloth. */
-function handFlags(at: Hand[]): THREE.Mesh {
+const HAND_R = 16
+/** Flags on short sticks in the right hand of a spectator. The first vertices are the stick, the rest is cloth. */
+function handFlags(at: Hand[], k: PeopleKit): THREE.Mesh {
   const cloth = new THREE.PlaneGeometry(1, 1, 7, 3).translate(0.5, 0.5, 0), stick = [-0.012, 0, 0, 0.012, 0, 0, -0.012, 1, 0, 0.012, 1, 0], pos = [...stick, ...Array.from(cloth.getAttribute('position').array)], part = [1, 1, 1, 1, ...Array.from({ length: cloth.getAttribute('position').count }, () => 0)]
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 2 ? 1 : 0)), 3)); g.setAttribute('part', new THREE.Float32BufferAttribute(part, 1)); g.setIndex([0, 1, 2, 1, 3, 2, ...Array.from(cloth.index!.array, (i) => i + 4)])
-  g.setAttribute('aP', new THREE.InstancedBufferAttribute(new Float32Array(at.flatMap((h) => h.p)), 3)); g.setAttribute('aS', new THREE.InstancedBufferAttribute(new Float32Array(at.flatMap((h) => [h.cell, h.mood, h.size])), 3)); g.instanceCount = at.length; cloth.dispose()
-  const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide })
+  const women = k.models.map((m) => m.getAttribute('_kind').getW(0) / 255), put = (name: string, n: number, v: (h: Hand) => number[]) => g.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(at.flatMap(v)), n))
+  put('aP', 4, (h) => [...h.p, h.s]); put('aS', 4, (h) => [h.cell, women[h.who[0]!]!, h.size, h.yaw]); put('who', 4, (h) => h.who); g.instanceCount = at.length; cloth.dispose()
+  const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), J = [RIG.m, RIG.w].map((r) => `vec3(${(r.joints as unknown as Record<string, number[]>).handR!.map((x) => x.toFixed(4)).join(', ')})`)
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { tA: { value: flags() }, uT: crowdState.time, uEx: crowdState.excite, ...air })
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float part; attribute vec3 aP, aS; uniform float uT, uEx; varying vec2 vU; varying float vK, vW;' + GLSL_WIND)
-      .replace('#include <begin_vertex>', `vec2 wind_ = airAt(aP.xz); float speed_ = length(wind_), k = smoothstep(0.2, 4.0, speed_); vec2 uW = speed_ > 0.01 ? wind_ / speed_ : uFront; float ph = aS.y * 40.0 + aP.x * 3.1, up = smoothstep(0.05, 0.5, uEx * 1.5 - aS.y * 0.6), a = sin(uT * (2.2 + aS.y * 2.0) + ph) * (0.12 + 0.55 * up); vec3 side = vec3(uW.y, 0.0, -uW.x), wind = vec3(uW.x, 0.0, uW.y);
-        vec3 pole = normalize(vec3(0.0, 1.0, 0.0) + side * a + wind * (0.05 + 0.2 * k)); float ripple = mix(sin(uT * 4.0 - position.x * 4.5 + ph), sin(uT * 10.0 - position.x * 8.0 + ph), k) * position.x * 0.12; vec3 along = normalize(wind * (0.25 + k) - side * a * 1.4 - vec3(0.0, 0.9 - 0.8 * k, 0.0));
-        vec3 transformed = aP + vec3(0.0, (up - 1.0) * 0.35, 0.0) + (part > 0.5 ? pole * position.y * 1.25 + side * position.x : pole * (0.72 + position.y * 0.52) + along * position.x * 0.78 + side * ripple) * aS.z;
-        vU = vec2((mod(aS.x, 8.0) + 0.01 + position.x * 0.98) / 8.0, 1.0 - (floor(aS.x / 8.0) + 0.99 - position.y * 0.98) / 3.0); vK = part; vW = ripple;`)
+    Object.assign(s.uniforms, { tA: { value: flags() }, tMoves: { value: k.moves } }, moodUniforms(), air)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float part; attribute vec4 aP, aS; varying vec2 vU; varying float vK, vW;${GLSL_WIND}${GLSL_MOOD}${GLSL_BONES}`).replace('#include <begin_vertex>', FLAG_MOVES.replace('MAN', J[0]!).replace('WOMAN', J[1]!))
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tA; varying vec2 vU; varying float vK, vW;').replace('#include <map_fragment>', 'diffuseColor.rgb = vK > 0.5 ? vec3(0.35, 0.27, 0.18) : texture2D(tA, vU).rgb * (0.88 + vW * 2.4);')
   }
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; return mesh
 }
+const FLAG_MOVES = /* glsl */`mood_(aP.xz); float up = clamp(wClap + wCheer, 0.0, 1.0); vec4 fist = vec4(${HAND_R}.0, 0.0, 255.0, 0.0); mX = mY = mZ = vec4(0.0); bend_(fist, loop_(aS.y, ${clipId('hold').toFixed(1)}, tIdle), 1.0 - up); bend_(fist, loop_(aS.y, ${clipId('wave').toFixed(1)}, tClap), up);
+  vec3 joint = aS.y < 0.5 ? MAN : WOMAN, fore = normalize(turned_(vec3(joint.x * 0.9, -0.13, 0.2))), hand = moved_(joint) + fore * 0.07; float cy = cos(aS.w), sy = sin(aS.w); hand.xz = vec2(cy * hand.x + sy * hand.z, cy * hand.z - sy * hand.x); fore.xz = vec2(cy * fore.x + sy * fore.z, cy * fore.z - sy * fore.x);
+  vec2 wind_ = airAt(aP.xz); float speed_ = length(wind_), k = smoothstep(0.2, 4.0, speed_), swing = cos(tClap * 12.5664) * up; vec2 uW = speed_ > 0.01 ? wind_ / speed_ : uFront; vec3 right = vec3(cy, 0.0, -sy), wind = vec3(uW.x, 0.0, uW.y), cross_ = vec3(uW.y, 0.0, -uW.x); float ph = who.z * 40.0;
+  vec3 pole = normalize(vec3(0.0, 1.0, 0.0) + fore * 0.35 + right * swing * 0.5 + wind * 0.1 * k); float ripple = mix(sin(uT * 4.0 - position.x * 4.5 + ph), sin(uT * 10.0 - position.x * 8.0 + ph), k) * position.x * 0.12; vec3 along = normalize(wind * (0.2 + k) - right * swing * 1.3 - vec3(0.0, 0.9 - 0.7 * max(k, abs(swing)), 0.0));
+  vec3 transformed = aP.xyz + hand * aP.w + (part > 0.5 ? pole * (position.y * 1.3 - 0.12) + right * position.x : pole * (0.64 + position.y * 0.52) + along * position.x * 0.78 + cross_ * ripple) * aS.z;
+  vU = vec2((mod(aS.x, 8.0) + 0.01 + position.x * 0.98) / 8.0, 1.0 - (floor(aS.x / 8.0) + 0.99 - position.y * 0.98) / 3.0); vK = part; vW = ripple;`
