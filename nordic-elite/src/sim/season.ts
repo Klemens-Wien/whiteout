@@ -15,13 +15,13 @@ export const RACE_WEEK0 = 9       // first competition week of a season (end of 
 export const SEASON_WEEKS = 26
 
 const ev = (seed: number, week: number, cup: CupId, venue: string, hill: number, format: FormatId, name?: string, night?: boolean): SeasonEvent => ({ id: `${cup}-${week}-${venue}-${format}`, week, cup, venue, hill, format, night, seed: hashSeed(seed, cup, week, venue, format), name: name ?? `${CUP_NAME[cup]} ${venueById(venue).place}` })
-/** World Cup calendar on real hills. Order and weeks follow the FIS draft calendar 2026/27 (docs/VENUES.md); formats, championships and the final are choices of the game. */
+/** World Cup calendar on real hills. Order and weeks follow the FIS draft calendar 2026/27 (docs/VENUES.md); formats, championships, the final and the return to the Kulm (flown on 27 February 2026) are choices of the game. */
 export function worldCalendar(seed: number, year: number): SeasonEvent[] {
   const w = RACE_WEEK0 + 1, c: SeasonEvent[] = [
     ev(seed, w, 'world', 'ruka', 0, 'gundersen', 'Weltcup-Auftakt Ruka'), ev(seed, w + 1, 'world', 'granasen', 1, 'compact'), ev(seed, w + 2, 'world', 'fiemme', 1, 'mass'), ev(seed, w + 3, 'world', 'ramsau', 0, 'gundersen'),
     ev(seed, w + 6, 'world', 'oberstdorf', 0, 'compact'), ev(seed, w + 7, 'world', 'lillehammer', 0, 'gundersen', undefined, true), ev(seed, w + 8, 'world', 'schonach', 0, 'gundersen', 'Weltcup Schonach, Schwarzwaldpokal'),
     ev(seed, w + 9, 'tour', 'seefeld', 0, 'compact', 'Seefeld-Triple, 1. Tag'), ev(seed, w + 9, 'tour', 'seefeld', 0, 'gundersen', 'Seefeld-Triple, 2. Tag'), ev(seed, w + 9, 'tour', 'seefeld', 0, 'gundersen2', 'Seefeld-Triple, Finale'),
-    ev(seed, w + 10, 'world', 'lakeplacid', 1, 'prolog'), ev(seed, w + 15, 'world', 'granasen', 0, 'gundersen', 'Weltcup-Finale Trondheim'),
+    ev(seed, w + 10, 'world', 'lakeplacid', 1, 'prolog'), ev(seed, w + 14, 'world', 'kulm', 0, 'compact', 'Skifliegen am Kulm'), ev(seed, w + 15, 'world', 'granasen', 0, 'gundersen', 'Weltcup-Finale Trondheim'),
   ]
   if (year % 2 === 0) { const v = champVenue(year / 2); c.push(ev(seed, w + 12, 'champ', v, 1, 'gundersen', 'WM Normalschanze'), ev(seed, w + 13, 'champ', v, 0, 'gundersen', 'WM Großschanze')) } else c.push(ev(seed, w + 12, 'world', 'lakeplacid', 0, 'elimination'), ev(seed, w + 13, 'world', 'fiemme', 0, 'gundersen'))
   return c.sort((a, b) => a.week - b.week)

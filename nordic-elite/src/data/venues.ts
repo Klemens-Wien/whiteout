@@ -95,9 +95,9 @@ export const HOME_VENUES: Venue[] = [
   },
   {
     id: 'planjava', name: 'Planjava', place: 'Jezerska Dolina', nation: 'SLO', altitude: 940,
-    blurb: 'Die größte Schanze im Kalender. 140 Meter K-Punkt, Karstwände auf beiden Seiten, Wind im Tal.',
+    blurb: 'Die größte Schanze im Kontinentalcup. 140 Meter K-Punkt, Karstwände auf beiden Seiten, Wind im Tal.',
     climate: { temp: -3, tempSd: 3.2, wind: 0.5, gust: 1.1, p: { sun: 0.44, cloud: 0.26, snow: 0.16, fog: 0.06, night: 0.08 } },
-    hills: [hill('k140', 'Velikanka', 'Riesenschanze', 'twin', 0), hill('k90', 'Srednja', 'Normalschanze', 'natural', -104, { hn: 0.558 })],
+    hills: [hill('k140', 'Velikanka', 'Großschanze', 'twin', 0), hill('k90', 'Srednja', 'Normalschanze', 'natural', -104, { hn: 0.558 })],
     courses: [loop('planjava-l', 'Dolinska proga', [
       [0, 40, 0], [94, 42, 0], [180, 26, 2], [248, -24, 9], [330, -44, 17], [398, 4, 21], [384, 78, 17], [440, 134, 13], [520, 160, 18], [544, 236, 26], [484, 292, 29], [402, 278, 21], [346, 330, 12],
       [262, 356, 8], [178, 326, 12], [104, 356, 20], [18, 366, 24], [-62, 324, 17], [-98, 250, 8], [-176, 222, 7], [-250, 190, 12], [-290, 122, 12], [-262, 58, 5], [-176, 34, 0.4],

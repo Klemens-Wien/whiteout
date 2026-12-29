@@ -16,7 +16,7 @@ export function EventScreen() {
   return s.phase === 'brief' ? <Brief c={c} /> : s.phase === 'podium' ? <Podium c={c} /> : <Board c={c} race={s.phase === 'raceboard'} />
 }
 function Brief({ c }: { c: Competition }) {
-  const v = c.spec.venue, k = c.spec.cond, h = c.hill.spec, me = c.spec.entries.find((e) => e.isPlayer), rd = c.stages.find((q) => q.race)!.race!, bump = useGame((q) => q.bump), course = c.courseOf(rd), km = c.distanceOf(rd) / 1000, laps = rd.legs ? rd.legs[c.spec.length].length : rd.laps[c.spec.length]
+  const v = c.spec.venue, k = c.spec.cond, h = c.hill.spec, me = c.spec.entries.find((e) => e.isPlayer), rd = c.stages.find((q) => q.race)!.race!, bump = useGame((q) => q.bump), course = c.courseOf(rd), km = c.distanceOf(rd) / 1000, laps = rd.legs ? rd.legs[c.spec.length].length : c.lapsOf(rd)
   return <Page half="l" title={c.spec.name} back={leave} right={<Flag n={v.nation} />} foot={<><Btn ghost on={simulateStage}>Simulieren</Btn><span className="sp" /><Btn pri id="next" on={proceed}>{me ? c.current!.label : 'Zuschauen'}</Btn></>}>
     <div className="cols">
       <section className="stack"><p>{v.name}, {v.place}. {c.def.blurb}</p>

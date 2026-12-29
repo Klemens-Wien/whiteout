@@ -13,7 +13,7 @@ import { exportSave, importSave, wipeSave } from '../state/save.ts'
 import { BOARDS, game, roster, useGame } from '../state/store.ts'
 import { Btn, Facts, Page, Range, Rows, Seg, Switch } from './kit.tsx'
 import { Online } from './Online.tsx'
-import { WEEK } from './Setup.tsx'
+import { WEEK } from './training/TimedBoards.tsx'
 import { ControlSettings } from './ControlSettings.tsx'
 
 export function Ranks() {

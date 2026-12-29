@@ -22,7 +22,7 @@ const STYLE_LABEL: Record<RaceStyle, string> = { front: 'Frontläufer', pack: 'T
 export function Athletes() {
   const picking = useGame((s) => s.tab) === 'pick', [selected, setSelected] = useState<Athlete | null>(null)
   return selected
-    ? <AthleteDetail athlete={selected} back={() => setSelected(null)} chosen={() => (picking ? game().go(lastSetup()) : setSelected(null))} />
+    ? <AthleteDetail athlete={selected} back={() => setSelected(null)} chosen={() => (picking ? game().go(...lastSetup()) : setSelected(null))} />
     : <AthleteList picking={picking} select={setSelected} />
 }
 
@@ -34,7 +34,7 @@ function AthleteList({ picking, select }: { picking: boolean; select: (a: Athlet
   const inKlass = (a: Athlete) => (klass === 'junior' ? isJunior(a, year) && (!picking || a.gender === quick.gender) : a.gender === klass)
   const list = everyone().filter((a) => inKlass(a) && (origin === 'all' || originOf(a.id) === origin) && (!nation || a.nation === nation)).sort((a, b) => overall(b.skills) - overall(a.skills))
   const klasses: [Klass, string][] = picking ? [[quick.gender, quick.gender === 'm' ? 'Männer' : 'Frauen'], ['junior', 'Junioren']] : [['m', 'Männer'], ['w', 'Frauen'], ['junior', 'Junioren']]
-  return <Page title={picking ? 'Athlet wählen' : 'Athleten'} back={() => game().go(picking ? lastSetup() : 'home')}>
+  return <Page title={picking ? 'Athlet wählen' : 'Athleten'} back={() => (picking ? game().go(...lastSetup()) : game().go('home'))}>
     <div className="cols filters">
       <Seg label="Klasse" v={klass} set={setKlass} items={klasses} />
       <Seg label="Status" v={origin} set={setOrigin} items={[['all', 'Alle'], ['active', 'Aktiv'], ['former', 'Ehemalig'], ['fictional', 'Erfunden']]} />

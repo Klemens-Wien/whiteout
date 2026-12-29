@@ -63,7 +63,7 @@ export function Home() {
   const career = useGame((s) => s.save.career), seen = useGame((s) => s.save.seen), go = useGame((s) => s.go), left = lessonsLeft(seen)
   const items: MenuItem[] = [
     { screen: 'series', tab: 'series', name: 'Weltcup', note: worldCupNote() },
-    { screen: 'quick', name: 'Schneller Bewerb', note: 'Ein Springen, ein Rennen' },
+    { screen: 'quick', name: 'Schneller Bewerb', note: 'Ort, Format und Wetter wählen' },
     { screen: 'athletes', name: 'Athleten', note: 'Echte und erfundene Starter' },
     { screen: 'venues', name: 'Orte', note: `${VENUES.filter((v) => v.real).length} Weltcuporte in 3D` },
     { screen: 'stats', name: 'Statistiken', note: 'Bilanz und Bestmarken' },
@@ -72,7 +72,7 @@ export function Home() {
   return <main className="home"><div className="shade" /><div className="menuwrap stack">
     <h1 className="brand">NORDIC<span>ELITE</span></h1>
     <div className="stack" style={{ gap: 8 }}>
-      <button type="button" id="play" className="slab" onClick={() => go('modes')}><span><b>Spielen</b><small>{left === LESSONS.length ? 'Neu hier? Acht kurze Übungen zeigen die Steuerung' : 'Alle Spielarten, Training und Übungen'}</small></span><Icon i="next" /></button>
+      <button type="button" id="play" className="slab" onClick={() => go('modes')}><span><b>Spielen</b><small>{left === LESSONS.length ? `Neu hier? ${LESSONS.length} kurze Übungen zeigen die Steuerung` : 'Alle Spielarten, Training und Übungen'}</small></span><Icon i="next" /></button>
       <button type="button" id="career" className="slab second" onClick={() => go('career')}><span><b>Karriere</b><small>{careerNote(career)}</small></span><Icon i="next" /></button>
       <nav className="menu" aria-label="Hauptmenü">{items.map((item) => <button type="button" key={item.screen} onClick={() => go(item.screen, item.tab ?? '')}><b>{item.name}</b><small>{item.note}</small></button>)}</nav>
     </div></div>

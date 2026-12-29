@@ -11,12 +11,14 @@ import { Pad, coarse } from '../Touch.tsx'
 import { LessonPanel } from '../Tutorial.tsx'
 import { AthleteRing } from './AthleteRing.tsx'
 import { JumpCard, JumpSheet, TrialCard } from './Cards.tsx'
+import { JumpDrillCard } from './DrillCards.tsx'
 import { HillStrip } from './HillStrip.tsx'
 import { PlayButtons, Readout, pushKey, useCall, write } from './shared.tsx'
 
 /** Whose jump is on screen. */
 function jumperOf(ses: Session): { athlete: Athlete; bib: number | string } | null {
-  const { comp, row } = ses; if (!comp) return null
+  const { comp, row, drill } = ses; if (drill) return { athlete: drill.athlete, bib: `Nr. ${drill.round}` }
+  if (!comp) return null
   if (ses.phase === 'watch') return row && { athlete: row.athlete, bib: row.entry.bib }
   const next = comp.current?.kind === 'jump' ? comp.jumpOrder()[ses.order] : undefined
   if (next) return { athlete: next.athlete, bib: next.entry.bib }
@@ -40,6 +42,8 @@ function Figures() {
 function callOf(play: JumpPlay, isTouch: boolean): [big: string, small: string] {
   const h = play.hud, ai = play.setup.control === 'ai'
   if (h.stage === 'replay') return ['Wiederholung', '']
+  if (h.coached) return h.stage === 'ready' ? ['Bereit', `${isTouch ? 'Rechts tippen' : pushKey()}: Der Trainer beginnt`] : ['Gleich du', '']
+  if (h.stage === 'run' && h.t - h.handed < 0.6) return ['Jetzt!', '']
   if (h.stage !== 'ready' || ai) return ['', '']
   if (h.light !== 2) return ['', 'Warte auf Grün']
   const start = isTouch ? (h.release ? 'Rechts drücken und halten' : 'Rechts tippen') : `${pushKey()}${h.release ? ' halten' : ''}: Abfahrt`
@@ -47,7 +51,7 @@ function callOf(play: JumpPlay, isTouch: boolean): [big: string, small: string] 
 }
 function tipOf(play: JumpPlay, isTouch: boolean): string {
   const h = play.hud
-  if (h.stage !== 'run' || play.setup.control === 'ai') return ''
+  if (h.stage !== 'run' || play.setup.control === 'ai' || h.coached) return ''
   if (h.phase === 'inrun' && h.eta > 1.6) return h.release && !h.down ? 'Gedrückt halten: tiefe Hocke, mehr Tempo.' : 'Leuchtet ein Bogen, lenke sanft dorthin.'
   if (h.phase === 'inrun') return `${h.release ? 'Loslassen' : 'Drücken'}, wenn sich der Ring schließt.`
   if (h.phase === 'flight' && h.ttg > 1.5) return 'Ruhig bleiben. Etwas Vorlage trägt weiter.'
@@ -70,11 +74,11 @@ export function JumpHudView() {
     <AthleteRing />
     <div className="hud" data-scene="jump" data-lesson={lesson || undefined} data-stage={stage} data-card={card || undefined}>
       <div className="tl">{jumper && <div className="name"><span className="no">{jumper.bib}</span><Flag n={jumper.athlete.nation} /><span>{jumper.athlete.first[0]}. {jumper.athlete.last}</span></div>}
-        {hill && <p className="sub">{hill.spec.name}<br />Gate {play!.setup.env.gate + 1}{beat > 0 ? `, Führung ab ${fmtNum(beat)} m` : ''}</p>}</div>
+        {hill && <p className="sub">{hill.spec.name}<br />Gate {play!.setup.env.gate + 1}{beat > 0 ? `, ${ses.drill ? 'Bestweite' : 'Führung ab'} ${fmtNum(beat)} m` : ''}</p>}</div>
       <div className="tr"><Figures /><PlayButtons /></div>
       {hill && !card && <HillStrip hill={hill} beat={beat} />}
       <div className="mid"><div className="call" ref={call.ref} />{tip && <p className="tip">{tip}</p>}</div>
-      {ses.phase === 'card' && stage !== 'replay' && <JumpCard />}{ses.phase === 'trialcard' && stage !== 'replay' && <TrialCard />}
+      {ses.phase === 'card' && stage !== 'replay' && (ses.drill ? <JumpDrillCard drill={ses.drill} /> : <JumpCard />)}{ses.phase === 'trialcard' && stage !== 'replay' && <TrialCard />}
       {ses.phase === 'watch' && stage === 'landed' && <div className="card"><JumpSheet score={ses.row!.score} /><div className="row"><Btn pri on={endWatch}>Zurück zum Ergebnis</Btn></div></div>}
       {active && !isTouch && <KeyDock scene="jump" scheme={scheme} />}
     </div>

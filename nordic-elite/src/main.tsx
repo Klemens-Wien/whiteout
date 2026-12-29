@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { App } from './ui/App.tsx'
 import './ui/ui.css'
 import './ui/hud.css'
+import './ui/select/select.css'
+import './ui/training/training.css'
 
 /** Developer views stay available with ?lab=athlete|world|play|race|sky and are loaded on demand. */
 const LABS: Record<string, React.LazyExoticComponent<() => React.ReactNode>> = {

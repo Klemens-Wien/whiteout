@@ -4,12 +4,17 @@ import type { Athlete } from '../sim/athlete.ts'
 import type { Competition, JumpRow } from '../sim/competition.ts'
 import type { SeasonEvent } from '../sim/season.ts'
 import { allBoards, betterThan, parseBoard, type BoardInfo } from '../sim/trial.ts'
-import { loadSave, persistent, writeSave, type LocalScore, type Save, type Settings, type Stats } from './save.ts'
+import type { JumpReview } from '../sim/coach.ts'
+import type { JumpScore } from '../sim/judge.ts'
+import { loadSave, persistent, writeSave, type JumpNote, type LocalScore, type Save, type Settings, type Stats } from './save.ts'
 
 export type Screen = 'home' | 'quick' | 'comps' | 'series' | 'training' | 'athletes' | 'ranks' | 'stats' | 'settings' | 'career' | 'create' | 'event' | 'play' | 'help' | 'room' | 'tutorial' | 'modes' | 'venues' | 'controls'
 export type SessionCtx = { kind: 'quick' } | { kind: 'series'; slot: 'series' | 'cup' } | { kind: 'career'; event: SeasonEvent } | { kind: 'trial'; live?: boolean; board: BoardInfo; rival: { name: string; value: number; tape: string } | null } | { kind: 'practice' } | { kind: 'lesson'; id: string }
 export type Phase = 'brief' | 'jump' | 'card' | 'board' | 'race' | 'raceboard' | 'podium' | 'watch' | 'trialcard'
-export interface Session { comp: Competition | null; ctx: SessionCtx; phase: Phase; row: JumpRow | null; order: number; note?: string; trial?: { value: number; best: number | null; distance?: number; tape: string; rank: number; rivalBeaten: boolean | null } }
+/** A running training. `round` picks the gusts, `log` holds the jumps since the start of the unit. */
+export interface Drill { kind: 'jump' | 'race'; athlete: Athlete; back: [Screen, string]; round: number; log: JumpNote[]; jump: { score: JumpScore; review: JumpReview } | null; run: DrillRun | null }
+export interface DrillRun { time: number; splits: number[]; best: { time: number; splits: number[] } | null; par: number; perfect: number; pushes: number; top: number; mean: number; left: number; name: string }
+export interface Session { comp: Competition | null; drill?: Drill; ctx: SessionCtx; phase: Phase; row: JumpRow | null; order: number; note?: string; trial?: { value: number; best: number | null; distance?: number; tape: string; rank: number; rivalBeaten: boolean | null } }
 export interface State {
   save: Save; screen: Screen; tab: string; session: Session | null; loading: { f: number; text: string; beside?: boolean } | null; toast: string | null; paused: boolean; ready: boolean; stored: boolean; v: number; error: string | null
   go: (s: Screen, tab?: string) => void

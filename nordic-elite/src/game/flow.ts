@@ -27,7 +27,7 @@ export const look = (a: Athlete, outfit: 'jump' | 'xc', bib: number | string, ro
 export const HELMETS = ['', '#f3f4f6', '#17191d', '#b8182a', '#1d4f8f', '#e0b31f', '#17744f', '#c9682a']
 export const HELMET_NAMES = ['Nationalteam', 'Weiß', 'Schwarz', 'Rot', 'Blau', 'Gelb', 'Grün', 'Orange']
 /** How the player of this device controls a jump. */
-const jumpDevice = () => { const s = game().save.settings; return { intent: jumpOptions(s), lag: s.lag / 1000 } }
+export const jumpDevice = () => { const s = game().save.settings; return { intent: jumpOptions(s), lag: s.lag / 1000 } }
 /** National kit; the career athlete may wear an own helmet. */
 export const kitOf = (a: Athlete, helmet = a.id === 'me' ? game().save.career?.helmet ?? 0 : 0) => { const k = nationByCode(a.nation).kit; return helmet ? { ...k, helmet: HELMETS[helmet]!, helmet2: HELMETS[helmet]!, shell: 0 } : k }
 
@@ -69,12 +69,13 @@ function nextJump() {
     hillRecord(c, score.distance, athlete, state.crashed); upd({ phase: 'card', row })
   }
 }
-function hillRecord(c: Competition, d: number, a: Athlete, crashed: boolean) {
-  const k = `${c.spec.venue.id}:${c.spec.hillIndex}`, r = game().save.hillRecords[k]; if (crashed || (r && r.distance >= d)) return
-  game().patch((s) => ({ hillRecords: { ...s.hillRecords, [k]: { distance: d, name: `${a.first} ${a.last}`, nation: a.nation, year: String(s.career?.year ?? s.year) } } })); if (r) game().say(`Schanzenrekord: ${d.toFixed(1).replace('.', ',')} m`)
+function hillRecord(c: Competition, d: number, a: Athlete, crashed: boolean) { if (!crashed) keepHillRecord(`${c.spec.venue.id}:${c.spec.hillIndex}`, d, a) }
+export function keepHillRecord(key: string, distance: number, a: Athlete) {
+  const old = game().save.hillRecords[key]; if (old && old.distance >= distance) return
+  game().patch((s) => ({ hillRecords: { ...s.hillRecords, [key]: { distance, name: `${a.first} ${a.last}`, nation: a.nation, year: String(s.career?.year ?? s.year) } } })); if (old) game().say(`Schanzenrekord: ${distance.toFixed(1).replace('.', ',')} m`)
 }
 /** After the card: next jumper of the team, or the rest of the field. */
-export function afterJump() { const s = S(); if (s.ctx.kind === 'practice') { practice(s.comp!); return } nextJump() }
+export function afterJump() { nextJump() }
 export function watch(row: JumpRow) {
   const c = S().comp!, env = { ...c.jumpEnv(row.order, row.round), gate: row.gate }, back = S().phase; if (row.entry.isPlayer) return
   if (!director.at(c.spec.venue, 'jump')) { at(c, 'jump', () => watch(row)); return }
@@ -107,19 +108,9 @@ export function finishSession() {
   else if (s.ctx.kind === 'series' && g.save[s.ctx.slot]) { const k = s.ctx.slot; g.patch((q) => ({ [k]: bookSeries(q[k]!, c) })); g.set({ session: null, screen: 'series', tab: k }) } else g.set({ session: null, screen: 'home', tab: '' })
 }
 /** Leaves a running competition without a result. */
-export function leave() { const x = game().session, k = x?.ctx.kind; if (k === 'lesson') { director.stop(); game().set({ session: null, paused: false, screen: 'tutorial', tab: '' }); return } if (x?.ctx.kind === 'trial' && x.ctx.live) { director.stop(); game().set({ session: null, paused: false, screen: 'room', tab: '' }); return } const own = k === 'practice' && x!.comp!.spec.entries[0]!.id === 'me'; director.stop(); game().set({ session: null, paused: false, screen: k === 'career' || own ? 'career' : k === 'series' ? 'series' : k === 'trial' || k === 'practice' ? 'training' : 'home', tab: x?.ctx.kind === 'series' ? x.ctx.slot : own ? 'training' : '' }) }
+export function leave() { const x = game().session, k = x?.ctx.kind; if (k === 'lesson') { director.stop(); game().set({ session: null, paused: false, screen: 'tutorial', tab: '' }); return } if (x?.ctx.kind === 'trial' && x.ctx.live) { director.stop(); game().set({ session: null, paused: false, screen: 'room', tab: '' }); return } if (x?.drill) { const [screen, tab] = x.drill.back; director.stop(); game().set({ session: null, paused: false, screen, tab }); return } director.stop(); game().set({ session: null, paused: false, screen: k === 'career' ? 'career' : k === 'series' ? 'series' : k === 'trial' ? 'training' : 'home', tab: x?.ctx.kind === 'series' ? x.ctx.slot : k === 'trial' ? 'trial' : '' }) }
 
-// ---- training and open boards ------------------------------------------------------------------------------------
-let round = 0
-/** Three practice jumps of the career athlete make the training week more effective. */
-function drill() { game().patch((q) => { const c = q.career; if (!c) return {}; const k = `${c.year}-${c.week}`, n = c.drill?.k === k ? c.drill.n + 1 : 1; if (n === 3) game().say('Einheit geschafft: Training diese Woche plus 20 %'); return { career: { ...c, drill: { k, n } } } }) }
-/** Free jumping on any hill. Every jump gets new wind. */
-export async function practice(c: Competition) {
-  const g = game(); if (g.session?.comp !== c) { g.set({ session: { comp: c, ctx: { kind: 'practice' }, phase: 'jump', row: null, order: 0 }, screen: 'play', paused: false }); if (!(await director.venue(c.spec.venue, c.spec.cond, 'jump'))) return }
-  const e = c.spec.entries[0]!, a = e.athletes[0]!, i = round++, env = c.jumpEnv(i), play = new JumpPlay(director.stage!, { hillIndex: c.spec.hillIndex, env, params: c.params(a, true), look: look(a, 'jump', e.bib), who: jumper(a), control: 'player', camera: game().save.settings.camJump, beat: 0, scoring: c.scoring(), ...jumpDevice() })
-  play.skipIntro(); director.start(play); game().set({ screen: 'play', paused: false }); upd({ phase: 'jump', order: i, row: null })
-  play.onScore = (score, st) => { addStats({ jumps: 1, metres: Math.round(score.distance), falls: score.crashed ? 1 : 0, telemarks: score.telemark ? 1 : 0 }, { longest: score.crashed ? 0 : score.distance, longestHill: c.hill.spec.name }); hillRecord(c, score.distance, a, st.crashed); upd({ phase: 'card', row: { entry: e, athlete: a, score, order: i, gate: env.gate, round: 0, points: score.total } }); if (a.id === 'me') drill() }
-}
+// ---- open boards ------------------------------------------------------------------------------------------------
 export async function startTrial(b: BoardInfo, rival: { name: string; value: number; tape: string } | null = null) {
   director.stop(); const g = game(), v = venueById(b.venue); g.set({ session: { comp: null, ctx: { kind: 'trial', board: b, rival }, phase: b.kind, row: null, order: 0 }, screen: 'play', paused: false }); if (!(await director.venue(v, trialConditions(b), b.kind))) return
   const st = game().save.settings, me = { ...TRIAL_ATHLETE, nation: game().save.profile.nation || 'AUT' }

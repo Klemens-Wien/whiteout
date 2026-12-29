@@ -1,4 +1,4 @@
-import { FIS_NEWS, OLYMPEDIA, OLYMPICS_2026, SEASON_2425, SEASON_2526, TEAM_SPRINT_2026, WIKI, type RealAthlete } from './types.ts'
+import { FIS_NEWS, KULM_2026, OLYMPEDIA, OLYMPICS_2026, SEASON_2425, SEASON_2526, TEAM_SPRINT_2026, WIKI, type RealAthlete } from './types.ts'
 
 const m = (a: Omit<RealAthlete, 'gender' | 'status'>): RealAthlete => ({ ...a, gender: 'm', status: 'active' })
 
@@ -22,8 +22,8 @@ export const ACTIVE_MEN: RealAthlete[] = [
   m({
     id: 'r-lamparter', first: 'Johannes', last: 'Lamparter', nation: 'AUT', born: '2001-11-08', place: 'Hall in Tirol', club: 'Nordic Team Absam',
     worldCup: { season: '2025/26', rank: 1 }, stats: { wins: 23, overallTitles: 2, asOf: 'nach der Saison 2025/26' },
-    achievements: ['Gesamtweltcup 2025/26, zweite Kristallkugel', 'Olympia 2026: Silber Normalschanze, Silber Großschanze, Bronze Team Sprint', 'WM 2021: Gold Großschanze und Team Sprint', 'Erster Weltcupsieg im Val di Fiemme, Januar 2022'],
-    sources: [`${WIKI}Johannes_Lamparter`, `${FIS_NEWS}2025-26/lamparter-crowns-second-crystal-globe-with-superb-oslo-win`, OLYMPICS_2026, SEASON_2526],
+    achievements: ['Gesamtweltcup 2025/26, zweite Kristallkugel', 'Olympia 2026: Silber Normalschanze, Silber Großschanze, Bronze Team Sprint', 'WM 2021: Gold Großschanze und Team Sprint', 'Erster Weltcupsieg im Val di Fiemme, Januar 2022', 'Weitester Flug des ersten Kombinations-Skifliegens: 236,5 m am Kulm, Februar 2026'],
+    sources: [`${WIKI}Johannes_Lamparter`, KULM_2026, `${FIS_NEWS}2025-26/lamparter-crowns-second-crystal-globe-with-superb-oslo-win`, OLYMPICS_2026, SEASON_2526],
     game: { jump: 91, xc: 86, style: 'front' },
   }),
   m({
@@ -65,8 +65,8 @@ export const ACTIVE_MEN: RealAthlete[] = [
     id: 'r-herola', first: 'Ilkka', last: 'Herola', nation: 'FIN', born: '1995-06-22', place: 'Siilinjärvi', club: 'Puijon Hiihtoseura',
     worldCup: { season: '2025/26', rank: 4 }, stats: { starts: 220, podiums: 14, wins: 2, olympicMedals: 2, asOf: 'Wikipedia, 19. Februar 2026' },
     season: 'Ließ im Februar 2026 offen, ob die Karriere weitergeht',
-    achievements: ['Olympia 2026: Bronze Großschanze, Silber Team Sprint', 'WM 2021: Silber Normalschanze', 'Erster Weltcupsieg im März 2025'],
-    sources: [`${WIKI}Ilkka_Herola`, SEASON_2526, `${OLYMPEDIA}127694`, 'https://www.flashscore.com/news/nordic-combined-olympic-games-finnish-silver-winning-duo-herola-and-hirvonen-tight-lipped-on-prolonging-careers/OKdI1M8b'],
+    achievements: ['Olympia 2026: Bronze Großschanze, Silber Team Sprint', 'WM 2021: Silber Normalschanze', 'Erster Weltcupsieg im März 2025', 'Sieger des ersten Kombinations-Skifliegens, Kulm, 27. Februar 2026'],
+    sources: [`${WIKI}Ilkka_Herola`, KULM_2026, SEASON_2526, `${OLYMPEDIA}127694`, 'https://www.flashscore.com/news/nordic-combined-olympic-games-finnish-silver-winning-duo-herola-and-hirvonen-tight-lipped-on-prolonging-careers/OKdI1M8b'],
     game: { jump: 78, xc: 90, style: 'front' },
   }),
   m({

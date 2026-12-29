@@ -6,7 +6,7 @@ import { againRoom, joinRoom, leaveRoom, openRoom, setReady, startRoom, useRoom 
 import { fmtTime, fmtValue, parseBoard, weeklyBoards } from '../sim/trial.ts'
 import { game, useGame } from '../state/store.ts'
 import { Btn, Page, Rows } from './kit.tsx'
-import { WEEK } from './Setup.tsx'
+import { WEEK } from './training/TimedBoards.tsx'
 
 /** Everything that needs the server: world rankings with ghosts, season table, tournaments and live races. */
 export function Online({ choose, board }: { choose: ReactNode; board: string }) {

@@ -20,14 +20,14 @@ function markers(play: RacePlay, length: number): string {
 const chequers = Array.from({ length: 8 }, (_, i) => `M${(i % 2) * 5 + (Math.floor(i / 2) % 2) * 5} ${Math.floor(i / 2) * 3}h5v3h-5z`).filter((_, i) => i % 2 === 0).join('')
 
 /** Height profile of the lap with everybody on it and the finish flag at its end. */
-export function CourseStrip({ course }: { course: Course }) {
+export function CourseStrip({ course, part }: { course: Course; part?: { from: number; to: number } }) {
   const path = useMemo(() => profilePath(course, WIDTH, HEIGHT), [course]), dots = useRef<SVGGElement>(null), section = useRef<HTMLSpanElement>(null), grade = useRef<HTMLSpanElement>(null)
   useTick(() => {
     const play = director.race; if (!play?.hud.me || !dots.current) return
     dots.current.innerHTML = markers(play, course.length)
     write(section, play.hud.section); const percent = Math.round(play.hud.grade * 100) || 0; write(grade, `${percent > 0 ? '+' : ''}${fmtNum(percent, 0)} %`)
   })
-  return <div className="strip course"><svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true"><path className="area" d={path} /><g ref={dots} /></svg>
+  return <div className="strip course"><svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true"><path className="area" d={path} />{part && <rect className="part" x={(part.from / course.length) * WIDTH} width={((part.to - part.from) / course.length) * WIDTH} height={HEIGHT} />}<g ref={dots} /></svg>
     <svg className="flag" viewBox="0 0 12 22" aria-hidden="true"><path d="M1 0v22" /><path className="cheq" d={chequers} transform="translate(1.6)" /></svg>
     <p><span ref={section} /><span ref={grade} /></p></div>
 }

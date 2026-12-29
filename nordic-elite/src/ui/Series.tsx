@@ -18,7 +18,7 @@ export function seriesComp(s: Series) {
 }
 export function SeriesHub() {
   const raw = useGame((s) => s.tab), go = useGame((s) => s.go), [slotRaw, tabRaw] = raw.split(':'), slot = slotRaw === 'cup' ? 'cup' : 'series', s = useGame((q) => q.save[slot]), patch = useGame((q) => q.patch), tab = tabRaw || 'cal'
-  if (!s) return <Page title="Weltcup"><NewSeries slot="series" replace={false} kinds={[['world', `Weltcupsaison ${game().save.year}/${String(game().save.year + 1).slice(2)}`, 'Von Ruka bis Trondheim, dazu das Seefeld-Triple und in geraden Jahren die Weltmeisterschaft.']]} /></Page>
+  if (!s) return <Page title="Weltcup"><NewSeries slot="series" replace={false} kinds={[['world', `Weltcupsaison ${game().save.year}/${String(game().save.year + 1).slice(2)}`, 'Von Ruka bis Trondheim, dazu das Seefeld-Triple, das Skifliegen am Kulm und in geraden Jahren die Weltmeisterschaft.']]} /></Page>
   const done = s.index >= s.events.length, idx = nameIndex([...roster(!!s.realField), ...legends(), ...(game().save.career ? [game().save.career!.athlete] : [])]), me = tableOf(s.points).find((t) => t.id === s.athleteId)
   const simOne = () => { const c = seriesComp(s); c.simulateAll(); patch(() => ({ [slot]: bookSeries(s, c) })) }
   const table = tableOf(s.points), champ = Object.keys(s.medals).length > 0, nat = tableOf(s.nations), med = Object.entries(s.medals).sort((a, b) => b[1][0] - a[1][0] || b[1][1] - a[1][1] || b[1][2] - a[1][2])

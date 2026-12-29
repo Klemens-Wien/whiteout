@@ -5,6 +5,10 @@ import type { Bindings } from '../input/actions.ts'
 import { LEVELS } from '../input/levels.ts'
 import type { Gender } from '../sim/athlete.ts'
 import type { Career } from '../sim/career.ts'
+import { JUMP_PLAN, RACE_PLAN, type JumpPlan, type RacePlan } from '../sim/drill.ts'
+import type { JumpFocus } from '../sim/coach.ts'
+import type { PlayerControl } from '../sim/assist.ts'
+import type { Skills } from '../sim/athlete.ts'
 import type { Series } from '../sim/season.ts'
 import type { PushScheme } from '../sim/stroke.ts'
 
@@ -22,11 +26,17 @@ export interface LocalScore { board: string; value: number; name: string; date: 
 export interface Stats { jumps: number; metres: number; falls: number; telemarks: number; longest: number; longestHill: string; bestTotal: number; races: number; km: number; events: number; wins: number; podiums: number; perfect: number; overtakes: number; topSpeed: number }
 export const ZERO: Stats = { jumps: 0, metres: 0, falls: 0, telemarks: 0, longest: 0, longestHill: '', bestTotal: 0, races: 0, km: 0, events: 0, wins: 0, podiums: 0, perfect: 0, overtakes: 0, topSpeed: 0 }
 export interface HillRecord { distance: number; name: string; nation: string; year: string }
+/** One training jump. `lost`: metres to the coach in in-run, take-off, flight and landing. */
+export interface JumpNote { venue: string; hill: number; who: string; name: string; focus: JumpFocus; gate: number; wind: number; distance: number; points: number; timing: number; lost: [number, number, number, number]; telemark: boolean; crashed: boolean; at: string }
+export interface RunNote { key: string; venue: string; part: string; who: string; name: string; time: number; tired: boolean; at: string }
+/** Best run over one part of a loop, stored as inputs together with the skier who made them. */
+export interface GhostRun { key: string; time: number; splits: number[]; tape: string; skills: Skills; massKg: number; control: PlayerControl }
+export interface TrainingSave { jump: JumpPlan; race: RacePlan; jumps: JumpNote[]; runs: RunNote[]; ghosts: GhostRun[] }
 export interface Save {
   v: 1; profile: { name: string; id: string; token: string; nation: string }; settings: Settings; career: Career | null; series: Series | null; cup: Series | null
-  scores: LocalScore[]; hillRecords: Record<string, HillRecord>; stats: Stats; quick: { athlete: string; gender: Gender }; seen: string[]; year: number; rosterSeed: number; trophies: { name: string; date: string; rank: number }[]
+  scores: LocalScore[]; hillRecords: Record<string, HillRecord>; stats: Stats; quick: { athlete: string; gender: Gender }; seen: string[]; year: number; rosterSeed: number; trophies: { name: string; date: string; rank: number }[]; training: TrainingSave
 }
-export const freshSave = (): Save => ({ v: 1, profile: { name: '', id: '', token: '', nation: 'AUT' }, settings: { ...DEFAULTS }, career: null, series: null, cup: null, scores: [], hillRecords: {}, stats: { ...ZERO }, quick: { athlete: '', gender: 'm' }, seen: [], year: 2026, rosterSeed: 1, trophies: [] })
+export const freshSave = (): Save => ({ v: 1, profile: { name: '', id: '', token: '', nation: 'AUT' }, settings: { ...DEFAULTS }, career: null, series: null, cup: null, scores: [], hillRecords: {}, stats: { ...ZERO }, quick: { athlete: '', gender: 'm' }, seen: [], year: 2026, rosterSeed: 1, trophies: [], training: { jump: { ...JUMP_PLAN }, race: { ...RACE_PLAN }, jumps: [], runs: [], ghosts: [] } })
 
 const KEY = 'nordic-elite.save', BACKUP = 'nordic-elite.backup'
 export interface Store { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
@@ -45,8 +55,9 @@ export function migrate(raw: unknown): Save | null {
   if (!raw || typeof raw !== 'object') return null; const r = raw as Partial<Save>, f = freshSave(); if (r.v !== 1) return null
   const obj = <T extends object>(d: T, q: unknown): T => { const o = { ...d }; if (q && typeof q === 'object') for (const k of Object.keys(d) as (keyof T)[]) { const v = (q as T)[k]; if (v !== undefined && typeof v === typeof d[k]) o[k] = v } return o }
   const ser = (q: Series | null | undefined) => (q && Array.isArray(q.events) && typeof q.index === 'number' ? q : null)
+  const list = <T,>(q: T[] | undefined): T[] => (Array.isArray(q) ? q : []), t = r.training, training = { jump: obj(f.training.jump, t?.jump), race: obj(f.training.race, t?.race), jumps: list(t?.jumps), runs: list(t?.runs), ghosts: list(t?.ghosts) }
   const career = r.career && r.career.v === 1 && r.career.athlete && Array.isArray(r.career.roster) && Array.isArray(r.career.events) ? r.career : null
-  return { ...f, profile: obj(f.profile, r.profile), settings: upgradeControls(obj(f.settings, r.settings), !!r.settings && 'latch' in r.settings), stats: obj(f.stats, r.stats), quick: obj(f.quick, r.quick), career, series: ser(r.series), cup: ser(r.cup), scores: Array.isArray(r.scores) ? r.scores.filter((s) => s && typeof s.value === 'number' && typeof s.board === 'string') : [], hillRecords: r.hillRecords && typeof r.hillRecords === 'object' ? r.hillRecords : {}, seen: Array.isArray(r.seen) ? r.seen : [], trophies: Array.isArray(r.trophies) ? r.trophies : [], year: r.year ?? f.year, rosterSeed: r.rosterSeed ?? f.rosterSeed }
+  return { ...f, profile: obj(f.profile, r.profile), settings: upgradeControls(obj(f.settings, r.settings), !!r.settings && 'latch' in r.settings), stats: obj(f.stats, r.stats), quick: obj(f.quick, r.quick), career, series: ser(r.series), cup: ser(r.cup), scores: Array.isArray(r.scores) ? r.scores.filter((s) => s && typeof s.value === 'number' && typeof s.board === 'string') : [], hillRecords: r.hillRecords && typeof r.hillRecords === 'object' ? r.hillRecords : {}, seen: Array.isArray(r.seen) ? r.seen : [], trophies: Array.isArray(r.trophies) ? r.trophies : [], year: r.year ?? f.year, rosterSeed: r.rosterSeed ?? f.rosterSeed, training }
 }
 const read = (k: string): Save | null => { try { const s = store().getItem(k); return s ? migrate(JSON.parse(s)) : null } catch { return null } }
 export const loadSave = (): Save => read(KEY) ?? read(BACKUP) ?? freshSave()

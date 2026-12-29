@@ -34,6 +34,7 @@ function inrunView(h: JumpHud): ButtonView {
 }
 function jumpPush(play: JumpPlay): ButtonView {
   const h = play.hud
+  if (h.coached && h.stage === 'ready') return buttonOf({ glyph: 'go', label: 'Los', note: 'jetzt', fill: 1, tone: 'go' })
   if (h.stage === 'intro' || h.stage === 'ready') return buttonOf({ glyph: 'go', label: 'Abfahrt', note: h.light === 2 ? 'jetzt' : 'warten', fill: h.light === 2 ? 1 : 0, tone: h.light === 2 ? 'go' : 'neutral', dim: h.light !== 2 })
   if (h.stage !== 'run' || h.phase === 'done') return buttonOf({ visible: false })
   if (h.phase === 'inrun') return inrunView(h)

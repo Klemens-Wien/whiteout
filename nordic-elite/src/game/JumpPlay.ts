@@ -10,6 +10,7 @@ import { followWind } from '../render/world/windField.ts'
 import { feel, type Feeling } from '../render/world/crowdMood.ts'
 import type { HillModel } from '../render/world/HillModel.ts'
 import { JUMP_DT, TAKEOFF_TIME, makePilot, newJump, startJump, stepJump, timeToGround, TELEMARK_TIME, type JumpEnv, type JumpInput, type JumpPilot, type JumpState, type JumperParams, type LandMode } from '../sim/jump.ts'
+import { handover, makeCoach, type JumpFocus } from '../sim/coach.ts'
 import { scoreJump, type JumpScore } from '../sim/judge.ts'
 import { clamp, damp, smoothstep } from '../sim/math.ts'
 import { jumpTape, quantJump } from '../sim/replay.ts'
@@ -31,14 +32,16 @@ export interface JumpSetup {
   lag?: number            // seconds the cue is shown earlier, for devices with input delay
   auto?: boolean          // start without waiting (spectator view)
   who?: Jumper            // name on the big screen
+  focus?: JumpFocus       // training: the coach skis up to this part, then the player takes over
+  tempo?: number          // training: speed of the clock, 1 = real time
 }
 const SHIFT = { wide: 0.1, tall: 0.04 }
 export type JumpStageName = 'intro' | 'ready' | 'run' | 'landed' | 'replay' | 'over'
 /** Live values for the HUD, read every frame without going through React. */
-export interface JumpHud { stage: JumpStageName; phase: JumpState['phase']; speed: number; p: number; r: number; toEdge: number; eta: number; wind: number; cross: number; dist: number; hgt: number; ttg: number; light: number; clock: number; timing: number; mode: LandMode; t: number; rise: number; release: boolean; down: boolean }
+export interface JumpHud { stage: JumpStageName; phase: JumpState['phase']; speed: number; p: number; r: number; toEdge: number; eta: number; wind: number; cross: number; dist: number; hgt: number; ttg: number; light: number; clock: number; timing: number; mode: LandMode; t: number; rise: number; release: boolean; down: boolean; coached: boolean; /** Clock of the stage at which the player took over from the coach. */ handed: number }
 
 export class JumpPlay {
-  hud: JumpHud = { stage: 'intro', phase: 'gate', speed: 0, p: 0, r: 0, toEdge: 99, eta: 9, wind: 0, cross: 0, dist: 0, hgt: 0, ttg: 9, light: 0, clock: 10, timing: NaN, mode: 'none', t: 0, rise: 0, release: false, down: false }
+  hud: JumpHud = { stage: 'intro', phase: 'gate', speed: 0, p: 0, r: 0, toEdge: 99, eta: 9, wind: 0, cross: 0, dist: 0, hgt: 0, ttg: 9, light: 0, clock: 10, timing: NaN, mode: 'none', t: 0, rise: 0, release: false, down: false, coached: false, handed: -9 }
   score: JumpScore | null = null
   tape = jumpTape()
   state: JumpState; private prev: JumpState
@@ -49,6 +52,7 @@ export class JumpPlay {
   private stage: Stage; private hill: HillModel; private actor: JumpActor; private pilot: JumpPilot | null
   private acc = 0; private t = 0; private wait = 0; private intent: JumpIntent; private look = 0; private started = false; private after = 0; private cut = true
   private aHeld = false; private wantStart = false; private boardAt = -1
+  private lead: { pilot: JumpPilot; until: number } | null = null
   private rep: { s: JumpState; p: JumpState; read: () => JumpInput; acc: number; t: number; cam: number } | null = null
   constructor(stage: Stage, setup: JumpSetup) {
     this.stage = stage; this.setup = setup; const v = stage.venue!
@@ -57,10 +61,22 @@ export class JumpPlay {
     this.state = newJump(setup.env); this.prev = { ...this.state }
     this.pilot = setup.control === 'ai' ? makePilot(setup.env, setup.params, makeRng(hashSeed(setup.env.seed, 'pilot')), setup.pressure ?? 0) : null
     this.intent = new JumpIntent(this.options); this.hud.release = this.options.takeoff === 'release'
+    if (setup.focus && setup.focus !== 'full') this.approach(setup.focus)
     setGameKeys(true); this.actor.update(this.state, this.state, 1, 0.016, null); this.wait = setup.auto ? 0.6 : 2.4
   }
   private get options() { return this.setup.intent ?? jumpOptions(LEVELS.standard) }
   private go(s: JumpStageName) { if (this.hud.stage !== s) { this.hud.stage = s; this.t = 0; this.cut = true; this.onStage?.(s) } }
+  /** Training: the coach skis up to the part that is practised. The picture waits there for the player. */
+  private approach(focus: Exclude<JumpFocus, 'full'>) {
+    const { env, params } = this.setup, { from, until } = handover(env, params, focus), pilot = makeCoach(env), s = this.state
+    startJump(s); while (s.clock < from) { const input = quantJump(pilot.control(s)); this.tape.push(input); stepJump(s, input, env, params) }
+    this.prev = { ...s }; this.lead = { pilot, until }; this.hud.coached = true
+  }
+  /** Input of the next step: coach, computer or player. The hands change once, at the time set by `approach`. */
+  private steer(s: JumpState, own: JumpInput | null): JumpInput {
+    if (this.lead && s.clock >= this.lead.until) { this.lead = null; this.hud.coached = false; this.hud.handed = this.t; this.intent = new JumpIntent(this.options, this.aHeld); emit('green') }
+    return this.lead ? this.lead.pilot.control(s) : own ?? this.pilot!.control(s)
+  }
   /** Player leaves the gate (button, key or tap). */
   start() { this.wantStart = true }
   skipIntro() { if (this.hud.stage === 'intro') this.go('ready') }
@@ -69,6 +85,7 @@ export class JumpPlay {
     const h = this.hud, s = this.state, env = this.setup.env; this.t += dt; h.t = this.t; const c = readControls(dt)
     const press = c.a && !this.aHeld; this.aHeld = c.a; h.down = c.a; this.look = damp(this.look, c.look, 7, dt); if (dt > 0) consumeLatches()
     if (h.stage === 'intro' && (this.t > this.wait || (press && this.t > 0.4))) { this.go('ready'); this.wantStart = false }
+    else if (h.stage === 'ready' && this.lead) { if ((press && this.t > 0.3) || this.wantStart) { this.started = true; this.go('run'); this.cut = false; emit('start') } this.wantStart = false }
     else if (h.stage === 'ready') {
       const gr = 1.1; h.light = this.t < 0.5 ? 0 : this.t < gr ? 1 : 2; this.hill.setLight(h.light as 0); if (h.light === 2 && this.t - dt < gr) emit('green')
       h.clock = Math.max(0, 10 - Math.max(0, this.t - gr))
@@ -76,11 +93,11 @@ export class JumpPlay {
       this.wantStart = false
     }
     if (h.stage === 'run' && dt > 0) {
-      this.acc += dt
+      this.acc += dt * (this.setup.tempo ?? 1)
       const own = this.pilot ? null : this.intent.read(c, s, this.cue(s))
       while (this.acc >= JUMP_DT && s.phase !== 'done') {
         this.acc -= JUMP_DT; Object.assign(this.prev, s)
-        const inp = quantJump(own ?? this.pilot!.control(s))
+        const inp = quantJump(this.steer(s, own))
         this.tape.push(inp); const ph = s.phase, pr = s.pressed; stepJump(s, inp, env, this.setup.params)
         if (!pr && s.pressed) emit('push')
         const now = s.phase as JumpState['phase']
@@ -136,7 +153,7 @@ export class JumpPlay {
   /** Fixed television positions beside the hill: table, slope, landing. */
   private tvShot(s: JumpState): { cam: number; pos: THREE.Vector3 } {
     const H = this.setup.env.hill, o = this.hill.position, side = -this.hill.side, beside = (z: number, away: number, up: number) => new THREE.Vector3(o.x + away, o.y + H.landY(z) + up, o.z + z)
-    if (s.phase === 'inrun' || (s.phase === 'flight' && s.t < 0.75)) return { cam: 0, pos: new THREE.Vector3(o.x + side * 7.2, o.y - 0.2, o.z + 5.5) }
+    if (s.phase === 'inrun' || (s.phase === 'flight' && s.t < 0.75)) return { cam: 0, pos: new THREE.Vector3(o.x + side * 7, o.y + 2.1, o.z + 9.5) }
     if (s.phase === 'flight' && s.x <= H.xK * 0.42) { const z = H.xK * 0.36; return { cam: 1, pos: beside(z, -side * (landHalf(this.hill.placed, z) + 5), 7) } }
     const z = H.xL + 6; return { cam: 2, pos: beside(z, side * (landHalf(this.hill.placed, z) + 3.5), 3.4) }
   }

@@ -5,13 +5,16 @@ import { raceShot } from './raceShots.ts'
 
 const TOUR_SPEED = 15
 const TOUR_START = -20
+/** Metres over the out-run: clear of grandstands, flags and the finish arch. */
+const ABOVE_STANDS = 20
 
 /** Slow view of the hill, or of the ski stadium when the scene has no hill. */
 export function venueShot(venue: VenueScene, time: number): Shot {
   const hill = venue.hills[0], sway = Math.sin(time * 0.05)
   if (hill) {
     const at = hill.position, profile = hill.placed.hill
-    return { pos: new Vector3(at.x + 46 + sway * 14, at.y + profile.landY(profile.xU) + 9, at.z + profile.xU + 62), look: new Vector3(at.x - 6, at.y - 14, at.z + 20), fov: 46 }
+    const size = profile.xU, valley = at.y + profile.landY(size), away = -hill.side
+    return { pos: new Vector3(at.x + away * (24 + size * 0.12 + sway * 14), valley + ABOVE_STANDS + size * 0.1, at.z + size * 1.34 + 34), look: new Vector3(at.x, at.y + profile.landY(size * 0.42), at.z + size * 0.42), fov: 44 }
   }
   const start = venue.geo.courses[0]!.pos(0, 0), side = venue.course?.side ?? 1, swing = 0.5 + sway * 0.35
   return { pos: new Vector3(start.x - 66 + swing * 20, start.h + 17, start.z - side * 34), look: new Vector3(start.x + 6, start.h + 3, start.z + side * 6), fov: 48 }

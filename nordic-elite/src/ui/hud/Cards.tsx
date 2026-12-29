@@ -14,9 +14,9 @@ export const JumpSheet = ({ score: s }: { score: JumpScore }) => <>
   <dl className="sum small"><dt>Weite</dt><dd>{fmtNum(s.distancePts)}</dd>{s.stylePts > 0 && <><dt>Haltung</dt><dd>{fmtNum(s.stylePts)}</dd></>}<dt>Wind ({fmtNum(s.windAvg)} m/s {s.windAvg >= 0 ? 'Aufwind' : 'Rückenwind'})</dt><dd>{fmtNum(s.windPts)}</dd><dt>Gate</dt><dd>{fmtNum(s.gatePts)}</dd><dt>Absprung ({fmtNum(s.takeoffKmh)} km/h)</dt><dd>{timing(s.timing)}</dd><dt>Landung</dt><dd>{s.crashed ? <span className="hot">Sturz</span> : s.telemark ? 'Telemark' : 'ohne Telemark'}</dd></dl>
 </>
 export function JumpCard() {
-  const s = useGame((q) => q.session)!, c = s.comp!, row = s.row!, prac = s.ctx.kind === 'practice', st = c.jumpStandings(), i = st.findIndex((q) => q.entry.id === row.entry.id), more = c.jumpOrder().length - row.order - 1
-  return <div className="card" data-ui="jumpcard"><JumpSheet score={row.score} />{!prac && i >= 0 && <p>{c.def.team > 1 ? 'Team auf' : 'Zwischenrang'} <b>{st[i]!.rank}</b> von {st.length}. {more > 0 ? `Noch ${more} am Start.` : ''}</p>}
-    <div className="row wraprow"><Btn pri id="next" on={afterJump}>{prac ? 'Nächster Sprung' : 'Weiter'}</Btn><Btn on={() => director.jump?.replay()}><Icon i="replay" />Wiederholung</Btn>{prac && <Btn ghost on={leave}>Beenden</Btn>}</div></div>
+  const s = useGame((q) => q.session)!, c = s.comp!, row = s.row!, st = c.jumpStandings(), i = st.findIndex((q) => q.entry.id === row.entry.id), more = c.jumpOrder().length - row.order - 1
+  return <div className="card" data-ui="jumpcard"><JumpSheet score={row.score} />{i >= 0 && <p>{c.def.team > 1 ? 'Team auf' : 'Zwischenrang'} <b>{st[i]!.rank}</b> von {st.length}. {more > 0 ? `Noch ${more} am Start.` : ''}</p>}
+    <div className="row wraprow"><Btn pri id="next" on={afterJump}>Weiter</Btn><Btn on={() => director.jump?.replay()}><Icon i="replay" />Wiederholung</Btn></div></div>
 }
 export function TrialCard() {
   const s = useGame((q) => q.session)!, name = useGame((q) => q.save.profile.name), t = s.trial!, [st, setSt] = useState(''); if (s.ctx.kind !== 'trial') return null; const b = s.ctx.board, rv = s.ctx.rival, j = director.jump

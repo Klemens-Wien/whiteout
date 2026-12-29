@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type * as THREE from 'three'
 import { director, pickQuality } from '../game/director.ts'
 import { leave } from '../game/flow.ts'
+import { restartDrill } from '../game/training.ts'
 import { installControls } from '../input/install.ts'
 import { Stage } from '../render/Stage.ts'
 import { game, mark, useGame } from '../state/store.ts'
@@ -23,7 +24,9 @@ import { Ranks, SettingsScreen, StatsScreen } from './More.tsx'
 import { rememberSetup } from './setupReturn.ts'
 import { Room } from './Online.tsx'
 import { SeriesHub } from './Series.tsx'
-import { Comps, Quick, Training } from './Setup.tsx'
+import { Quick } from './Quick.tsx'
+import { Comps } from './Setup.tsx'
+import { Training } from './training/Training.tsx'
 import { coarse } from './Touch.tsx'
 import { Tutorial } from './Tutorial.tsx'
 
@@ -44,14 +47,14 @@ function suggestLandscape() {
 }
 function Pause() {
   const set = useGame((s) => s.set), ses = useGame((s) => s.session), s = useGame((q) => q.save.settings), setting = useGame((q) => q.setting), [sure, setSure] = useState(false), resume = () => { set({ paused: false }); if (director.play) director.play.paused = false }
-  return <div className="modal" role="dialog" aria-label="Pause"><div><h1>Pause</h1><Btn pri id="resume" on={resume}>Weiter</Btn><Btn on={() => setting({ tips: !s.tips })}>Hinweise {s.tips ? 'ausblenden' : 'einblenden'}</Btn><Btn on={() => setting({ master: s.master > 0 ? 0 : 0.9 })}>Ton {s.master > 0 ? 'aus' : 'ein'}</Btn><Btn bad on={() => { if (!sure && ses?.ctx.kind !== 'practice' && ses?.ctx.kind !== 'trial' && ses?.ctx.kind !== 'lesson') { setSure(true); return } leave() }}>{sure ? 'Ohne Ergebnis beenden' : 'Beenden'}</Btn>{sure && <p className="mute small">Der Wettbewerb wird abgebrochen und nicht gewertet.</p>}</div></div>
+  return <div className="modal" role="dialog" aria-label="Pause"><div><h1>Pause</h1><Btn pri id="resume" on={resume}>Weiter</Btn>{ses?.drill && <Btn id="again" on={restartDrill}>{ses.drill.kind === 'race' ? 'Neu starten' : 'Sprung neu beginnen'}</Btn>}<Btn on={() => setting({ tips: !s.tips })}>Hinweise {s.tips ? 'ausblenden' : 'einblenden'}</Btn><Btn on={() => setting({ master: s.master > 0 ? 0 : 0.9 })}>Ton {s.master > 0 ? 'aus' : 'ein'}</Btn><Btn bad on={() => { if (!sure && ses?.ctx.kind !== 'practice' && ses?.ctx.kind !== 'trial' && ses?.ctx.kind !== 'lesson') { setSure(true); return } leave() }}>{sure ? 'Ohne Ergebnis beenden' : 'Beenden'}</Btn>{sure && <p className="mute small">Der Wettbewerb wird abgebrochen und nicht gewertet.</p>}</div></div>
 }
 export const Screens = () => {
   const screen = useGame((s) => s.screen), ses = useGame((s) => s.session); useGame((s) => s.v)
   switch (screen) {
     case 'quick': return <Quick />; case 'comps': return <Comps />; case 'series': return <SeriesHub />; case 'training': return <Training />; case 'athletes': return <Athletes />; case 'ranks': return <Ranks />; case 'stats': return <StatsScreen />; case 'settings': return <SettingsScreen />
     case 'career': return <CareerScreen />; case 'create': return <Create />; case 'help': return <Help />; case 'controls': return <ControlGuide />; case 'room': return <Room />; case 'tutorial': return <Tutorial />; case 'modes': return <Modes />; case 'venues': return <Venues />; case 'event': return ses?.comp ? <EventScreen /> : <Home />
-    case 'play': return director.jump ? <JumpHudView key={`${ses?.order}${ses?.phase === 'watch'}`} /> : director.race ? <RaceHudView /> : null
+    case 'play': return director.jump ? <JumpHudView key={`${ses?.order}${ses?.phase === 'watch'}${ses?.drill?.round}`} /> : director.race ? <RaceHudView key={ses?.drill?.round} /> : null
     default: return <Home />
   }
 }

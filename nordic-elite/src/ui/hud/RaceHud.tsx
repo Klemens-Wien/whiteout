@@ -4,7 +4,8 @@ import { director } from '../../game/director.ts'
 import { endRace } from '../../game/flow.ts'
 import type { RaceHud, RacePlay } from '../../game/RacePlay.ts'
 import { fmtGap, fmtNum, fmtTime } from '../../sim/trial.ts'
-import { useGame } from '../../state/store.ts'
+import { useGame, type Drill } from '../../state/store.ts'
+import { bestRun, runKey } from '../../game/training.ts'
 import { Btn, useTick } from '../kit.tsx'
 import { raceNote } from '../pad/cue.ts'
 import { Glyph } from '../pad/glyphs.tsx'
@@ -13,6 +14,7 @@ import { Pad, coarse } from '../Touch.tsx'
 import { LessonPanel } from '../Tutorial.tsx'
 import { TrialCard } from './Cards.tsx'
 import { CourseStrip } from './CourseStrip.tsx'
+import { RaceDrillCard } from './DrillCards.tsx'
 import { PlayButtons, Readout, pushKey, useCall, write } from './shared.tsx'
 import { Standings } from './Standings.tsx'
 
@@ -58,6 +60,7 @@ function Note() {
 function callOf(play: RacePlay): string {
   const h = play.hud, r = h.me!
   if (h.stage === 'count') return String(h.count)
+  if (h.stage === 'finish' && play.setup.part) return fmtTime(r.time)
   if (h.stage === 'finish' && r.finished) return `${play.setup.playerId ? 'Im Ziel: ' : ''}Platz ${r.rank}`
   if (h.stage !== 'run') return ''
   return h.startIn > 0 ? `Start in ${fmtTime(h.startIn, 0)}` : h.t < 1.1 ? 'Los!' : ''
@@ -83,6 +86,14 @@ function splitOf(play: RacePlay): string {
   return `${split.label}: Rang ${split.rank}, ${split.gap <= 0.05 ? fmtNum(split.gap, 1) : fmtGap(split.gap)} s`
 }
 
+/** Training: gap to the own best run at a third and two thirds of the way. */
+function drillSplit(play: RacePlay, drill: Drill): string {
+  const { split } = play.hud, n = (play.me?.splits.length ?? 0) - 1; if (!split || n < 0 || play.race.t - split.at > 3) return ''
+  const best = bestRun(runKey(useGame.getState().save.training.race, drill.athlete.id)); if (!best) return ''
+  const gap = play.me!.splits[n]! - best.splits[n]!
+  return `${gap < 0 ? '−' : '+'}${fmtNum(Math.abs(gap), 1)} s auf deine Bestzeit`
+}
+
 /** Name line for relays and spectators. */
 function Runner({ leg }: { leg: number }) {
   const me = director.race?.target; if (!me) return null
@@ -96,19 +107,19 @@ export function RaceHudView() {
   useTick(() => {
     const p = director.race; if (!p?.hud.me) return
     call.show(callOf(p))
-    const tip = tips && !lesson && p.setup.playerId ? tipOf(p, isTouch) : '', split = splitOf(p), { stage, leg } = p.hud
+    const tip = tips && !lesson && p.setup.playerId ? tipOf(p, isTouch) : '', split = ses.drill ? drillSplit(p, ses.drill) : splitOf(p), { stage, leg } = p.hud
     if (stage !== v.stage || tip !== v.tip || split !== v.split || leg !== v.leg) setV({ stage, tip, split, leg })
   })
   if (!play) return null
-  const own = !!play.setup.playerId, solo = lesson || ses.ctx.kind === 'trial', team = play.target.spec.legs.length > 1, active = own && (v.stage === 'run' || v.stage === 'count') && ses.phase === 'race'
+  const own = !!play.setup.playerId, part = play.setup.part, solo = lesson || ses.ctx.kind === 'trial' || !!part && play.race.racers.length < 2, team = play.target.spec.legs.length > 1, active = own && (v.stage === 'run' || v.stage === 'count') && ses.phase === 'race'
   return <>
-    <div className="hud" data-scene="race" data-lesson={lesson || undefined} data-stage={v.stage}>
+    <div className="hud" data-scene="race" data-lesson={lesson || undefined} data-stage={v.stage} data-card={ses.phase === 'card' || undefined}>
       <div className="tl">{!solo && <Standings />}{(team || !own) && <Runner leg={v.leg} />}</div>
       <div className="tr"><Figures /><PlayButtons /></div>
-      <Stamina /><CourseStrip course={play.course} />
+      <Stamina /><CourseStrip course={play.course} part={part} />
       <div className="mid"><div className="call" ref={call.ref} /><Note />{v.split && <p className="spl">{v.split}</p>}{v.tip && <p className="tip">{v.tip}</p>}</div>
       {!own && v.stage === 'run' && <div className="watchbar row"><Btn on={() => director.race?.follow(-1)}>Vorderer</Btn><Btn on={() => director.race?.follow(1)}>Hinterer</Btn><Btn pri on={endRace}>Zum Ergebnis</Btn></div>}
-      {ses.phase === 'trialcard' && <TrialCard />}{own && v.stage === 'finish' && ses.phase === 'race' && <div className="nextbtn"><Btn pri id="next" on={endRace}>Weiter</Btn></div>}
+      {ses.phase === 'trialcard' && <TrialCard />}{ses.phase === 'card' && ses.drill && <RaceDrillCard drill={ses.drill} />}{own && !part && v.stage === 'finish' && ses.phase === 'race' && <div className="nextbtn"><Btn pri id="next" on={endRace}>Weiter</Btn></div>}
       {active && !isTouch && <KeyDock scene="race" scheme={play.hud.scheme} />}
     </div>
     {ses.ctx.kind === 'lesson' && <LessonPanel id={ses.ctx.id} />}
