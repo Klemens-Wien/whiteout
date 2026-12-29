@@ -131,7 +131,7 @@ Dazu kamen Fernsehkameras an der Loipe (`game/trackCameras.ts`), Warteplätze be
 - Ein Schattenraster entlang der Weltachsen reicht nicht. Es muss entlang der Achsen der Lampe einrasten, sonst flimmern Kanten bei jeder Fahrt.
 - Wer Wartende abwechselnd nach ihrer Stelle in der Schlange auf zwei Seiten verteilt, schickt bei jedem Start alle auf die andere Seite. Die Seite gehört zur Person.
 - Ein Abstandsfeld aus einer Ja/Nein-Maske behält deren Treppen: Bei 1024 Punkten waren die Farbkanten der Anzüge um rund 1,5 mm wellig. Jetzt entsteht das Feld aus 2048 Punkten und wird leicht geglättet. WebP mit Qualität 90 verschiebt die Kante zusätzlich um bis zu 1,4 mm, mit 100 um höchstens 0,5 mm. Kosten: 15 Anzüge brauchen 788 statt 420 KB.
-- Schwarze Pünktchen auf Gesichtern waren die unbeleuchtete Innenseite der Haut, die an feinen Kanten durchblitzt. Das Netz selbst ist dicht (nachgezählt: keine offene Kante außer an Hals und Mund). Die Innenseite wird jetzt nicht mehr gezeichnet.
+- Schwarze Pünktchen auf Gesichtern waren zum Teil die unbeleuchtete Innenseite der Haut an feinen Kanten. Sie wird nicht mehr gezeichnet. Die restlichen Punkte entstehen in der Kantenglättung des Software-Zeichners: Ohne sie sind sie weg, und das Netz ist dicht (nachgezählt: offene Kanten nur an Hals und Mund). Auf einer echten Grafikkarte ist das nicht geprüft.
 - Wer beim Laden Punkte auf einen Ring legt, muss Innen- und Außenseite trennen. Der Kragen durchdrang sich sonst selbst und zeigte Zacken.
 - Ein doppelt vergebener Name im Schattierer (`far_`) lässt das ganze Gelände verschwinden. Im Bild sieht das wie fehlender Schnee aus.
 
