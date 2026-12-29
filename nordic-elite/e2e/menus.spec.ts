@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { adv, boot, clean, openFromMenu } from './util.ts'
 
-const MENU: [button: string, title: string][] = [['Spielen', 'Spielen'], ['Weltcup', 'Weltcup'], ['Schneller Bewerb', 'Schneller Bewerb'], ['Athleten', 'Athleten'], ['Orte', 'Orte'], ['Statistiken', 'Statistiken'], ['Einstellungen', 'Einstellungen']]
-const MODES: [button: string, title: string][] = [['Team und Sonderformate', 'Wettbewerbe'], ['Training', 'Training'], ['Steuerung üben', 'Steuerung üben'], ['Ranglisten', 'Ranglisten']]
+const MENU: [button: string, title: string][] = [['Spielen', 'Spielen'], ['Weltcup', 'Weltcup'], ['Schneller Wettbewerb', 'Schneller Wettbewerb'], ['Teamwettbewerb', 'Wettbewerbe'], ['Athleten', 'Athleten'], ['Austragungsorte', 'Austragungsorte'], ['Statistiken', 'Statistiken'], ['Einstellungen', 'Einstellungen']]
+const MODES: [button: string, title: string][] = [['Training', 'Training'], ['Steuerung üben', 'Steuerung üben'], ['Ranglisten', 'Ranglisten']]
 test('every menu opens, has content, fits the screen and leads back', async ({ page }) => {
   await boot(page)
   for (const [button, m] of [...MENU, ...MODES]) {

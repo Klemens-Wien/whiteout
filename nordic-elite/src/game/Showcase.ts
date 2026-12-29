@@ -96,7 +96,7 @@ export class Showcase {
     else {
       const podium = this.mode === 'podium' ? podiumShot(t, PLACES) : null, fig = this.mode === 'figure'
       if (podium && podium.x * 100 + podium.fov !== this.framing) { this.framing = podium.x * 100 + podium.fov; this.cut = true }
-      const sw = Math.sin(t * 0.11), R = podium ? podium.distance * (port ? 1.38 : 1) : fig ? lerp(4.9, port ? 2.35 : 1.75, this.zoom) : lerp(4.7, 4.3, smooth(t / 9)), a = podium ? podium.turn : fig ? 0 : 0.22 + sw * 0.12
+      const sw = Math.sin(t * 0.11), R = podium ? podium.distance * (port ? 1.38 : podium.x ? 1 : clamp(1.95 / st.camera.aspect, 1, 1.3)) : fig ? lerp(4.9, port ? 2.35 : 1.75, this.zoom) : lerp(4.7, 4.3, smooth(t / 9)), a = podium ? podium.turn : fig ? 0 : 0.22 + sw * 0.12
       const eye = podium ? podium.eye : fig ? lerp(1.25, 1.62, this.zoom) : 0.86, aim = podium ? podium.aim : fig ? lerp(0.98, 1.56, this.zoom) : 1.12; const x = podium ? podium.x : 0; pos.copy(rel(x + Math.sin(a) * R, eye, Math.cos(a) * R)); look.copy(rel(podium ? x : fig ? 0 : -0.35, aim, 0)); fov = podium ? podium.fov : 31; blur = podium && podium.x ? 2.6 : 1.7
       // place the subject beside the panels: shift the aim along the camera's right and up axes
       const d = pos.distanceTo(look), half = Math.tan((fov * Math.PI) / 360) * d, right = new THREE.Vector3().subVectors(look, pos).cross(new THREE.Vector3(0, 1, 0)).normalize()

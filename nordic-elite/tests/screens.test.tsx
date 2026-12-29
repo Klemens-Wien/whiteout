@@ -36,7 +36,7 @@ beforeEach(async () => {
 afterEach(async () => { await act(async () => { root.unmount() }); box.remove(); vi.restoreAllMocks(); expect(errors).toEqual([]) })
 
 const PAGES: [Screen, string[]][] = [
-  ['modes', ['']], ['quick', ['', 'event', 'field']], ['comps', ['', 'single', 'own']], ['series', ['']], ['training', ['jump', 'race', 'log', 'trial', 'week']], ['athletes', ['']], ['ranks', ['']], ['stats', ['']], ['career', ['']], ['create', ['']], ['help', ['']], ['room', ['']], ['tutorial', ['']],
+  ['modes', ['']], ['quick', ['', 'event', 'field']], ['comps', ['', 'single', 'team', 'series', 'own']], ['series', ['', 'series', 'cup']], ['training', ['jump', 'race', 'log', 'trial', 'week']], ['athletes', ['']], ['ranks', ['']], ['stats', ['']], ['career', ['']], ['create', ['']], ['help', ['']], ['room', ['']], ['tutorial', ['']],
   ['settings', ['gfx', 'ctl', 'snd', 'data']], ['venues', ['', ...VENUES.flatMap((v) => [v.id, `${v.id}:race`, `${v.id}:facts`])]],
 ]
 describe('pages', () => {
@@ -50,8 +50,13 @@ describe('pages', () => {
     }
   })
   it('reaches every way to play', async () => {
-    const targets = new Set<string>(); await open('modes'); const count = box.querySelectorAll('button').length; expect(count).toBeGreaterThan(7)
-    for (let i = 0; i < count; i++) { await open('modes'); await click(box.querySelectorAll('button')[i]); targets.add(game().screen) }
+    const targets = new Set<string>(), buttons = () => [...box.querySelectorAll('.gstory button, .head button')]
+    await open('modes'); const tiles = [...box.querySelectorAll('[data-tile]')].map((tile) => tile.getAttribute('data-tile')!); expect(tiles.length).toBeGreaterThan(9)
+    for (const tile of tiles) {
+      const choose = async () => { await open('modes', tile === 'career' ? 'worldcup' : 'career'); await click(box.querySelector(`[data-tile="${tile}"]`)) }
+      await choose(); expect(box.querySelector(`[data-tile="${tile}"]`)!.getAttribute('aria-pressed'), tile).toBe('true')
+      for (let i = 0, count = buttons().length; i < count; i++) { await choose(); await click(buttons()[i]); targets.add(game().screen) }
+    }
     for (const screen of ['quick', 'career', 'series', 'comps', 'training', 'tutorial', 'ranks', 'home']) expect([...targets]).toContain(screen)
   })
   it('survives a press on every button of every page', async () => {

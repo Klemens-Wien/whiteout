@@ -24,9 +24,9 @@ export async function playEvent(page: Page) {
   }
   throw new Error('event did not end')
 }
-const IN_MODES = ['Team und Sonderformate', 'Turniere', 'Training', 'Steuerung üben', 'Ranglisten']
+const IN_MODES: Record<string, string> = { Training: 'Zum Training', 'Steuerung üben': 'Steuerung üben', Ranglisten: 'Ranglisten öffnen' }, TILE: Record<string, string> = { Training: 'training', 'Steuerung üben': 'training', Ranglisten: 'ranks' }
 /** Main menu entries open directly, the others sit one level below "Spielen". */
 export async function openFromMenu(page: Page, name: string) {
-  if (IN_MODES.includes(name)) await page.locator('#play').click()
-  await page.getByRole('button', { name: new RegExp(`^${name}`) }).first().click()
+  const action = IN_MODES[name]; if (!action) { await page.locator('nav').getByRole('button', { name: new RegExp(`^${name}`) }).first().click(); return }
+  await page.locator('#play').click(); await page.locator(`[data-tile=${TILE[name]}]`).click(); await page.getByRole('button', { name: action }).click()
 }

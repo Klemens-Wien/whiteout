@@ -75,3 +75,4 @@
 .guide{display:grid;gap:18px 28px;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr))}.guide li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;align-items:center;line-height:1.35}
 .guide .act,.guide .stick{position:relative;inset:auto;left:auto;top:auto;margin:0 auto}.guide .act{width:78px;height:78px}.guide .big-act{width:104px;height:104px}.guide .stick{width:104px;height:104px}.guide .stick>i{width:44px;height:44px;margin:-22px}.guide .sl,.guide .sr{top:41px}
 .dock li:has(.act[style*=hidden]) kbd{visibility:hidden}
+@media(min-width:1100px) and (min-height:620px){.hud{--gap:14px;--strip:300px}.hud .tl,.hud .tr,.hud .stam,.hud .strip,.hud .mid,.hud .card{zoom:1.28}.hud .tl{max-width:260px}}
