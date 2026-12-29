@@ -50,8 +50,8 @@ export class AthleteModel extends THREE.Group {
     const skin = SKIN_TONES[look.skin % SKIN_TONES.length]!, pal = palette(kit, skin, HAIR_COLORS[look.hairColor % HAIR_COLORS.length]!, EYE_COLORS[(look.face + look.hairColor) % EYE_COLORS.length]!, kit.primary)
     const kind = jump ? 'jump' : 'xc', [base, ink, brand] = SKI_STYLES[(opts.ski ?? look.face * 3 + look.hair + look.hairColor) % SKI_STYLES.length]!
     pal.push([base, 0.32, 0.05], [ink, 0.32, 0.05], ['#23262b', 0.35, 0.3])
-    const gear = gearMaterial(pal, { kit, gender, air, bare: opts.outfit === 'podium' || !!opts.bare, xc: !jump, band: opts.outfit === 'xc' && !(opts.hat ?? (look.hair % 3 === 2 && gender === 'm')) }), suit = suitMaterial(a, { kit, gender, disc: kind, skin, air, bib: opts.bib !== undefined }), gaze = { value: new THREE.Vector2() }, head = headMaterial(a, pal, { beard: gender === 'm' ? BEARDS[(look.face + look.hair * 2) % BEARDS.length]! : 0, brow: gender === 'm' ? 0 : 0.42, gaze })
-    const bib = bibMaterial(a, bibTexture(opts.bib ?? 1, opts.bibStyle), air)
+    const print = bibTexture(opts.bib ?? 1, opts.bibStyle), gear = gearMaterial(pal, { bib: opts.bib === undefined ? undefined : print, kit, gender, air, bare: opts.outfit === 'podium' || !!opts.bare, xc: !jump, band: opts.outfit === 'xc' && !(opts.hat ?? (look.hair % 3 === 2 && gender === 'm')) }), suit = suitMaterial(a, { kit, gender, disc: kind, skin, air, bib: opts.bib !== undefined }), gaze = { value: new THREE.Vector2() }, head = headMaterial(a, pal, { beard: gender === 'm' ? BEARDS[(look.face + look.hair * 2) % BEARDS.length]! : 0, brow: gender === 'm' ? 0 : 0.42, gaze })
+    const bib = bibMaterial(a, print, air)
     this.mats.push(gear, suit, head, bib)
     const add = (geo: THREE.BufferGeometry | undefined, mat: THREE.Material, parent: THREE.Object3D) => {
       if (!geo) return null
