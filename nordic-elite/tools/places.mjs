@@ -1,11 +1,12 @@
 // node tools/places.mjs [venue ...]   needs `npm run dev` on port 5190. Opens a visible window and saves the pictures of the
 // selection pages to wip/places/<venue>.png. Then: python3 tools/assets/pack_places.py
+// WIDE=1 node tools/places.mjs kulm   takes the large picture of the page "Spielen", saved as kulm_wide.png
 import { createRequire } from 'node:module'
 import { mkdirSync, writeFileSync } from 'node:fs'
 const { chromium } = createRequire(import.meta.url)('@playwright/test')
-const wanted = process.argv.slice(2), OUT = 'wip/places', SETTLE = 6
+const wide = Boolean(process.env.WIDE), wanted = process.argv.slice(2), OUT = 'wip/places', SETTLE = 6
 mkdirSync(OUT, { recursive: true })
-const browser = await chromium.launch({ headless: false, channel: process.env.CHANNEL ?? 'chrome' }), page = await browser.newPage({ viewport: { width: 640, height: 360 } })
+const browser = await chromium.launch({ headless: false, channel: process.env.CHANNEL ?? 'chrome' }), page = await browser.newPage({ viewport: wide ? { width: 1600, height: 900 } : { width: 640, height: 360 } })
 page.on('pageerror', (e) => console.log('pageerror', e.message.slice(0, 800)))
 await page.addInitScript(() => localStorage.setItem('nordic-elite.save', JSON.stringify({ v: 1, settings: { quality: 'high' } })))
 await page.goto('http://localhost:5190/?test')
@@ -19,6 +20,6 @@ for (const id of wanted.length ? wanted : all) {
     director.show.side = 0; director.show.hillShot(); director.advance(settle, 1 / 10)
     return director.stage.gl.domElement.toDataURL('image/png')
   }, { id, settle: SETTLE })
-  writeFileSync(`${OUT}/${id}.png`, Buffer.from(url.split(',')[1], 'base64')); console.log(id)
+  writeFileSync(`${OUT}/${id}${wide ? '_wide' : ''}.png`, Buffer.from(url.split(',')[1], 'base64')); console.log(id)
 }
 await browser.close()
