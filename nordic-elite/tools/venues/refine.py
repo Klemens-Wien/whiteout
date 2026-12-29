@@ -1,10 +1,12 @@
 """Last step for the race loops: hand-drawn stadium passages, wider hairpins, heights from the terrain. Rewrites src/data/sites.ts.
-   python3 tools/venues/refine.py [--dry]"""
+   python3 tools/venues/refine.py [--dry] [venue ...]"""
 import json, re, sys
 import numpy as np
+from drawn import SECTIONS
 from tracks import SITES_TS, load
 
 SPACING, TIGHTEST, STEEPEST, LENGTH = 3., 1 / 7.3, .185, 2500
+OTHER_LENGTH = {'kulm': 1250}
 # venue -> passages: (last mapped point before, points drawn by hand, first mapped point after); x along the finish straight, z to its right
 PASSAGES = {
     'lakeplacid': [((144.5, 17), [(155, 6), (163, -7), (168, -22), (170, -38), (169, -54), (166, -70), (160, -85), (152, -99), (144, -114)], (135.1, -137.3))],
@@ -166,15 +168,18 @@ def replace_track(text, venue, key, p):
 
 def main():
     text, venues = load()
+    only = [a for a in sys.argv[1:] if not a.startswith('--')]
     for venue, stadium in venues.items():
+        if only and venue not in only:
+            continue
         p = refine(stadium, stadium.loop, PASSAGES.get(venue, []))
-        assert abs(report(stadium, p) / LENGTH - 1) < .03, venue
+        assert abs(report(stadium, p) / OTHER_LENGTH.get(venue, LENGTH) - 1) < .03, venue
         text = replace_track(text, venue, 'loop', p)
         if venue in SHORT_PASSAGES:
             short = refine(stadium, stadium.short, SHORT_PASSAGES[venue])
             assert abs(report(stadium, short) / 750 - 1) < .04, venue
             text = replace_track(text, venue, 'short', short)
-        text = re.sub(rf"(\n  {venue}: \{{\n    jump: .*?sections: )\[\[.*?\]\]", lambda m: m.group(1) + json.dumps(sections(p[:, 2]), ensure_ascii=False), text, count=1, flags=re.S)
+        text = re.sub(rf"(\n  {venue}: \{{\n    jump: .*?sections: )\[\[.*?\]\]", lambda m: m.group(1) + json.dumps(SECTIONS.get(venue) or sections(p[:, 2]), ensure_ascii=False), text, count=1, flags=re.S)
     if '--dry' not in sys.argv:
         open(SITES_TS, 'w', encoding='utf8').write(text)
 

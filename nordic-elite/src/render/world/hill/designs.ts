@@ -2,10 +2,10 @@ import type { TowerStyle } from '../../../data/venues.ts'
 
 export type Body = 'box' | 'truss' | 'trough' | 'timber'
 export type PierKind = 'blade' | 'columns' | 'vee' | 'lattice' | 'frame'
-export type TowerKind = 'slabs' | 'core' | 'cores' | 'lattice' | 'lodge' | 'mast' | 'portal' | 'shaft' | 'flank' | 'hood' | 'open' | 'fork' | 'crown' | 'tray'
-export type JudgesKind = 'steps' | 'glass' | 'cantilever' | 'chalet' | 'ribbon' | 'slant' | 'slate' | 'stilts' | 'cube' | 'perch' | 'crate' | 'wedge'
+export type TowerKind = 'slabs' | 'core' | 'cores' | 'lattice' | 'lodge' | 'mast' | 'portal' | 'shaft' | 'flank' | 'hood' | 'open' | 'fork' | 'crown' | 'tray' | 'bridge'
+export type JudgesKind = 'steps' | 'glass' | 'cantilever' | 'chalet' | 'ribbon' | 'slant' | 'slate' | 'stilts' | 'cube' | 'perch' | 'crate' | 'wedge' | 'shingle'
 export type StandKind = 'bowl' | 'steel' | 'roof'
-/** Wall material: colour and surface kind of the structure material (2 concrete, 4 ribbed metal, 5 slats, 6 flat panels, 1 boards). */
+/** Wall material: colour and surface kind of the structure material (2 concrete, 4 ribbed metal, 5 slats, 6 flat panels, 7 shingles, 1 boards). */
 export interface Cladding { wall: string; kind: number; frame: string; roof: string }
 /** How one venue builds. Every place has its own combination, docs/VENUES.md says what is documented and what is our reading. */
 export interface HillDesign {
@@ -23,10 +23,13 @@ export interface HillDesign {
   /** Rows of benches on the hillside next to the landing slope: on the side of the tower, on the other one, on both. */
   benches: 'none' | 'tower' | 'other' | 'both'
   /** Boards along the landing slope. */
-  guard: { color: string; kind: number }
+  /** marks: the wall is blue from the start of the landing area to the K-point and red from there to the hill size. bare: no safety net behind it. */
+  guard: { color: string; kind: number; marks?: true; bare?: true }
   stands: StandKind
   masts: 'tube' | 'lattice' | 'arc'
-  screens: 'none' | 'left' | 'both'; screenPost: 'tube' | 'pylon' | 'lean'
+  screens: 'none' | 'left' | 'both'; screenPost: 'tube' | 'pylon' | 'lean' | 'sail'
+  /** Stretch of the slope with a screen on the side of the judges, where it stands behind their tower, and on the other side. */
+  screenSpan?: { judges: [from: number, to: number]; other: [from: number, to: number] }
   /** What the smaller neighbour does differently. */
   second?: Partial<HillDesign>
 }
@@ -48,6 +51,7 @@ const DESIGNS: Record<string, Partial<HillDesign>> = {
   oberstdorf: { sign: 'OBERSTDORF', signPaint: ['#28313a', '#eceff1'], body: 'box', skin: '#d5d9dc', parapet: { kind: 'panel', color: '#eef1f3' }, piers: 'columns', pierAt: [0.12, 0.27, 0.42, 0.57, 0.72], pierColor: '#b9bdc0', tower: 'shaft', clad: clad('#dfe3e6', 6, '#eef1f3', DARK), lift: 'incline', judges: 'stilts', judgesClad: clad('#343b43', 5, '#eef1f3', DARK), judgesAt: [0.7, 9.5], judgesOn: 'outer', benches: 'tower', stands: 'roof', masts: 'tube', screens: 'left', screenPost: 'pylon', guard: { color: '#3b434b', kind: 5 }, second: { tower: 'portal', screens: 'both', screenPost: 'tube', benches: 'none' } },
   schonach: { sign: 'SCHONACH', signPaint: ['#5d3f2e', '#c6c6c1'], tableName: true, body: 'box', skin: '#c6c6c1', parapet: { kind: 'slats', color: '#6a4a37' }, piers: 'blade', pierAt: [0.34, 0.58, 0.8], pierColor: '#c6c6c1', tower: 'crown', clad: clad('#4a3a30', 5, '#8d969f', '#33383d'), judges: 'crate', judgesClad: clad('#5a3526', 5, '#8b8e8c', '#33383d'), judgesAt: [0.3, 20], stands: 'steel', masts: 'tube', guard: { color: '#8a8276', kind: 1 } },
   lakeplacid: { sign: 'LAKE PLACID', body: 'box', skin: '#cfcdc6', parapet: { kind: 'panel', color: '#e9e7e0' }, piers: 'blade', pierAt: [0.12, 0.34, 0.6], pierColor: '#d2d0c9', tower: 'fork', clad: clad('#d2d0c9', 2, '#dedbd2', '#1c3f7a'), lift: 'gondola', judges: 'steps', judgesClad: clad('#33383d', 5, '#8d969f', '#23282d'), judgesAt: [0.3, 13], judgesOn: 'outer', stands: 'steel', masts: 'tube', guard: { color: '#a5854f', kind: 1 } },
+  kulm: { sign: 'KULM', body: 'trough', skin: '#b4b6b4', parapet: { kind: 'panel', color: '#b9c0c5' }, piers: 'columns', pierAt: [], tower: 'bridge', clad: clad('#85796c', 5, '#1c5fb8', '#8d959c'), lift: 'chair', judges: 'shingle', judgesClad: clad('#785c4a', 7, '#1c5fb8', '#7c848b'), judgesAt: [0.72, 8.1], judgesRight: true, stands: 'steel', masts: 'tube', screens: 'both', screenPost: 'sail', screenSpan: { judges: [62, 134], other: [4, 92] }, guard: { color: '#c3c9cd', kind: 4, marks: true, bare: true } },
   adlerjoch: { sign: 'ADLERJOCH', body: 'box', skin: '#cfd3d6', parapet: { kind: 'glass', color: '#cfe0ea' }, piers: 'blade', pierAt: [0.24, 0.44, 0.64], pierColor: '#cfd3d6', tower: 'slabs', clad: clad(WHITE, 6, '#f4f6f7', DARK), lift: 'incline', judges: 'glass', judgesClad: clad(LARCH, 5, '#f4f6f7', DARK), stands: 'roof', masts: 'tube' },
   skarvdal: { sign: 'STORÅSEN', body: 'truss', skin: '#4d565f', parapet: { kind: 'slats', color: '#8a8f92' }, piers: 'lattice', pierAt: [0.22, 0.44, 0.66, 0.84], pierColor: '#4d565f', tower: 'lattice', clad: clad('#8a8f92', 5, '#23282d', '#23282d'), judges: 'steps', judgesClad: clad('#3f474f', 4, '#c9ced2', '#23282d'), stands: 'bowl', masts: 'lattice', screens: 'left' },
   oberwaldau: { sign: 'TANNBACH', body: 'timber', skin: LARCH, parapet: { kind: 'slats', color: LARCH }, piers: 'frame', pierAt: [0.16, 0.34, 0.52, 0.7], pierColor: LARCH, tower: 'lodge', clad: clad(LARCH, 1, '#efe9dd', '#7a2f24'), judges: 'chalet', judgesClad: clad(LARCH, 1, '#efe9dd', '#7a2f24'), stands: 'steel', masts: 'tube' },

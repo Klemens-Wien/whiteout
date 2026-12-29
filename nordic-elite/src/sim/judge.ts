@@ -1,4 +1,4 @@
-import type { HillSpec } from './hill.ts'
+import { feltImpact, pointsAtK, type HillSpec } from './hill.ts'
 import type { JumpState } from './jump.ts'
 import { TELEMARK_HOLD } from './jump.ts'
 import { clamp, round1 } from './math.ts'
@@ -27,7 +27,7 @@ export function scoreJump(s: JumpState, spec: HillSpec, seed: number, gate: numb
   const rms = Math.sqrt(s.devFlight / Math.max(1, s.devN))
   const telemark = s.mode === 'telemark' && s.telemark >= TELEMARK_HOLD && !s.crashed
   const flight = clamp(0.2 + rms * 3.1 + Math.max(0, s.devPeak - 0.55) * 1.6 + (s.distance < spec.k * 0.8 ? 0.7 : 0), 0, 5)
-  let landing = clamp(0.2 + s.landErr * 1.3 + Math.max(0, s.vn - 4.2) * 0.35 + (telemark ? 0 : 2), 0, 5)
+  let landing = clamp(0.2 + s.landErr * 1.3 + Math.max(0, feltImpact(s.vn, spec) - 4.2) * 0.35 + (telemark ? 0 : 2), 0, 5)
   let outrun = clamp((s.devOut - 0.35) * 2.2, 0, 3)
   if (s.crashed) { landing = Math.max(landing, s.crashWhere === 'outrun' ? landing : 4.5); outrun = 7 }
   const rng = makeRng(hashSeed(seed, 'judges'))
@@ -39,7 +39,7 @@ export function scoreJump(s: JumpState, spec: HillSpec, seed: number, gate: numb
   const lo = marks.findIndex((m, i) => i !== hi && m === Math.min(...marks.filter((_, q) => q !== hi)))
   const counted = marks.map((_, i) => i !== hi && i !== lo)
   const stylePts = opts.style === false ? 0 : marks.reduce((n, m, i) => n + (counted[i] ? m : 0), 0)
-  const distancePts = round1(60 + (s.distance - spec.k) * spec.meterValue)
+  const distancePts = round1(pointsAtK(spec.k) + (s.distance - spec.k) * spec.meterValue)
   const windAvg = s.windN ? s.windSum / s.windN : 0
   const windPts = opts.wind === false ? 0 : round1(windAvg > 0 ? -windAvg * spec.windHead : -windAvg * spec.windTail)
   const gateDiff = gate - spec.baseGate

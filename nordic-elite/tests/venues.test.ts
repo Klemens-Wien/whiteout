@@ -6,7 +6,8 @@ import { worldCalendar } from '../src/sim/season.ts'
 import { buildCourse } from '../src/sim/course.ts'
 import { buildHill } from '../src/sim/hill.ts'
 
-const NAMED = ['ruka', 'granasen', 'lillehammer', 'ramsau', 'seefeld', 'fiemme', 'oberstdorf', 'schonach', 'lakeplacid']
+const NAMED = ['ruka', 'granasen', 'lillehammer', 'ramsau', 'seefeld', 'fiemme', 'oberstdorf', 'schonach', 'lakeplacid', 'kulm']
+const LOOP: Record<string, { length: number; climb: number }> = { kulm: { length: 1250, climb: 16 } }, OF_2500 = { length: 2500, climb: 50 }
 
 describe('real venues', () => {
   it('has every place from the brief', () => { expect(REAL_VENUES.map((v) => v.id).sort()).toEqual([...NAMED].sort()) })
@@ -23,13 +24,13 @@ describe('real venues', () => {
       const hill = buildHill(spec); expect(hill.landDist(hill.xK), spec.name).toBeCloseTo(spec.k, 0); expect(hill.landDist(hill.xL), spec.name).toBeCloseTo(spec.hs, 0); expect(spec.hs).toBeGreaterThan(spec.k)
     }
     const sizes = Object.fromEntries(REAL_VENUES.map((v) => [v.id, `${v.hills[0]!.k}/${v.hills[0]!.hs}`]))
-    expect(sizes).toMatchObject({ ruka: '120/142', granasen: '124/138', lillehammer: '123/140', ramsau: '90/98', seefeld: '99/109', oberstdorf: '120/137', schonach: '90/100', lakeplacid: '115/128' })
+    expect(sizes).toMatchObject({ ruka: '120/142', granasen: '124/138', lillehammer: '123/140', ramsau: '90/98', seefeld: '99/109', oberstdorf: '120/137', schonach: '90/100', lakeplacid: '115/128', kulm: '200/235' })
   })
   it('gives every place its own skiable loop', () => {
     const climbs = new Set<number>()
     for (const venue of REAL_VENUES) {
       const loop = buildCourse(venue.courses[0]!); climbs.add(Math.round(loop.climb))
-      expect(loop.length).toBe(2500); expect(loop.climb, venue.id).toBeGreaterThan(50); expect(Math.max(...loop.grade), venue.id).toBeLessThan(0.21); expect(Math.min(...loop.grade), venue.id).toBeGreaterThan(-0.23)
+      const own = LOOP[venue.id] ?? OF_2500; expect(loop.length, venue.id).toBe(own.length); expect(loop.climb, venue.id).toBeGreaterThan(own.climb); expect(Math.max(...loop.grade), venue.id).toBeLessThan(0.21); expect(Math.min(...loop.grade), venue.id).toBeGreaterThan(-0.23)
       expect(Math.max(...loop.curv.map(Math.abs)), venue.id).toBeLessThan(0.14)
     }
     expect(climbs.size).toBeGreaterThan(6)

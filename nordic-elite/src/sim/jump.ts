@@ -1,7 +1,7 @@
 import { quantJump } from './replay.ts'
 import type { Skills } from './athlete.ts'
 import { sk } from './athlete.ts'
-import type { Hill } from './hill.ts'
+import { feltImpact, type Hill } from './hill.ts'
 import type { WindField } from './wind.ts'
 import { DEG, G, clamp, clamp01, lerp, smooth, smoothstep } from './math.ts'
 import { hashSeed, makeRng, type Rng } from './rng.ts'
@@ -201,7 +201,7 @@ function touchdown(s: JumpState, env: JumpEnv, j: JumperParams) {
   s.landErr = s.mode === 'none' ? 1.6 : s.prep < T ? (T - s.prep) / T : clamp((s.prep - T - 0.3) / 0.7, 0, 1.2)
   // the impact becomes a balance impulse the athlete has to ride out
   const rng = makeRng(hashSeed(env.seed, 'land'))
-  const hard = (s.vn / 4.4) ** 2
+  const hard = (feltImpact(s.vn, env.hill.spec) / 4.4) ** 2
   const imp = hard * (0.5 + 2.7 * s.landErr) * lerp(5.0, 2.6, land) * (s.mode === 'telemark' ? 1.12 : 0.8)
   const dir = rng.range(-1, 1)
   s.pd = s.pd * 0.4 + imp * (rng.chance(0.5) ? 1 : -1) * Math.sqrt(1 - dir * dir * 0.8) * 0.95
@@ -246,7 +246,7 @@ export function makePilot(env: JumpEnv, j: JumperParams, rng: Rng, pressure = 0)
         const ttg = timeToGround(s, env.hill)
         if (ttg < TELEMARK_TIME + 0.12 + lErr) {
           const ang = env.hill.landAngle(s.x + s.vx * ttg), vn = s.vx * Math.sin(ang) * -1 + -(s.vy - 3 * ttg) * Math.cos(ang)
-          land = vn > telemarkNerve || Math.hypot(s.p, s.r) > 0.7 ? 'parallel' : 'telemark'
+          land = feltImpact(vn, env.hill.spec) > telemarkNerve || Math.hypot(s.p, s.r) > 0.7 ? 'parallel' : 'telemark'
         }
       }
       return { x, y, jump, land }

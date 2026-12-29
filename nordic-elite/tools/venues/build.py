@@ -1,10 +1,13 @@
 """Builds the real venues: local height maps, forest masks, buildings, race loops and hill axes.
-Input: the open data collected by fetch_*.py. Output: public/assets/venues/* and src/data/sites.ts."""
-import sys, os, json, math, pickle, numpy as np
+Input: the open data collected by fetch_*.py. Output: public/assets/venues/* and src/data/sites.ts.
+   python3 build.py            every place
+   python3 build.py kulm       only this place, the others stay as they are"""
+import sys, os, re, json, math, pickle, numpy as np
 from lib import Site, ring, D
 from way import way, W
 from route import ST
 from PIL import Image
+from drawn import DRAWN, SECTIONS, trace
 from scipy.ndimage import gaussian_filter, gaussian_filter1d
 import shapely.geometry as sg
 OUT=os.environ.get('NE_ROOT', os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..')))
@@ -12,13 +15,17 @@ N_IN,S_IN,N_OUT,S_OUT=384,2688.,320,20480.
 # site id -> source tile set, centre
 SITE={'ruka':('ruka',66.1735,29.1470),'ramsau':('ramsau',47.4175,13.6520),'granasen':('trondheim',63.3765,10.3080),'lysgard':('lillehammer',61.1255,10.4865),'birkebeineren':('lillehammer',61.1380,10.5120),
 'seefeld':('seefeld',47.3215,11.1735),'predazzo':('predazzo',46.3290,11.6035),'tesero':('tesero',46.2815,11.5215),'schattenberg':('oberstdorf',47.4055,10.2930),'ried':('oberstdorf',47.3820,10.2850),
-'schonach':('schonach',48.1325,8.1975),'intervale':('lakeplacid',44.2555,-73.9665),'hoevenberg':('vanhoevenberg',44.2175,-73.9190)}
+'schonach':('schonach',48.1325,8.1975),'intervale':('lakeplacid',44.2555,-73.9665),'hoevenberg':('vanhoevenberg',44.2175,-73.9190),'kulm':('kulm',47.5478,13.9934)}
 # venue -> jump site, hill axes (take-off lat/lon, bearing), race site, loop
 def osm(tiles,name):
-    for q in Site(tiles).jumps:
-        if q['name']==name:
-            c=np.array(ring(q['g']))[:,:2]; s=Site(tiles).at(c[1,1],c[1,0]); x,y=s.xy(*c.T); return float(c[1,1]),float(c[1,0]),math.degrees(math.atan2(x[-1]-x[0],y[-1]-y[0]))%360
-def at(tiles,la,lo,e,n,brg): s=Site(tiles).at(la,lo); a,b=s.ll(e,n); return float(b),float(a),brg
+    def axis():
+        for q in Site(tiles).jumps:
+            if q['name']==name:
+                c=np.array(ring(q['g']))[:,:2]; s=Site(tiles).at(c[1,1],c[1,0]); x,y=s.xy(*c.T); return float(c[1,1]),float(c[1,0]),math.degrees(math.atan2(x[-1]-x[0],y[-1]-y[0]))%360
+    return axis
+def at(tiles,la,lo,e,n,brg):
+    def axis(): s=Site(tiles).at(la,lo); a,b=s.ll(e,n); return float(b),float(a),brg
+    return axis
 V={
  'ruka':dict(jump='ruka',hills=[osm('ruka','Rukatunturi HS142')],race='ruka',loop=('way','ruka')),
  'ramsau':dict(jump='ramsau',hills=[at('ramsau',47.4163,13.6551,4.5,-12,4.5)],race='ramsau',loop=('cand','ramsau',0)),
@@ -29,6 +36,7 @@ V={
  'oberstdorf':dict(jump='schattenberg',hills=[osm('oberstdorf','Schattenbergschanze HS137'),osm('oberstdorf','Schattenbergschanze HS106')],race='ried',loop=('cand','oberstdorf',0)),
  'schonach':dict(jump='schonach',hills=[osm('schonach','Langenwaldschanze')],race='schonach',loop=('way','schonach')),
  'lakeplacid':dict(jump='intervale',hills=[osm('lakeplacid','Lake Placid Olympic Jumping Complex K-120 Meter Jump'),osm('lakeplacid','Lake Placid Olympic Jumping Complex K-90 Meter Jump')],race='hoevenberg',loop=('cand','vanhoevenberg',0)),
+ 'kulm':dict(jump='kulm',hills=[osm('kulm','Skiflugschanze Kulm')],race='kulm',loop=('drawn','kulm'),outrun=True),
 }
 def site(i): t,la,lo=SITE[i]; return Site(t).at(la,lo)
 def png(path,H,step,T):
@@ -67,7 +75,9 @@ def relax(q):
 def resample(q,step):
     c=np.r_[q,q[:1]]; s=np.r_[0,np.cumsum(np.hypot(*np.diff(c,axis=0).T))]; n=round(s[-1]/step); t=np.arange(n)*s[-1]/n; return np.c_[np.interp(t,s,c[:,0]),np.interp(t,s,c[:,1])],s[-1]
 def loop(v,L=2500.):
-    kind,name,*k=V[v]['loop']; la,lo,A,B,_=ST[name]
+    kind,name,*k=V[v]['loop']
+    if kind=='drawn': line,lp,n,*_=DRAWN[name]; return trace(site(V[v]['race']),line,lp,n)
+    la,lo,A,B,_=ST[name]
     if kind=='way': s,q,*_=way(name,W[name]); A,B=(np.array(w[-2:] if w[0]!='f' else w[1:3],float) for w in W[name][:2]) 
     else: P,pick=pickle.load(open(f'cand-{name}.pkl','rb')); q=np.array([P[i] for i in pick[k[0]][3]],float); s=Site(name).at(la,lo)
     if kind=='way' and name=='schonach': A,B=np.array([95.,-203.]),np.array([-75.,-190.])
@@ -90,10 +100,11 @@ def loop(v,L=2500.):
     return dict(F=F,brg=brg,base=base,q=q,H=H,L=Lr,u=u)
 def short(v,m,L=750.):
     """Stadium loop on the real ground; the outline is ours."""
+    if V[v]['loop'][0]=='drawn': line,*_,lp,n=DRAWN[V[v]['loop'][1]]; k=trace(site(V[v]['race']),line,lp,n); return dict(q=k['q'],H=k['H'],info=())
     t=site(V[v]['race']); u=m['u']; r=np.array([u[1],-u[0]]); best=None; J=[site(V[v]['jump'])] if V[v]['jump']==V[v]['race'] else []
     ax=[]
     if J:
-        for la,lo,b in V[v]['hills']: e,n=t.xy(lo,la); f=np.array([math.sin(math.radians(b)),math.cos(math.radians(b))]); ax+= [np.array([e,n])+f*k for k in range(-110,230,10)]
+        for la,lo,b in (axis() for axis in V[v]['hills']): e,n=t.xy(lo,la); f=np.array([math.sin(math.radians(b)),math.cos(math.radians(b))]); ax+= [np.array([e,n])+f*k for k in range(-110,230,10)]
     base=np.array([[0,0],[70,1],[135,-2],[178,22],[172,72],[118,98],[62,82],[8,106],[-58,118],[-118,88],[-138,42],[-108,8],[-52,0]],float)
     for sd in(1,-1):
         for tw in(0,14,-10):
@@ -130,25 +141,34 @@ def names(H,L):
         elif g<=-6: ds+=1; out.append([round(f,3),f'Abfahrt {ds}'])
     out.append([.93,'Zieleinlauf']); return out
 def num(a,d=1): return '['+','.join(('%.*f'%(d,v)).rstrip('0').rstrip('.') if '.' in '%.*f'%(d,v) else '%.*f'%(d,v) for v in a).replace('-0,','0,')+']'
+def site_line(i,h): a,b=h['a'],h['b']; _,la,lo=SITE[i]; return f"  {i}: {{ lat: {la}, lon: {lo}, near: {{ n: {a[0]}, size: {a[1]:.0f}, lo: {a[2]:g}, step: {a[3]} }}, far: {{ n: {b[0]}, size: {b[1]:.0f}, lo: {b[2]:g}, step: {b[3]} }} }},"
+def venue_block(v,m,k):
+    c=V[v]; t=site(c['jump']); H=[]
+    for la,lo,b in (axis() for axis in c['hills']): e,n=t.xy(lo,la); H.append(f"{{ e: {float(e):.1f}, n: {float(n):.1f}, bearing: {b:.1f} }}")
+    def pts(q,h,step): x,z=local(m['F'],m['brg'],q); idx=range(0,len(q),step); return '['+', '.join('['+','.join('%g'%round(float(w),d) for w,d in((x[i],1),(z[i],1),(h[i],2)))+']' for i in idx)+']'
+    return f"  {v}: {{\n    jump: {{ site: '{c['jump']}', hills: [{', '.join(H)}] }},\n    race: {{ site: '{c['race']}', line: {{ e: {m['F'][0]:.1f}, n: {m['F'][1]:.1f}, bearing: {m['brg']:.1f} }}, altitude: {m['base']:.1f},{' outrun: true,' if c.get('outrun') else ''}\n      loop: {pts(m['q'],m['H'],3)},\n      short: {pts(k['q'],k['H'],2)},\n      sections: {json.dumps(SECTIONS.get(v) or names(m['H'],m['L']),ensure_ascii=False)} }},\n  }},"
+HEAD=['/** Generated by tools/venues/build.py from open geodata, see docs/VENUES.md. Do not edit by hand. */','export interface HeightGrid { n: number; size: number; lo: number; step: number }',
+      'export interface SiteData { lat: number; lon: number; near: HeightGrid; far: HeightGrid }','/** e/n = metres east and north of the site centre, bearing = direction of flight or of the finishing straight. */','export interface Axis { e: number; n: number; bearing: number }',
+      '/** outrun: start and finish lie in the out-run of the hill. */',
+      'export interface RealVenueData { jump: { site: string; hills: Axis[] }; race: { site: string; line: Axis; altitude: number; outrun?: true; loop: [number, number, number][]; short: [number, number, number][]; sections: [number, string][] } }','']
+def merge(text,lines,blocks):
+    """Puts single places into an existing sites.ts and leaves all others as they are."""
+    text=re.sub(r"(/\*\* e/n = .*?\n.*?\n)(?:/\*\* outrun.*?\n)?export interface RealVenueData .*?\n",lambda m:m.group(1)+'\n'.join(HEAD[5:7])+'\n',text,count=1)
+    sites,real=text.split('export const REAL')
+    for i,l in lines.items(): sites=re.sub(rf"\n  {i}: .*",lambda _:'\n'+l,sites) if f'\n  {i}: ' in sites else sites.replace('\n}\n',f'\n{l}\n}}\n',1)
+    for v,o in blocks.items(): real=re.sub(rf"\n  {v}: \{{\n.*?\n  \}},",lambda _:'\n'+o,real,flags=re.S) if f'\n  {v}: {{\n' in real else real[:real.rindex('\n}')]+'\n'+o+'\n}\n'
+    return sites+'export const REAL'+real
 if __name__=='__main__':
     only=sys.argv[1:]; from concurrent.futures import ProcessPoolExecutor
-    res={}; av={i:[] for i in SITE}
-    for v,c in V.items():
+    want={v:c for v,c in V.items() if not only or v in only}; places=[i for i in SITE if any(i in (c['jump'],c['race']) for c in want.values())]; res={}; av={i:[] for i in places}
+    for v,c in want.items():
         m=loop(v); k=short(v,m); res[v]=(m,k); av[c['race']]+= [(a,b,17) for a,b in m['q']]+[(a,b,15) for a,b in k['q']]+[(m['F'][0]+m['u'][0]*x+r*m['u'][1],m['F'][1]+m['u'][1]*x-r*m['u'][0],26) for x in range(-80,111,15) for r in (-14,14)]
         t=site(c['jump'])
-        for la,lo,b in c['hills']:
+        for la,lo,b in (axis() for axis in c['hills']):
             e,n=t.xy(lo,la); f=(math.sin(math.radians(b)),math.cos(math.radians(b))); av[c['jump']]+=[(e+f[0]*u,n+f[1]*u,34 if u<110 else 62) for u in range(-120,240,12)]
         g=np.abs(np.diff(m['H']))/5; print(v,'L',round(m['L']),'climb',round(np.maximum(0,np.diff(m['H'])).sum()),'range',round(m['H'].min(),1),round(m['H'].max(),1),'maxgrade',round(g.max(),3),'short',k['info'],'base',round(m['base']),[s[1] for s in names(m['H'],m['L'])])
-    with ProcessPoolExecutor(6) as ex: hh=dict(zip(SITE,ex.map(heights,SITE))); bb=dict(zip(SITE,ex.map(buildings,SITE,[av[i] for i in SITE])))
-    o=['/** Generated by tools/venues/build.py from open geodata, see docs/VENUES.md. Do not edit by hand. */','export interface HeightGrid { n: number; size: number; lo: number; step: number }',
-       'export interface SiteData { lat: number; lon: number; near: HeightGrid; far: HeightGrid }','/** e/n = metres east and north of the site centre, bearing = direction of flight or of the finishing straight. */','export interface Axis { e: number; n: number; bearing: number }',
-       'export interface RealVenueData { jump: { site: string; hills: Axis[] }; race: { site: string; line: Axis; altitude: number; loop: [number, number, number][]; short: [number, number, number][]; sections: [number, string][] } }','','export const SITES: Record<string, SiteData> = {']
-    for i,(t,la,lo) in SITE.items():
-        a,b=hh[i]['a'],hh[i]['b']; o.append(f"  {i}: {{ lat: {la}, lon: {lo}, near: {{ n: {a[0]}, size: {a[1]:.0f}, lo: {a[2]:g}, step: {a[3]} }}, far: {{ n: {b[0]}, size: {b[1]:.0f}, lo: {b[2]:g}, step: {b[3]} }} }},"); json.dump({'buildings':bb[i]},open(f'{OUT}/public/assets/venues/{i}.json','w'),separators=(',',':'))
-    o+=['}','','export const REAL: Record<string, RealVenueData> = {']
-    for v,c in V.items():
-        m,k=res[v]; t=site(c['jump']); H=[]
-        for la,lo,b in c['hills']: e,n=t.xy(lo,la); H.append(f"{{ e: {float(e):.1f}, n: {float(n):.1f}, bearing: {b:.1f} }}")
-        def pts(q,h,step): x,z=local(m['F'],m['brg'],q); idx=range(0,len(q),step); return '['+', '.join('['+','.join('%g'%round(float(w),d) for w,d in((x[i],1),(z[i],1),(h[i],2)))+']' for i in idx)+']'
-        o.append(f"  {v}: {{\n    jump: {{ site: '{c['jump']}', hills: [{', '.join(H)}] }},\n    race: {{ site: '{c['race']}', line: {{ e: {m['F'][0]:.1f}, n: {m['F'][1]:.1f}, bearing: {m['brg']:.1f} }}, altitude: {m['base']:.1f},\n      loop: {pts(m['q'],m['H'],3)},\n      short: {pts(k['q'],k['H'],2)},\n      sections: {json.dumps(names(m['H'],m['L']),ensure_ascii=False)} }},\n  }},")
-    o.append('}'); open(OUT+'/src/data/sites.ts','w').write('\n'.join(o)+'\n')
+    with ProcessPoolExecutor(6) as ex: hh=dict(zip(places,ex.map(heights,places))); bb=dict(zip(places,ex.map(buildings,places,[av[i] for i in places])))
+    for i in places: json.dump({'buildings':bb[i]},open(f'{OUT}/public/assets/venues/{i}.json','w'),separators=(',',':'))
+    lines={i:site_line(i,hh[i]) for i in places}; blocks={v:venue_block(v,*res[v]) for v in want}; path=OUT+'/src/data/sites.ts'
+    text=merge(open(path).read(),lines,blocks) if only else '\n'.join(HEAD+['export const SITES: Record<string, SiteData> = {',*lines.values(),'}','','export const REAL: Record<string, RealVenueData> = {',*blocks.values(),'}'])+'\n'
+    open(path,'w').write(text)

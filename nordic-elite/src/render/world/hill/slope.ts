@@ -1,28 +1,32 @@
 import type { BufferGeometry } from 'three'
 import { lerp, smoothstep } from '../../../sim/math.ts'
 import { CLEARED, type Builder, type V3 } from '../Builder.ts'
-import { landHalf, noise2 } from '../geo.ts'
+import { hillEnd, landHalf, noise2 } from '../geo.ts'
 import { ribbon } from '../groomed.ts'
 import { bannerBand } from '../signs.ts'
 import { floodMast, railing } from '../stands.ts'
 import { SIDES, edge, type HillSite } from './site.ts'
+import { sails } from './kulm.ts'
 import { NET, SCREEN } from './veil.ts'
 
 const steel = { metal: 0.45, rough: 0.5 }, RAIL = '#c7cdd2'
 /** Prepared landing slope. The shoulders are lumpy where the groomer pushes the snow aside. */
 export function landing(site: HillSite): BufferGeometry {
   const { hill, p } = site, rows = []
-  for (let u = 0; u <= hill.xEnd; u += u < hill.xU + 10 ? 1.5 : 2.5) rows.push({ x: 0, y: hill.landY(u) + 0.02, z: u, rx: 1, rz: 0, half: landHalf(p, u), s: hill.landDist(u) })
+  for (let u = 0; u <= hillEnd(p); u += u < hill.xU + 10 ? 1.5 : 2.5) rows.push({ x: 0, y: hill.landY(u) + 0.02, z: u, rx: 1, rz: 0, half: landHalf(p, u), s: hill.landDist(u) })
   const g = ribbon(rows, 14, 1.8, 0.9), at = g.getAttribute('position')
   for (let i = 0; i < at.count; i++) { const x = at.getX(i), z = at.getZ(i), rim = smoothstep(landHalf(p, z) - 2.4, landHalf(p, z) + 0.4, Math.abs(x)); if (rim > 0 && z > 3) at.setY(i, at.getY(i) + rim * (0.1 + 0.2 * noise2(x * 0.45, z * 0.22) + 0.1 * noise2(x * 1.1 + 9, z * 0.7))) }
   g.computeVertexNormals(); return g
 }
+/** Paint of the side wall: blue up to the K-point, red up to the hill size. */
+const markOf = ({ hill }: HillSite, u: number) => (u < hill.xP || u > hill.xL ? undefined : u < hill.xK ? '#1550b4' : '#c4202c')
 /** Low boards along the slope, safety net on posts behind them. */
 function guards(site: HillSite) {
-  const { B, hill, veil, accent, design: { guard } } = site
+  const { B, hill, p, veil, accent, design: { guard } } = site
   for (const s of SIDES) {
-    const line: V3[] = []; for (let u = 5; u <= hill.xU + 24; u += 3) line.push(edge(site, u, s, 0.6))
-    for (let i = 0; i < line.length - 1; i++) { const [a, b] = [line[i]!, line[i + 1]!]; B.beam([a[0], a[1] + 0.34, a[2]], [b[0], b[1] + 0.34, b[2]], 0.05, 0.62, guard.color, { rough: 0.6, kind: guard.kind }); B.beam([a[0], a[1] + 0.67, a[2]], [b[0], b[1] + 0.67, b[2]], 0.09, 0.07, accent, { rough: 0.4, glow: CLEARED }) }
+    const line: V3[] = []; for (let u = 5; u <= Math.min(hill.xU + 24, hillEnd(p) - 2); u += 3) line.push(edge(site, u, s, 0.6))
+    for (let i = 0; i < line.length - 1; i++) { const [a, b] = [line[i]!, line[i + 1]!], paint = guard.marks && markOf(site, (a[2] + b[2]) / 2); B.beam([a[0], a[1] + 0.34, a[2]], [b[0], b[1] + 0.34, b[2]], 0.05, 0.62, paint ?? guard.color, { rough: 0.6, kind: paint ? 0 : guard.kind }); B.beam([a[0], a[1] + 0.67, a[2]], [b[0], b[1] + 0.67, b[2]], guard.marks ? 0.2 : 0.09, 0.07, guard.marks ? paint ?? '#dfe3e6' : accent, { rough: 0.4, glow: CLEARED }) }
+    if (guard.bare) continue
     const net: V3[] = []; for (let u = 9; u <= hill.xL + 6; u += 4) net.push(edge(site, u, s, 0.95))
     veil.band(net, 0.1, 2.3, { kind: NET, color: '#1d4f8f' }); for (const n of net) B.beam([n[0], n[1] - 0.6, n[2]], [n[0] + s * 0.18, n[1] + 2.4, n[2]], 0.07, 0.07, '#e6eaed', { ...steel, round: 6 }); for (let i = 0; i < net.length - 1; i++) B.beam([net[i]![0], net[i]![1] + 2.3, net[i]![2]], [net[i + 1]![0], net[i + 1]![1] + 2.3, net[i + 1]![2]], 0.04, 0.04, '#e6eaed', steel)
   }
@@ -55,7 +59,7 @@ const MASTS = { tube: tubeMast, arc: arcMast, lattice: floodMast }
 function lights(site: HillSite) {
   const { B, hill, p } = site, spots: [number, number][] = [[-p.topU * 0.62, 11], [-p.topU * 0.22, 12], [hill.xK * 0.34, 15], [hill.xK * 0.72, 17], [hill.xU + 4, 22]]
   for (const [u, off] of spots) for (const s of SIDES) {
-    let x = s * ((u > 0 ? landHalf(p, u) : 3) + off); for (let k = 0; k < 5 && site.blocked(x, u); k++) x += s * 7
+    if (u > hillEnd(p)) continue; let x = s * ((u > 0 ? landHalf(p, u) : 3) + off); for (let k = 0; k < 5 && site.blocked(x, u); k++) x += s * 7
     if (site.blocked(x, u)) continue
     const g = site.ground(x, u), surf = u > 0 ? hill.landY(u) : hill.inrun(-u).y; site.lamps.push(MASTS[site.design.masts](B, [x, g, u], Math.max(g + 14, surf + 21), [0, surf, u + 8]))
   }
@@ -102,13 +106,14 @@ const pylonScreen: ScreenBuilder = (site, line) => {
   }
   veil.band(at, 5, 18, CLOTH); for (const h of [5, 9.4, 13.8, 18]) for (let i = 0; i + 1 < at.length; i++) B.beam([at[i]![0], at[i]![1] + h, at[i]![2]], [at[i + 1]![0], at[i + 1]![1] + h, at[i + 1]![2]], 0.05, 0.05, '#7d868e', steel)
 }
-const SCREENS: Record<HillSite['design']['screenPost'], ScreenBuilder> = { tube: tubeScreen, lean: leanScreen, pylon: pylonScreen }
+const SCREENS: Record<HillSite['design']['screenPost'], ScreenBuilder> = { tube: tubeScreen, lean: leanScreen, pylon: pylonScreen, sail: sails }
 /** Tall screens that keep the side wind off the in-run and the knoll. */
 function screens(site: HillSite) {
   const { hill, design } = site; if (design.screens === 'none') return
   const sides = design.screens === 'both' ? SIDES : ([site.side] as const)
   for (const s of sides) {
-    const line: V3[] = []; for (let u = -46; u <= hill.xK * 0.52; u += 7) { const x = s * Math.max(u < 0 ? 6.4 : landHalf(site.p, u) + 5.6, s === -site.side && Math.abs(u - 6) < 15 ? 15.5 : 0); if (site.blocked(x, u, 2)) continue; line.push([x, Math.max(site.ground(x, u), u < 0 ? hill.inrun(-u).y - 3.4 : hill.landY(u) - 1), u]) }
+    const span = design.screenSpan, behind = !!span && s === site.side, [from, to] = span ? span[behind ? 'judges' : 'other'] : [-46, hill.xK * 0.52]
+    const line: V3[] = []; for (let u = from; u <= to; u += span ? 11 : 7) { const x = s * Math.max(u < 0 ? 6.4 : landHalf(site.p, u) + (behind ? design.judgesAt[1] + 11 : 5.6), s === -site.side && Math.abs(u - 6) < 15 ? 15.5 : 0); if (site.blocked(x, u, 2)) continue; line.push([x, Math.max(site.ground(x, u), u < 0 ? hill.inrun(-u).y - 3.4 : hill.landY(u) - 1), u]) }
     SCREENS[design.screenPost](site, line, s)
   }
 }
@@ -125,7 +130,8 @@ function benches(site: HillSite, s: 1 | -1) {
 /** Sponsor boards along the lower slope and round the out-run. */
 export function slopeBoards(site: HillSite): BufferGeometry[] {
   const { hill, p } = site, out: BufferGeometry[] = []
-  for (const s of SIDES) { const low: V3[] = []; for (let u = hill.xL + 4; u <= hill.xEnd - 14; u += 4) low.push(edge(site, u, s, 0.45)); out.push(bannerBand(low, 0.95, 5.1, s > 0 ? 0 : 3)) }
+  for (const s of SIDES) { const low: V3[] = []; for (let u = hill.xL + 4; u <= (p.tail ?? hill.xEnd - 14); u += 4) low.push(edge(site, u, s, 0.45)); out.push(bannerBand(low, 0.95, 5.1, s > 0 ? 0 : 3)) }
+  if (p.tail !== undefined) return out
   const w = landHalf(p, hill.xEnd - 14) + 0.45, arc = Array.from({ length: 17 }, (_, i): V3 => { const a = (i / 16) * Math.PI; return [Math.cos(a) * w, hill.landY(hill.xEnd - 4), hill.xEnd - 14 + Math.sin(a) * 14.6] })
   return [...out, bannerBand(arc, 1.05, 5.1, 5)]
 }

@@ -64,7 +64,9 @@ export class Competition {
   get current(): StageInfo | null { return this.stages[this.stage] ?? null }
   get done() { return this.stage >= this.stages.length }
   get scale() { return this.k }
-  distanceOf(r: RaceDef): number { return r.legs ? r.legs[this.spec.length].reduce((a, b) => a + b, 0) : r.laps[this.spec.length] * this.courses[r.course]!.length }
+  distanceOf(r: RaceDef): number { return r.legs ? r.legs[this.spec.length].reduce((a, b) => a + b, 0) : this.lapsOf(r) * this.courses[r.course]!.length }
+  /** Laps in the rules count the 2.5 km loop. A shorter main loop is skied more often, six times 1.25 km at the Kulm. */
+  lapsOf(r: RaceDef): number { const own = r.course === 0 ? Math.max(1, Math.round(2500 / this.courses[0]!.length)) : 1; return r.laps[this.spec.length] * own }
   /** Name with the distance that is really raced. */
   labelOf(r: RaceDef): string { const km = `${(this.distanceOf(r) / 1000).toFixed(1).replace(/\.0$/, '').replace('.', ',')} km`; return r.legs || r.advance || r.start === 'order' ? r.label : `${km} ${{ pursuit: 'Verfolgung', mass: 'Massenstart', interval: 'Einzelstart' }[r.start]}` }
   courseOf(r: RaceDef): Course { return r.legs && r.legs[this.spec.length].every((l) => l === 750 || l === 1500) ? this.courses[1]! : this.courses[r.course]! }

@@ -1,3 +1,4 @@
+import { pointsAtK } from '../sim/hill.ts'
 import { nationByCode } from '../data/nations.ts'
 import { venueById } from '../data/venues.ts'
 import type { AthleteOptions } from '../render/athlete/AthleteModel.ts'
@@ -55,7 +56,7 @@ function board(phase: 'board' | 'raceboard') { director.stop(); director.show?.h
 function toBeat(c: Competition, order: number): number {
   const best = Math.max(0, ...c.jumpStandings().filter((s) => c.jumps.some((j) => j.entry.id === s.entry.id && j.round === c.current!.round)).map((s) => s.points)); if (!best || c.def.team > 1) return 0
   const h = c.hill.spec, e = c.jumpEnv(order), wind = -e.wind.spec.mean * (e.wind.spec.mean > 0 ? h.windHead : h.windTail), gate = -(e.gate - h.baseGate) * h.gateStep * h.gateFactor, me = c.jumpOrder()[order]!.entry, had = c.def.first === 'race' ? c.raceStandings().find((s) => s.entry.id === me.id)?.points ?? 0 : c.jumpPoints(me)
-  return Math.round((h.k + (best - had - 60 - (c.def.style ? 54 : 0) - wind - gate) / h.meterValue) * 2) / 2
+  return Math.round((h.k + (best - had - pointsAtK(h.k) - (c.def.style ? 54 : 0) - wind - gate) / h.meterValue) * 2) / 2
 }
 const jumper = (a: Athlete) => ({ name: `${a.first} ${a.last}`, nation: a.nation })
 function nextJump() {
@@ -85,7 +86,7 @@ export function endWatch() { board((S().note as 'board' | 'raceboard') ?? 'board
 function startRace(playerDrives = true) {
   const c = S().comp!, mine = c.raceField().find((f) => f.entry.isPlayer); if (!mine && playerDrives) { simulateStage(); return }
   const race = c.buildRace(playerDrives), st = game().save.settings, rd = c.current!.race!, field = c.raceField(), bibs = Object.fromEntries(field.map((f, i) => [f.entry.id, rd.start === 'pursuit' || rd.start === 'order' ? i + 1 : f.entry.bib]))
-  const play = new RacePlay(director.stage!, { race, playerId: playerDrives ? mine!.entry.id : null, camera: playerDrives ? st.camRace : 'tv', bibs, bibRoles: Object.fromEntries(field.flatMap((f) => (f.entry.role ? [[f.entry.id, f.entry.role]] : []))), team: c.def.team > 1, pursuit: rd.start !== 'interval', laps: rd.legs ? rd.legs[c.spec.length].length : rd.laps[c.spec.length], intent: raceOptions(st) })
+  const play = new RacePlay(director.stage!, { race, playerId: playerDrives ? mine!.entry.id : null, camera: playerDrives ? st.camRace : 'tv', bibs, bibRoles: Object.fromEntries(field.flatMap((f) => (f.entry.role ? [[f.entry.id, f.entry.role]] : []))), team: c.def.team > 1, pursuit: rd.start !== 'interval', laps: rd.legs ? rd.legs[c.spec.length].length : c.lapsOf(rd), intent: raceOptions(st) })
   director.start(play); game().set({ screen: 'play', paused: false }); upd({ phase: 'race' }); play.onStage = (s) => { if (s === 'over') endRace() }
 }
 export const watchRace = () => at(S().comp!, 'race', () => startRace(false))

@@ -6,7 +6,7 @@ import { DECK_HALF, SIDES, station, stations, type HillSite } from './site.ts'
 import type { BufferGeometry } from 'three'
 
 /** Distance before the edge where a textbook push starts (0.3 s). */
-const PUSH_MARK: Record<string, number> = { k70: 6.8, k90: 7.3, k120: 7.9, k140: 8.3 }
+const PUSH_MARK: Record<string, number> = { k70: 6.8, k90: 7.3, k120: 7.9, k140: 8.3, k200: 8.9 }
 const BACK = 13, FORM = '#b9bdc0', steel = { metal: 0.45, rough: 0.5 }
 
 /** Concrete block under the table with wing walls that hold back the snow of the knoll. */

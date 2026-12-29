@@ -94,6 +94,7 @@ function leader(site: HillSite): BufferGeometry[] {
 }
 /** Stands, athletes' buildings and everything round the out-run. Returns the printed boards. */
 export function buildArena(site: HillSite): BufferGeometry[] {
+  if (site.p.tail !== undefined) return []
   for (const s of SIDES) { const g = plan(site, s); if (site.blocked(s * (g.w0 + 4), (g.zA + g.zB) / 2, 3)) continue; tiers(site, g); REAR[site.main ? site.design.stands : 'steel'](site, g); if (site.main) flagsOver(site, g) }
   return site.main ? [...village(site), ...leader(site)] : leader(site)
 }

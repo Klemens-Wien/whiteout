@@ -2,7 +2,7 @@ import math, io, os, sys, numpy as np, requests, json, struct
 from PIL import Image
 from concurrent.futures import ThreadPoolExecutor
 D=os.path.dirname(os.path.abspath(__file__)); sys.argv=[sys.argv[0]]
-SITES={'ruka':(66.17,29.15),'ramsau':(47.421,13.648),'trondheim':(63.375,10.30),'lillehammer':(61.13,10.50),'seefeld':(47.323,11.18),'predazzo':(46.332,11.604),'tesero':(46.284,11.527),'oberstdorf':(47.40,10.289),'schonach':(48.146,8.20),'lakeplacid':(44.255,-73.97),'vanhoevenberg':(44.215,-73.922)}
+SITES={'ruka':(66.17,29.15),'ramsau':(47.421,13.648),'trondheim':(63.375,10.30),'lillehammer':(61.13,10.50),'seefeld':(47.323,11.18),'predazzo':(46.332,11.604),'tesero':(46.284,11.527),'oberstdorf':(47.40,10.289),'schonach':(48.146,8.20),'lakeplacid':(44.255,-73.97),'vanhoevenberg':(44.215,-73.922),'kulm':(47.55,13.99)}
 S=requests.Session(); S.mount('https://',requests.adapters.HTTPAdapter(pool_maxsize=32,max_retries=4))
 def tile(a):
     z,x,y=a; f=f'{D}/tiles/{z}-{x}-{y}.png'; os.makedirs(D+'/tiles',exist_ok=True)

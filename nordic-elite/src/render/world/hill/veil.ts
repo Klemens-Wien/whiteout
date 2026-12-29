@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 import type { V3 } from '../Builder.ts'
 
-/** 0 = safety net with 5 cm meshes, 1 = glass, 2 = dense wind screen. */
-export const NET = 0, PANE = 1, SCREEN = 2
+/** 0 = safety net with 5 cm meshes, 1 = glass, 2 = dense wind screen, 3 = heavy wind net with folds. */
+export const NET = 0, PANE = 1, SCREEN = 2, SAIL = 3
 const PARS = /* glsl */ `
 varying vec4 vVeil; varying vec3 vVeilWp;
 float meshLines(vec2 p, float pitch, float w) { vec2 q = p / pitch, aa = fwidth(q) + 0.0001, d = abs(fract(q + 0.5) - 0.5), l = smoothstep(vec2(w) + aa, vec2(w) * 0.4, d) * min(vec2(1.0), 1.4 * vec2(w) / aa); return max(l.x, l.y); }`
@@ -10,6 +10,7 @@ const ALPHA = /* glsl */ `#include <color_fragment>
   float kind = vVeil.z, sway = sin(vVeilWp.x * 0.7 + vVeilWp.z * 0.5) * 0.04;
   if (kind < 0.5) diffuseColor.a = meshLines(vVeil.xy, 0.09, 0.075) * 0.92;
   else if (kind < 1.5) { float joint = meshLines(vec2(vVeil.x, 0.75), 1.5, 0.008), rim = smoothstep(0.03, 0.0, vVeil.w); diffuseColor.a = max(0.16, max(joint * 0.75, rim * 0.6)); }
+  else if (kind > 2.5) { float fold = 0.5 + 0.5 * sin(vVeil.x * 2.1 + sway * 8.0 + vVeil.y * 0.15); diffuseColor.rgb *= 0.74 + 0.4 * fold; diffuseColor.a = 0.8 + 0.1 * fold; }
   else { diffuseColor.a = 0.46 + 0.14 * meshLines(vVeil.xy + sway, 0.04, 0.2) + 0.12 * sin(vVeil.x * 1.57); }`
 /** Material for everything one can look through: nets, glass parapets, wind screens. One draw call per hill. */
 export function veilMaterial(): THREE.MeshStandardMaterial {

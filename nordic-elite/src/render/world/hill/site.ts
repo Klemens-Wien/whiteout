@@ -21,7 +21,7 @@ export interface HillSite {
   judges: boolean
   lane: Lane | null
   ground(x: number, z: number): number
-  /** Is this place on a neighbouring hill? */
+  /** Is this place on a neighbouring hill or on a race loop that crosses the foot of the slope? */
   blocked(x: number, z: number, margin?: number): boolean
   seats: Seat[]; coaches: Seat[]; flags: { p: V3; h: number }[]; lamps: V3[]; signs: Sign[]
 }

@@ -5,11 +5,13 @@ import type { TowerStyle, Venue, VenueHill } from '../../data/venues.ts'
 import type { Part } from './realgeo.ts'
 
 /** Pure geometry of a venue: where hills and courses stand and how high the ground is. No Three.js in here. */
-export interface PlacedHill { spec: VenueHill; hill: Hill; x0: number; y0: number; z0: number; topU: number; groundAbove(u: number): number; yaw?: number; cos?: number; sin?: number }
+export interface PlacedHill { spec: VenueHill; hill: Hill; x0: number; y0: number; z0: number; topU: number; groundAbove(u: number): number; yaw?: number; cos?: number; sin?: number; /** Where a race loop crosses the foot of the slope, the prepared snow of the hill ends here. */ tail?: number }
 export interface HeightMap { n: number; size: number; data: Float32Array }
 
 const RISE: Record<TowerStyle, number> = { concrete: 0.3, steel: 0.42, natural: 1, wood: 0.5, arch: 0.34, twin: 0.46 }
 export const OUTRUN_END_Z = 14
+/** Last metre of the hill that belongs to the hill and not to the ski stadium. */
+export const hillEnd = (p: PlacedHill) => p.tail ?? p.hill.xEnd
 
 export function placeHill(spec: VenueHill): PlacedHill {
   const hill = buildHill(spec), z0 = OUTRUN_END_Z - hill.xEnd, y0 = 0.4 - hill.yEnd
@@ -54,7 +56,7 @@ export interface VenueGeo {
   /** compass bearing of +z and latitude, null for invented places */
   bearing: number | null; lat: number
   /** frame of the ski stadium: finish line at (0, 40), finishing straight along +x */
-  stadium: { x: number; y: number; z: number; yaw: number; courses: Course[] } | null
+  stadium: { x: number; y: number; z: number; yaw: number; courses: Course[]; /** Start and finish lie in the out-run of the hill. */ outrun: boolean } | null
 }
 export const treeDensity = (x: number, z: number, h: number, look: Venue['look']) => {
   const n = fbm2(x / 130 + 40, z / 130 - 12, 3) * 0.5 + 0.5, t = 1 - smoothstep(look.treeline * 0.72, look.treeline * 1.12, h + n * 90 - 45)
@@ -131,6 +133,6 @@ export function buildGeo(venue: Venue, map: HeightMap | null): VenueGeo {
   }
   return {
     venue, hills, courses, height, clear, courseDist, lakeY: look.lake ? -6.4 : null, part: 'race', trees: (x, z, h) => treeDensity(x, z, h, look), houses: [],
-    bounds: { x1: -330, x2: 560, z1: -430, z2: 440 }, bearing: null, lat: 47, stadium: { x: 0, y: 0, z: 0, yaw: 0, courses },
+    bounds: { x1: -330, x2: 560, z1: -430, z2: 440 }, bearing: null, lat: 47, stadium: { x: 0, y: 0, z: 0, yaw: 0, courses, outrun: false },
   }
 }

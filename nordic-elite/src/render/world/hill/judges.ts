@@ -3,6 +3,7 @@ import { railing } from '../stands.ts'
 import type { JudgesKind } from './designs.ts'
 import { flatRoof, gableRoof, room, terrace, wingRoof, zigzag } from './rooms.ts'
 import { crate, cube, perch, slant, wedge, slate, stilts } from './judgesReal.ts'
+import { shingle } from './kulm.ts'
 import { SIDES, type HillSite } from './site.ts'
 
 /** Local frame of the tower: +z looks at the hill, x runs along the slope, `down` is the side of the valley. foot = ground, y = floor of the lowest storey. */
@@ -40,11 +41,11 @@ function ribbon({ B, design: { judgesClad: c } }: HillSite, { foot }: Plot) {
   for (let i = 0; i < 4; i++) { const y = foot + 3.6 + i * 3.35, z = 0.35 * i, w = 9.2; room(B, { x: 0, y, z: z - 0.3, w, d: 5.4, h: 3, glazed: 'front' }, c); B.box([0, y + 0.42, z + 2.5], [w + 0.3, 1.15, 0.24], c.wall, { rough: 0.86, kind: c.kind }) }
   wingRoof(B, { x: 0, y: foot + 17.1, z: 1, w: 11.4, d: 9 }, c.roof, c.frame)
 }
-const KINDS: Record<JudgesKind, (site: HillSite, plot: Plot) => void> = { steps, glass, cantilever, chalet, ribbon, slant, slate, stilts, cube, perch, crate, wedge }
+const KINDS: Record<JudgesKind, (site: HillSite, plot: Plot) => void> = { steps, glass, cantilever, chalet, ribbon, slant, slate, stilts, cube, perch, crate, wedge, shingle }
 /** Judges' tower beside the lower part of the landing slope, with its outside stair. */
 export function buildJudges(site: HillSite) {
   if (!site.judges) return
   const { B, hill, side, p, design: { judgesAt: [share, out] } } = site, u = hill.xK * share, x = side * (landHalf(p, u) + out), near = Math.max(...[-5, 0, 5].map((d) => site.ground(x + side * 1.5, u + d))), foot = Math.max(near, hill.landY(u) - 7) - 1.2
   const low = Math.min(...[-6, 6].flatMap((d) => [-5, 5].map((o) => site.ground(x + o, u + d)))) - 1.5
-  B.within([x, 0, u], Math.atan2(-side, -0.16), () => { B.box([0, (foot + low) / 2 + 0.3, -0.9], [8.4, foot - low + 0.6, 5.6], '#aeb2b5', { rough: 0.9, kind: 2 }); KINDS[site.design.judges](site, { foot, down: side }); zigzag(B, { x: 0, z: -5.6, foot: foot - 1, top: foot + 13.2 }, 3.6) })
+  B.within([x, 0, u], Math.atan2(-side, -0.16), () => { const wood = site.design.judges === 'shingle', { wall, kind } = site.design.judgesClad; B.box([0, (foot + low) / 2 + 0.3, wood ? 0 : -0.9], [wood ? 7 : 8.4, foot - low + 0.6, wood ? 6.8 : 5.6], wood ? wall : '#aeb2b5', { rough: 0.9, kind: wood ? kind : 2 }); KINDS[site.design.judges](site, { foot, down: side }); if (site.design.judges !== 'shingle') zigzag(B, { x: 0, z: -5.6, foot: foot - 1, top: foot + 13.2 }, 3.6) })
 }

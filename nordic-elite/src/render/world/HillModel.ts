@@ -52,7 +52,7 @@ export class HillModel extends THREE.Group {
   private put(g: THREE.BufferGeometry, m: THREE.Material) { const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = true; this.add(mesh); this.own.push(g) }
   private site(p: PlacedHill, cx: HillContext): HillSite {
     const { hills, venue } = cx.geo, design = designOf(venue.id, p.spec.tower, cx.main); this.side = towerSide(hills, p, design)
-    return { p, hill: p.hill, spec: p.spec, design, judges: ownJudges(hills, p, design), lane: liftLane(hills, p, design), accent: cx.accent, B: new Builder(), veil: new Veil(), side: this.side, main: cx.main, ground: (x, z) => cx.geo.height(...outOf(p, x, z)) - p.y0, blocked: (x, z, margin) => onNeighbour(hills, p, [x, z], margin), seats: [], coaches: [], flags: [], lamps: [], signs: [] }
+    return { p, hill: p.hill, spec: p.spec, design, judges: ownJudges(hills, p, design), lane: liftLane(hills, p, design), accent: cx.accent, B: new Builder(), veil: new Veil(), side: this.side, main: cx.main, ground: (x, z) => cx.geo.height(...outOf(p, x, z)) - p.y0, blocked: (x, z, margin = 5) => onNeighbour(hills, p, [x, z], margin) || (p.tail !== undefined && cx.geo.courseDist(...outOf(p, x, z)).d < margin), seats: [], coaches: [], flags: [], lamps: [], signs: [] }
   }
   /** Values on the distance boards: every ten metres from 60 % of the K-point. */
   private values(site: HillSite): number[] { const first = Math.ceil((site.spec.k * 0.6) / 10) * 10; return Array.from({ length: Math.floor((site.spec.hs + 12 - first) / 10) + 1 }, (_, i) => first + i * 10) }

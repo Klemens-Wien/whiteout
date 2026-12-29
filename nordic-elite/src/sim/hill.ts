@@ -25,6 +25,7 @@ export interface HillSpec {
   windTail: number     // points per m/s tail wind
   gateFactor: number   // points per metre of in-run
   trackWidth: number   // landing slope width at K
+  cushion?: number     // flying hills: impact speeds count divided by this, see feltImpact
 }
 
 export interface Hill {
@@ -126,5 +127,9 @@ export function buildHill(spec: HillSpec): Hill {
   }
 }
 
+/** Points for a jump to the K-point: 60, on flying hills 120 (ICR). */
+export const pointsAtK = (k: number) => (k >= 170 ? 120 : 60)
+/** Flights beyond 200 m meet the slope at 5.9 to 6.9 m/s where large hills have 5.0 to 5.8 at the same share of K to HS. Without a scale every fifth flight near the hill size ended in a fall. */
+export const feltImpact = (vn: number, spec: HillSpec) => vn / (spec.cushion ?? 1)
 /** Meter value by construction point (ICR scale). */
 export const meterValueFor = (k: number) => (k >= 170 ? 1.2 : k >= 100 ? 1.8 : k >= 80 ? 2.0 : k >= 70 ? 2.2 : k >= 60 ? 2.4 : 2.8)

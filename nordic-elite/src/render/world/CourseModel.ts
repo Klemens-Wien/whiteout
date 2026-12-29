@@ -5,7 +5,7 @@ import { clamp, smoothstep } from '../../sim/math.ts'
 import { makeRng } from '../../sim/rng.ts'
 import { FLAG_CELLS } from '../../data/nations.ts'
 import { Builder, type V3 } from './Builder.ts'
-import type { VenueGeo } from './geo.ts'
+import { hillEnd, type VenueGeo } from './geo.ts'
 import { groomedMaterial, trail } from './groomed.ts'
 import type { Seat } from './HillModel.ts'
 import { bannerBand, finishTexture, laneBoards, laneBoardTexture, numberBoards, numberTexture } from './signs.ts'
@@ -17,6 +17,11 @@ import type { WorldTex } from './textures.ts'
 
 const CLASSIC = 1.9
 interface Ctx { tex: WorldTex; structure: THREE.Material; banner: THREE.Material; accent: string; lamps: boolean; chunks: number; clod: THREE.BufferGeometry }
+/** Stretch round the finish line on which the main loop runs straight: lane boards and lane marks end with it. */
+function straightOf([c]: Course[]): [number, number] {
+  const run = (d: 1 | -1) => { let i = 0; while (i < c!.n / 2 && Math.abs(c!.z[(i * d + c!.n) % c!.n]! - 40) < 0.8) i++; return c!.x[((i - 1) * d + c!.n) % c!.n]! }
+  return [run(-1), run(1)]
+}
 /** Loops, ski stadium and trackside people. Built in the frame of the stadium: finish line at (0, 40), finishing straight along +x. */
 export class CourseModel extends THREE.Group {
   seats: Seat[] = []
@@ -31,24 +36,24 @@ export class CourseModel extends THREE.Group {
     super()
     const st = geo.stadium!, co = Math.cos(st.yaw), si = Math.sin(st.yaw); this.position.set(st.x, st.y, st.z); this.rotation.y = st.yaw; this.cs = st.courses
     const gy = this.gy = (x, z) => geo.height(st.x + x * co + z * si, st.z - x * si + z * co) - st.y
-    const B = new Builder(), rng = makeRng(21), bands: THREE.BufferGeometry[] = [], z0 = 40, half = this.cs[0]!.spec.width / 2
+    const B = new Builder(), rng = makeRng(21), bands: THREE.BufferGeometry[] = [], z0 = 40, half = this.cs[0]!.spec.width / 2, [first, last] = straightOf(this.cs)
     this.cs.forEach((c, ci) => { this.trail(c, ci, cx); this.furnish(c, ci, B, bands, rng, cx) })
     if (cx.chunks) this.clods(cx.chunks, cx)
 
     // --- where the grandstand fits: the side and the stretch that no loop crosses --------------------------------
-    const free = (s: number) => { let a = -60, b = 58; const z1 = z0 + s * (half + 7), z2 = z0 + s * (half + 34); for (const c of this.cs) for (let i = 0; i < c.n; i += 2) { const x = c.x[i]!, z = c.z[i]!; if ((z - z1) * s > -4 && (z2 - z) * s > -6 && x > a - 7 && x < b + 7) { if (x < -2) a = x + 8; else b = x - 8 } } for (const h of geo.hills) { const [dx, dz] = [h.x0 - st.x, h.z0 - st.z], hx = dx * co - dz * si, hz = dx * si + dz * co; for (let u = -h.topU; u < h.hill.xEnd + 14; u += 10) { const yw = (h.yaw ?? 0) - st.yaw, x = hx + Math.sin(yw) * u, z = hz + Math.cos(yw) * u, r = h.spec.trackWidth * 0.9 + 6; if ((z - z1) * s > -r && (z2 - z) * s > -r && x > a - r && x < b + r) { if (x < -2) a = x + r; else b = x - r } } } let rough = 0; for (let x = a; x <= b; x += 12) rough = Math.max(rough, Math.abs(gy(x, z0 + s * (half + 24)))); return { a, b, w: Math.max(0, b - a) - Math.max(0, rough - 3) * 3 } }
+    const free = (s: number) => { let a = -60, b = 58; const z1 = z0 + s * (half + 7), z2 = z0 + s * (half + 34); for (const c of this.cs) for (let i = 0; i < c.n; i += 2) { const x = c.x[i]!, z = c.z[i]!; if ((z - z1) * s > -4 && (z2 - z) * s > -6 && x > a - 7 && x < b + 7) { if (x < -2) a = x + 8; else b = x - 8 } } for (const h of geo.hills) { const [dx, dz] = [h.x0 - st.x, h.z0 - st.z], hx = dx * co - dz * si, hz = dx * si + dz * co; for (let u = -h.topU; u < hillEnd(h) + 14; u += 10) { const yw = (h.yaw ?? 0) - st.yaw, x = hx + Math.sin(yw) * u, z = hz + Math.cos(yw) * u, r = h.spec.trackWidth * 0.9 + 6; if ((z - z1) * s > -r && (z2 - z) * s > -r && x > a - r && x < b + r) { if (x < -2) a = x + r; else b = x - r } } } let rough = 0; for (let x = a; x <= b; x += 12) rough = Math.max(rough, Math.abs(gy(x, z0 + s * (half + 24)))); return { a, b, w: Math.max(0, b - a) - Math.max(0, rough - 3) * 3 } }
     const R = free(1), L = free(-1), S = this.side = geo.bearing === null || R.w >= L.w ? 1 : -1, F = S > 0 ? R : L, wide = F.b - F.a
 
     // --- prepared floor of the stadium, lane marks, finish line ------------------------------------------------------
     { const g = new THREE.PlaneGeometry(190, 40, 48, 10).rotateX(-Math.PI / 2).translate(0, 0, z0), p = g.attributes.position!, uv = new Float32Array(p.count * 4); for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, gy(x, z) + 0.05 - 0.5 * smoothstep(80, 95, Math.abs(x)) - 0.5 * smoothstep(15, 20, Math.abs(z - z0))); uv.set([z - z0, x + 95, 0, 0], i * 4) } g.setAttribute('guv', new THREE.BufferAttribute(uv, 4)); g.computeVertexNormals(); const m = groomedMaterial(cx.tex, 'course'); m.u.uHalf.value = 1; m.polygonOffsetFactor = -0.3; const o = new THREE.Mesh(g, m); o.receiveShadow = true; this.add(o); this.own.push(g, m) }
     const paint = (color: string, q: [number, number, number, number][]) => { const g = mergeGeometries(q.map(([x, z, w, d]) => new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, gy(x, z) + 0.17, z)))!, m = new THREE.MeshStandardMaterial({ color, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), o = new THREE.Mesh(g, m); o.receiveShadow = true; this.add(o); this.own.push(g, m) }
-    paint('#b01224', [[0, z0, 0.35, half * 2 + 1], [-8.5, z0, 0.12, half * 2 + 1], [-17, z0, 0.12, half * 2 + 1]]); paint('#2b62b4', [-1, 1].flatMap((k) => Array.from({ length: 22 }, (_, i) => [-78 + i * 3.5, z0 + k * (half / 3), 1.6, 0.07] as [number, number, number, number])))
+    paint('#b01224', [[0, z0, 0.35, half * 2 + 1], [-8.5, z0, 0.12, half * 2 + 1], [-17, z0, 0.12, half * 2 + 1]]); paint('#2b62b4', [-1, 1].flatMap((k) => Array.from({ length: 22 }, (_, i) => [-78 + i * 3.5, z0 + k * (half / 3), 1.6, 0.07] as [number, number, number, number]).filter(([x]) => x > first)))
     // --- finish gate ---------------------------------------------------------------------------------------------------
     for (const s of [-1, 1]) { B.box([0, 3.2, z0 + s * (half + 1.7)], [1.1, 6.8, 0.55], '#0d1c33', { rough: 0.45 }); B.box([0, 3.2, z0 + s * (half + 1.42)], [0.5, 6.6, 0.06], '#dfe7f2', { rough: 0.4 }); B.box([0, 0.35, z0 + s * (half + 1.7)], [2.2, 0.7, 1.4], '#dfe3e7', { rough: 0.9 }) }
     { const t = finishTexture(geo.venue.place), m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 }), w = half * 2 + 4, g = new THREE.BoxGeometry(1.1, w / 8, w); const uv = g.attributes.uv!; for (let i = 8; i < 24; i++) uv.setXY(i, 0.01, 0.99); const o = new THREE.Mesh(g, m); o.position.set(0, 6.4 + w / 16, z0); o.castShadow = true; this.add(o); this.own.push(t, m, g) }
     B.box([-0.7, 6.1, z0], [0.3, 0.42, 3.4], '#14181c', { rough: 0.3 }); for (const s of [-1, 1]) B.box([-3.2, 0.75, z0 + s * (half + 1.3)], [0.24, 1.5, 0.24], '#e0e4e8', { metal: 0.5 })
     // --- lane boards -------------------------------------------------------------------------------------------------------
-    { const y = (x: number, z: number) => gy(x, z) + 0.1, rows: { a: V3; b: V3; cells: number[] }[] = [], row = (x1: number, x2: number, d: number, cells: number[]) => rows.push({ a: [x1, y(x1, z0 + d), z0 + d], b: [x2, y(x2, z0 + d), z0 + d], cells }); for (const s of [-1, 1]) { row(-80, -5, s * (half + 1.15), [0, 0, 3]); row(5, 74, s * (half + 1.15), [1, 1, 2]) } for (const k of [1, 2]) { row(-72, -12, -S * (half + 1.15 + k * 3.1), [0, 3, 0]); row(-62, -20, S * (half + 1.15 + k * 2.6), [1, 2]) } row(12, 58, -S * (half + 5.4), [1, 1, 0])
+    { const y = (x: number, z: number) => gy(x, z) + 0.1, rows: { a: V3; b: V3; cells: number[] }[] = [], row = (from: number, to: number, d: number, cells: number[]) => { const x1 = Math.max(from, first), x2 = Math.min(to, last); if (x2 - x1 > 12) rows.push({ a: [x1, y(x1, z0 + d), z0 + d], b: [x2, y(x2, z0 + d), z0 + d], cells }) }; for (const s of [-1, 1]) { row(-80, -5, s * (half + 1.15), [0, 0, 3]); row(5, 74, s * (half + 1.15), [1, 1, 2]) } for (const k of [1, 2]) { row(-72, -12, -S * (half + 1.15 + k * 3.1), [0, 3, 0]); row(-62, -20, S * (half + 1.15 + k * 2.6), [1, 2]) } row(12, 58, -S * (half + 5.4), [1, 1, 0])
       const t = laneBoardTexture(geo.venue.place), m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, side: THREE.DoubleSide }), g = laneBoards(rows), o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; this.add(o); this.own.push(t, m, g) }
     // --- grandstand ------------------------------------------------------------------------------------------------------------
     if (wide > 24) {
@@ -68,8 +73,8 @@ export class CourseModel extends THREE.Group {
       for (let i = 0, n = Math.floor(wide / 7.4); i <= n; i++) { const x = F.a + (wide * i) / n; B.beam([x, ry + 0.6, zz(zb - 1)], [x, ry + 7, zz(zb - 1)], 0.09, 0.09, '#e8ecf0', { metal: 0.6 }); this.flags.push({ p: [x, ry + 6.9, zz(zb - 1)], cell: (i * 3) % FLAG_CELLS, w: 2.3, h: 1.45 }) }
     }
     // --- finish tower with timber louvres, opposite the stand ---------------------------------------------------------------------
-    const zo = (d: number) => z0 - S * d, clearAt = (x: number, d: number, r: number) => { const z = zo(d); for (const c of this.cs) for (let i = 0; i < c.n; i += 2) if (Math.hypot(c.x[i]! - x, c.z[i]! - z) < r) return false; return !geo.hills.some((h) => { const dx = st.x + x * co + z * si - h.x0, dz = st.z - x * si + z * co - h.z0, lat = Math.abs(dx * (h.cos ?? 1) - dz * (h.sin ?? 0)), u = dx * (h.sin ?? 0) + dz * (h.cos ?? 1); return u > -h.topU && u < h.hill.xEnd + 6 && lat < h.spec.trackWidth + 4 }) }
-    const td = half + 16; if (clearAt(9, td, 13)) {
+    const zo = (d: number) => z0 - S * d, clearAt = (x: number, d: number, r: number) => { const z = zo(d); for (const c of this.cs) for (let i = 0; i < c.n; i += 2) if (Math.hypot(c.x[i]! - x, c.z[i]! - z) < r) return false; return !geo.hills.some((h) => { const dx = st.x + x * co + z * si - h.x0, dz = st.z - x * si + z * co - h.z0, lat = Math.abs(dx * (h.cos ?? 1) - dz * (h.sin ?? 0)), u = dx * (h.sin ?? 0) + dz * (h.cos ?? 1); return u > -h.topU && u < hillEnd(h) + 6 && lat < h.spec.trackWidth + 4 }) }
+    const td = half + 16; if (!st.outrun && clearAt(9, td, 13)) {
       const g = gy(9, zo(td)) - 1, f = S > 0 ? 1 : -1; B.box([9, g + 7.5, zo(td)], [17, 15, 8], '#8a6a47', { rough: 0.9 }); towerSides(B, { x: 9, z: zo(td), foot: g, w: 17, d: 8, h: 15 }); const zf = zo(td - 4.05)
       for (let i = 0; i < 3; i++) { const y = g + 3.6 + i * 4.3; B.box([9, y, zf], [16.2, 2.3, 0.3], '#14212d', { rough: 0.08, metal: 0.6, glow: 0.22 }); B.box([9, y + 1.75, zf + f * 0.3], [17.6, 0.5, 1.5], '#e9edf0', { rough: 0.5 }) }
       for (let x = 0.7; x <= 17.4; x += 0.42) { B.box([x, g + 7.6, zf + f * 0.62], [0.09, 13.2, 0.2], x % 0.84 < 0.42 ? '#b98e5c' : '#a87c4b', { rough: 0.85 }) } B.box([9, g + 15.4, zo(td)], [19, 0.5, 10.6], '#e9edf0', { rough: 0.5 }); B.box([9, g + 16.9, zo(td + 1)], [9, 2.6, 5], '#14212d', { rough: 0.08, metal: 0.6, glow: 0.3 }); B.box([9, g + 18.4, zo(td + 1)], [10.2, 0.35, 6.2], '#e9edf0')
@@ -129,7 +134,7 @@ export class CourseModel extends THREE.Group {
     for (let s = 0; s < c.length; s += 25) { if (this.inStadium(c, s)) continue; for (const d of [-1, 1]) { const p = at(s, out(d * (w + 0.55))); if (tooClose(s, p)) continue; B.beam([p[0], p[1] - 0.4, p[2]], [p[0], p[1] + 1.25, p[2]], 0.045, 0.045, '#1f4f9c'); B.box([p[0], p[1] + 1.1, p[2]], [0.06, 0.22, 0.06], cx.accent) } }
     if (cx.lamps) for (let s = 30, k = 0; s < c.length; s += ci ? 62 : 44, k++) { const d = (k % 2 ? 1 : -1) * (w + 3.8), p = at(s, out(d)), g = gy(p[0], p[2]); if (this.inStadium(c, s) || tooClose(s, p)) continue; const q = at(s, d * 0.62); B.beam([p[0], g - 0.6, p[2]], [p[0], g + 7.6, p[2]], 0.17, 0.17, '#5d5346', { round: 6, taper: 0.7 }); B.beam([p[0], g + 7.4, p[2]], [q[0], g + 7.6, q[2]], 0.07, 0.07, '#7b838b', { metal: 0.6 }); B.box([q[0], g + 7.52, q[2]], [0.36, 0.14, 0.36], '#fff4dd', { glow: 1 }); this.lamps.push([q[0], g + 7.4, q[2]]) }
     // kilometre boards
-    if (!ci) { const vals = ['0,5', '1,0', '1,5', '2,0'], t = numberTexture(vals, '#0d2a55', '#ffffff'), m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, side: THREE.DoubleSide }), g = numberBoards(vals.map((_, k) => { const s = (k + 1) * 500, p = at(s, w + 1.6), h = c.pos(s, 0).heading; B.beam([p[0], p[1] - 0.4, p[2]], [p[0], p[1] + 1.5, p[2]], 0.06, 0.06, '#dfe4e8'); return { i: k, p: [p[0], p[1] + 1.1, p[2]] as V3, yaw: h + Math.PI, w: 1.2, h: 0.9 } })); this.add(new THREE.Mesh(g, m)); this.own.push(t, m, g) }
+    if (!ci) { const step = c.length > 2000 ? 500 : 250, vals = Array.from({ length: Math.ceil(c.length / step) - 1 }, (_, k) => (((k + 1) * step) / 1000).toFixed(step < 500 ? 2 : 1).replace('.', ',')), t = numberTexture(vals, '#0d2a55', '#ffffff'), m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, side: THREE.DoubleSide }), g = numberBoards(vals.map((_, k) => { const s = (k + 1) * step, p = at(s, w + 1.6), h = c.pos(s, 0).heading; B.beam([p[0], p[1] - 0.4, p[2]], [p[0], p[1] + 1.5, p[2]], 0.06, 0.06, '#dfe4e8'); return { i: k, p: [p[0], p[1] + 1.1, p[2]] as V3, yaw: h + Math.PI, w: 1.2, h: 0.9 } })); this.add(new THREE.Mesh(g, m)); this.own.push(t, m, g) }
     // spectators where the race is decided: climbs, bends, stadium entry
     for (let s = 0; s < c.length; s += 0.9) { const k = near(s), g = c.grade[k]!, hot = this.inStadium(c, s) ? 0 : (g > 0.06 ? 0.42 : 0.03) + (Math.abs(c.curv[k]!) > 0.02 ? 0.16 : 0) + (s > c.length - 260 || s < 240 ? 0.24 : 0); for (const d of [-1, 1]) if (rng.next() < hot * (Math.sin(s * 0.021 + d * 1.3) * 0.5 + 0.62)) { const p = at(s, out(d * (w + 3.7 + rng.next() * 2.4))); if (tooClose(s, p)) continue; this.seats.push({ p: [p[0], gy(p[0], p[2]) - 0.02, p[2]], yaw: 0, s: 1, snow: true }) } }
   }
