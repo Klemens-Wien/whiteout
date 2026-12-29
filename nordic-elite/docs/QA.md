@@ -73,6 +73,6 @@ npm run build && npm run e2e    # Browsertests mit sichtbarem Fenster
 
 Steuerung, neun Orte und Saisonverläufe: Zahlen in [CONTROLS.md](CONTROLS.md), [VENUES.md](VENUES.md) und in den Ausgaben von `tools/control-lab.ts`, `npm run balance real` und `tools/probe-season.ts`.
 
-Umfang des Builds: 19 MB in 127 Dateien, davon 2 MB Programm (617 KB komprimiert) und 4,8 MB Gelände. Je Ort wird nur das eigene Gelände geladen, je Rennen nur die Anzüge der Teilnehmer.
+Umfang des Builds: 20 MB in 125 Dateien, davon 2,1 MB Programm (rund 670 KB komprimiert) und 4,8 MB Gelände. Je Ort wird nur das eigene Gelände geladen, je Rennen nur die Anzüge der Teilnehmer.
 
 Dreiecke, Zeichenaufrufe und Grafikspeicher je Stufe: [GRAPHICS.md](GRAPHICS.md). Bildraten sind nicht gemessen.
