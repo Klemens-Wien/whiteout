@@ -7,14 +7,15 @@ import { FormatSketch } from './icons.tsx'
 
 const HOW: Record<FormatId, string> = {
   gundersen: '4 s Rückstand je Punkt', gundersen2: 'Zwei Sprünge zählen', compact: 'Feste Startabstände', mass: 'Erst laufen, dann springen', prolog: 'Start alle 15 s, Sprung am Schluss',
-  elimination: '30, dann 20, dann 10 Starter', team: 'Vier springen, vier laufen', teamsprint: 'Zwei wechseln sich ab', mixed: 'Zwei Frauen, zwei Männer',
+  elimination: '30, dann 20, dann 10 Starter', team: 'Vier springen, vier laufen', teamsprint: 'Zwei wechseln sich ab', mixed: 'Zwei Frauen, zwei Männer', jumping: 'Die Punkte entscheiden', skiing: 'Alle starten gemeinsam',
 }
-const GROUPS: [string, FormatId[]][] = [['Einzel', ['gundersen', 'compact', 'mass', 'gundersen2', 'prolog', 'elimination']], ['Team', ['team', 'teamsprint', 'mixed']]]
+const GROUPS: [string, FormatId[]][] = [['Einzel', ['gundersen', 'compact', 'mass', 'gundersen2', 'prolog', 'elimination']], ['Team', ['team', 'teamsprint', 'mixed']], ['Eine Disziplin', ['jumping', 'skiing']]]
 export interface Raced { gender: Gender; length: LengthId; venue: Venue }
 
 /** Distance that is really skied here with the chosen length. Counts short main loops more often, like the competition does. */
 export function distanceText(format: FormatDef, { gender, length, venue }: Raced): string {
-  const race = format.races[gender][0]!, legs = race.legs?.[length], loop = venue.courses[race.course]!.length
+  const race = format.races[gender][0]; if (!race) return `${format.jumps} Durchgänge`
+  const legs = race.legs?.[length], loop = venue.courses[race.course]!.length
   if (legs) return legs.every((leg) => leg === legs[0]) ? `${legs.length} × ${fmtNum(legs[0]! / 1000, 2).replace(/,?0+$/, '')} km` : `${fmtNum(legs.reduce((a, b) => a + b, 0) / 1000, 1)} km`
   const laps = race.laps[length] * (race.course === 0 ? Math.max(1, Math.round(2500 / loop)) : 1), km = fmtNum((laps * loop) / 1000, 1).replace(',0', '')
   return format.id === 'elimination' ? `3 × ${km} km` : `${km} km`

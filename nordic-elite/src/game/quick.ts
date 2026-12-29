@@ -1,5 +1,5 @@
 import { legends } from '../data/athletes/index.ts'
-import { FORMATS, type FormatId } from '../data/rules.ts'
+import { FORMATS, formatName, type FormatId } from '../data/rules.ts'
 import { rollConditions, venueById } from '../data/venues.ts'
 import { overall, type Athlete, type Gender } from '../sim/athlete.ts'
 import { Competition } from '../sim/competition.ts'
@@ -19,7 +19,7 @@ export interface QuickOptions { venue: string; hill: number; format: FormatId; w
 /** A single event with the settings of the quick competition screen. */
 export function startQuick(o: QuickOptions) {
   const st = game().save.settings, g = game().save.quick.gender, v = venueById(o.venue), d = FORMATS[o.format], seed = o.seed ?? hashSeed(Date.now(), o.venue, o.format), a = myAthlete(g), year = game().save.year
-  const e: SeasonEvent = { id: 'quick', week: 1, cup: o.cup, venue: o.venue, hill: o.hill, format: o.format, seed, name: `${d.name} ${v.place}` }
+  const e: SeasonEvent = { id: 'quick', week: 1, cup: o.cup, venue: o.venue, hill: o.hill, format: o.format, seed, name: `${formatName(d, v.hills[o.hill]?.tag === 'Flugschanze')} ${v.place}` }
   let player: Athlete | undefined = a; if (o.cup === 'junior' && !isJunior(a, year)) player = roster().filter((q) => q.gender === a.gender && isJunior(q, year)).sort((x, y) => Number(y.nation === a.nation) - Number(x.nation === a.nation) || overall(y.skills) - overall(x.skills))[0]
   const c = eventCompetition(e, { year, roster: roster(), gender: g, player, length: st.length, assist: playerControl(st), size: st.field, level: st.level })
   if (o.weather === 'auto') return startSession(c, { kind: 'quick' })

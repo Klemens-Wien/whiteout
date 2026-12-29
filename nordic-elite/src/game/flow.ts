@@ -45,7 +45,7 @@ export async function startSession(comp: Competition, ctx: SessionCtx) {
 /** Continues with whatever comes next. */
 export function proceed() {
   const s = S(), c = s.comp; if (!c) return
-  if (c.done) { if (s.phase !== 'podium') at(c, 'race', () => { ceremony(c); upd({ phase: 'podium' }) }); else finishSession(); return }
+  if (c.done) { if (s.phase !== 'podium') at(c, c.races.length ? 'race' : 'jump', () => { ceremony(c); upd({ phase: 'podium' }) }); else finishSession(); return }
   at(c, partOf(c), () => (c.current!.kind === 'jump' ? nextJump() : startRace()))
 }
 export function simulateStage() {

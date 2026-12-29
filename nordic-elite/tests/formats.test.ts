@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { COMPACT_GAPS, FORMATS, TEAM_POINTS, WC_POINTS, type FormatId } from '../src/data/rules.ts'
+import { COMPACT_GAPS, FORMATS, TEAM_POINTS, WC_POINTS, isCombined, type FormatId } from '../src/data/rules.ts'
 import { VENUES } from '../src/data/venues.ts'
 import { bestWax, waxFactor, type WaxId } from '../src/sim/competition.ts'
+import { worldCalendar } from '../src/sim/season.ts'
 import { MEN, makeComp } from './helpers.ts'
 
 describe('formats', () => {
@@ -19,4 +20,17 @@ describe('formats', () => {
   it('follows the World Cup points', () => { expect(WC_POINTS.slice(0, 11)).toEqual([100, 90, 80, 70, 60, 55, 52, 49, 46, 43, 40]); expect(WC_POINTS).toHaveLength(40); expect(WC_POINTS[39]).toBe(1); expect(TEAM_POINTS.every((p, i) => !i || p < TEAM_POINTS[i - 1]!)).toBe(true) })
   it('makes the choice of wax matter', () => { const c = { weather: 'sun', tempC: -14, altitude: 900, wind: { mean: 0, gust: 0, cross: 0 }, snow: 'cold', hour: 12 } as const, best = bestWax(c); expect(best).toBe('cold'); expect((['universal', 'wet'] as WaxId[]).every((w) => waxFactor(w, c) > waxFactor(best, c))).toBe(true) })
   it('offers K70, K90, K120 and K140 hills', () => { const k = new Set(VENUES.flatMap((v) => v.hills.map((h) => h.k))); for (const n of [70, 90, 120, 140]) expect(k.has(n)).toBe(true) })
+})
+describe('single disciplines', () => {
+  it('jumps twice without a race; the best 30 of the first round start again, the leader last', () => {
+    const c = makeComp('jumping'); expect(c.stages.map((s) => s.kind)).toEqual(['jump', 'jump']); c.runJumps(0); c.finishJump()
+    const first = c.jumpStandings(), order = c.jumpOrder(); expect(order).toHaveLength(Math.min(30, c.spec.entries.length)); expect(order.at(-1)!.entry.id).toBe(first[0]!.entry.id)
+    c.runJumps(0); c.finishJump(); expect(c.done).toBe(true); expect(c.races).toHaveLength(0)
+    for (const s of c.final) expect(s.gap).toBeCloseTo(c.final[0]!.points - s.points, 5)
+  })
+  it('races without a jump: the first across the line wins', () => {
+    const c = makeComp('skiing'); expect(c.stages.map((s) => s.kind)).toEqual(['race']); c.simulateRace(); expect(c.done).toBe(true); expect(c.jumps).toHaveLength(0)
+    const times = c.final.map((s) => s.finish); expect(times).toEqual([...times].sort((a, b) => a - b))
+  })
+  it('leaves the single disciplines out of World Cup, championships and career', () => { expect(Object.values(FORMATS).filter((f) => !isCombined(f)).map((f) => f.id)).toEqual(['jumping', 'skiing']); for (const e of worldCalendar(1, 2026)) expect(isCombined(FORMATS[e.format])).toBe(true) })
 })

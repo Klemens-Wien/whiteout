@@ -54,9 +54,9 @@ export class Competition {
   private k: number                                 // raced distance / official distance
   constructor(spec: CompetitionSpec) {
     this.spec = spec; this.def = FORMATS[spec.format]; this.hill = buildHill(spec.venue.hills[spec.hillIndex]!); this.courses = spec.venue.courses.map(buildCourse)
-    const races = this.def.races[spec.gender === 'w' ? 'w' : 'm'], J: StageInfo[] = Array.from({ length: this.def.jumps }, (_, i) => ({ kind: 'jump', index: i, round: i, label: this.def.jumps > 1 ? `${i + 1}. Sprung` : 'Skispringen' })), R: StageInfo[] = races.map((race, i) => ({ kind: 'race', index: i, round: i, race, label: this.labelOf(race) }))
+    const races = this.def.races[spec.gender === 'w' ? 'w' : 'm'], J: StageInfo[] = Array.from({ length: this.def.jumps }, (_, i) => ({ kind: 'jump', index: i, round: i, label: this.def.cut ? `${i + 1}. Durchgang` : this.def.jumps > 1 ? `${i + 1}. Sprung` : 'Skispringen' })), R: StageInfo[] = races.map((race, i) => ({ kind: 'race', index: i, round: i, race, label: this.labelOf(race) }))
     this.stages = this.def.first === 'jump' ? [...J, ...R] : [...R, ...J]
-    this.k = this.distanceOf(races[0]!) / races[0]!.official; if (this.def.id === 'elimination') this.k = 1
+    this.k = races[0] ? this.distanceOf(races[0]) / races[0].official : 1; if (this.def.id === 'elimination') this.k = 1
     const top = spec.entries.flatMap((e) => e.athletes).map((a) => 0.34 * a.skills.jumpPower + 0.26 * a.skills.jumpTech + 0.28 * a.skills.flight + 0.12 * a.skills.landing).sort((a, b) => b - a).slice(0, 5)
     this.gate = this.baseGate = juryGate(this.hill, spec.cond, top.reduce((a, b) => a + b, 0) / Math.max(1, top.length))
     for (const e of spec.entries) { const r = makeRng(hashSeed(spec.seed, e.id, 'wax')); this.wax[e.id] = e.isPlayer || r.chance(0.8) ? bestWax(spec.cond) : r.pick(['cold', 'universal', 'wet'] as WaxId[]) }
@@ -89,7 +89,7 @@ export class Competition {
   jumpOrder(): { entry: Entry; athlete: Athlete }[] {
     const st = this.current; if (!st || st.kind !== 'jump') return []
     let list = [...this.spec.entries].sort((a, b) => b.ranking - a.ranking)
-    if (st.round > 0) { const s = this.jumpStandings(); list = s.map((x) => x.entry).reverse() } else if (this.def.first === 'race') list = this.raceStandings().map((x) => x.entry).reverse()
+    if (st.round > 0) { const s = this.jumpStandings().slice(0, this.def.cut); list = s.map((x) => x.entry).reverse() } else if (this.def.first === 'race') list = this.raceStandings().map((x) => x.entry).reverse()
     return Array.from({ length: this.def.team }, (_, g) => list.map((entry) => ({ entry, athlete: entry.athletes[g]! }))).flat().filter((q) => q.athlete)
   }
   jumpEnv(order: number, round = this.current?.round ?? 0): JumpEnv {
@@ -169,7 +169,7 @@ export class Competition {
     if (this.def.id === 'elimination') { const rest = Object.entries(this.eliminated).filter(([id]) => !out.some((o) => o.entry.id === id)).sort((a, b) => b[1].stage - a[1].stage || a[1].place - b[1].place); for (const [id, e] of rest) out.push({ entry: byId.get(id)!, rank: out.length + 1, points: this.jumpPoints(byId.get(id)!), jumpRank: jr.get(id)?.rank ?? 0, gap: NaN, raceTime: NaN, finish: NaN, dnf: false, note: `Aus in Runde ${e.stage + 1}` }) }
     return out
   }
-  private conclude() { this.final = this.raceStandings() }
+  private conclude() { this.final = this.races.length ? this.raceStandings() : this.jumpStandings() }
   /** Live projection for race-first formats is not needed; for HUD use only. */
   standings(): Standing[] { return this.final.length ? this.final : this.races.length && (this.def.first === 'race' || this.current?.kind === 'race') ? this.raceStandings() : this.jumpStandings() }
   /** Runs everything that is left without a player. */

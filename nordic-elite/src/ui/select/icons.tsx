@@ -22,6 +22,6 @@ const SKIER = 'M3 28h13M17 25.5l12-3.4M16.4 9.4L13 17l5 3.4 1 5.2M13 17l-3.6 4.4
 const Part = ({ d, count }: { d: string; count: number }) => <span className="fpart"><svg className="ic" viewBox="0 0 32 32" aria-hidden="true"><path d={d} /></svg>{count > 1 && <b>×{count}</b>}</span>
 /** Order and number of jumps and races as a row of symbols. */
 export function FormatSketch({ format }: { format: FormatDef }) {
-  const jump = <Part key="jump" d={JUMPER} count={format.jumps * format.team} />, race = <Part key="race" d={SKIER} count={format.id === 'elimination' ? 3 : format.team} />
-  return <span className="fsketch">{format.first === 'jump' ? [jump, race] : [race, jump]}</span>
+  const jump = <Part key="jump" d={JUMPER} count={format.jumps * format.team} />, race = <Part key="race" d={SKIER} count={format.id === 'elimination' ? 3 : format.team} />, parts = [format.jumps > 0 && jump, format.races.m.length > 0 && race]
+  return <span className="fsketch">{format.first === 'jump' ? parts : parts.reverse()}</span>
 }

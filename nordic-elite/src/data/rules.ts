@@ -1,5 +1,5 @@
 /** Competition rules as data. Sources and open points are listed in docs/RULES.md. Everything here can be changed without touching code. */
-export type FormatId = 'gundersen' | 'gundersen2' | 'compact' | 'mass' | 'elimination' | 'prolog' | 'team' | 'teamsprint' | 'mixed'
+export type FormatId = 'gundersen' | 'gundersen2' | 'compact' | 'mass' | 'elimination' | 'prolog' | 'team' | 'teamsprint' | 'mixed' | 'jumping' | 'skiing'
 export type LengthId = 'short' | 'half' | 'full'
 export interface RaceDef { label: string; course: 0 | 1; start: 'pursuit' | 'mass' | 'interval' | 'order'; official: number; laps: Record<LengthId, number>; legs?: Record<LengthId, number[]>; advance?: number }
 export interface FormatDef {
@@ -12,6 +12,7 @@ export interface FormatDef {
   style: boolean
   races: { m: RaceDef[]; w: RaceDef[] }
   compact?: boolean
+  cut?: number                     // starters that reach the second round of a pure jumping event
   field: number
 }
 const same = <T,>(v: T) => ({ m: v, w: v })
@@ -35,7 +36,14 @@ export const FORMATS: Record<FormatId, FormatDef> = {
     races: same([{ label: 'Team Sprint', course: 1, start: 'pursuit', official: 15000, laps: L(0, 0, 0), legs: { short: Array(4).fill(750) as number[], half: Array(6).fill(750) as number[], full: Array(10).fill(1500) as number[] } }]) },
   mixed: { id: 'mixed', name: 'Mixed Team', short: 'Mixed Team', team: 4, genders: ['m', 'w', 'w', 'm'], jumps: 1, first: 'jump', secPerPoint: 1.33, style: true, field: 12, blurb: 'Zwei Frauen, zwei Männer, eine Staffel.',
     races: same([{ label: 'Mixed-Staffel', course: 0, start: 'pursuit', official: 15000, laps: L(0, 0, 0), legs: { short: [750, 750, 750, 750], half: [2500, 2500, 2500, 2500], full: [5000, 2500, 2500, 5000] } }]) },
+  jumping: { id: 'jumping', name: 'Skispringen', short: 'Springen', team: 1, jumps: 2, first: 'jump', secPerPoint: 1, style: true, field: 40, cut: 30, blurb: 'Nur die Schanze: zwei Durchgänge, die besten 30 springen noch einmal.', races: { m: [], w: [] } },
+  skiing: { id: 'skiing', name: 'Langlauf', short: 'Langlauf', team: 1, jumps: 0, first: 'race', secPerPoint: 0, style: false, field: 40, blurb: 'Nur die Loipe: alle starten gemeinsam, wer zuerst im Ziel ist, gewinnt.',
+    races: { m: [{ label: '10 km Massenstart', course: 0, start: 'mass', official: 10000, laps: L(1, 2, 4) }], w: [{ label: '5 km Massenstart', course: 0, start: 'mass', official: 5000, laps: L(1, 1, 2) }] } },
 }
+/** Formats of the sport itself; the other two leave out one half and exist only outside the World Cup. */
+export const isCombined = (f: FormatDef) => f.jumps > 0 && f.races.m.length > 0
+/** A jumping event on a flying hill goes by the name of ski flying. */
+export const formatName = (f: FormatDef, flying: boolean) => (f.id === 'jumping' && flying ? 'Skifliegen' : f.name)
 /** Compact start gaps in seconds by jump rank. Published: ranks 1-5, 34-37. The ranks between are interpolated. */
 export const COMPACT_GAPS: number[] = (() => {
   const known: [number, number][] = [[1, 0], [2, 6], [3, 12], [4, 17], [5, 22], [34, 85], [36, 85], [37, 90]], out: number[] = []
