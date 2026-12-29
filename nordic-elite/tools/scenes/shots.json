@@ -1,0 +1,863 @@
+{
+ "career": {
+  "venue": "kulm",
+  "part": "jump",
+  "weather": "night",
+  "hour": 15,
+  "at": 282,
+  "frame": "hill",
+  "cast": [
+   {
+    "who": "Lamparter",
+    "gear": "jump",
+    "bib": 1,
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "yaw": 3.14,
+    "opt": {
+     "carry": "shoulder"
+    }
+   }
+  ],
+  "cam": {
+   "pos": [
+    -0.2,
+    1.1,
+    3.2
+   ],
+   "look": [
+    -0.8,
+    2.3,
+    -3
+   ],
+   "fov": 46
+  }
+ },
+ "single": {
+  "venue": "kulm",
+  "part": "jump",
+  "weather": "dusk",
+  "hour": 15,
+  "at": 26,
+  "frame": "inrun",
+  "cast": [
+   {
+    "who": "Oftebro",
+    "gear": "jump",
+    "bib": 7,
+    "pos": [
+     0,
+     0.02,
+     0
+    ],
+    "pose": "P.INRUN"
+   }
+  ],
+  "cam": {
+   "pos": [
+    1.9,
+    0.9,
+    -2.0
+   ],
+   "look": [
+    -0.9,
+    0.55,
+    1.2
+   ],
+   "fov": 42
+  }
+ },
+ "fly": {
+  "venue": "kulm",
+  "part": "jump",
+  "weather": "dusk",
+  "hour": 15,
+  "at": 170,
+  "frame": "hill",
+  "cast": [
+   {
+    "who": "Lamparter",
+    "gear": "jump",
+    "bib": 1,
+    "pos": [
+     0,
+     5,
+     0
+    ],
+    "pose": "P.flight(1, 0, 0, 2)"
+   }
+  ],
+  "cam": {
+   "pos": [
+    7.0,
+    3.2,
+    5.8
+   ],
+   "look": [
+    0.4,
+    4.2,
+    -0.4
+   ],
+   "fov": 27
+  }
+ },
+ "xc": {
+  "venue": "ramsau",
+  "part": "race",
+  "weather": "sun",
+  "hour": 11,
+  "at": 60,
+  "frame": "course",
+  "cast": [
+   {
+    "who": "Lamparter",
+    "bib": 1,
+    "pos": [
+     0.6,
+     0,
+     0
+    ],
+    "pose": "P.skateV2(0.12, 0.8, 7)"
+   },
+   {
+    "who": "Oftebro",
+    "bib": 2,
+    "pos": [
+     -1.3,
+     0,
+     -2.4
+    ],
+    "pose": "P.skateV2(0.62, 0.8, 7)"
+   },
+   {
+    "who": "Geiger",
+    "bib": 3,
+    "pos": [
+     1.4,
+     0,
+     -4.6
+    ],
+    "pose": "P.skateV2(0.4, 0.8, 7)"
+   }
+  ],
+  "cam": {
+   "pos": [
+    1.7,
+    0.75,
+    3.9
+   ],
+   "look": [
+    -0.6,
+    1.12,
+    -0.6
+   ],
+   "fov": 38
+  }
+ },
+ "training": {
+  "venue": "ramsau",
+  "part": "race",
+  "weather": "sun",
+  "hour": 11,
+  "at": 420,
+  "frame": "course",
+  "cast": [
+   {
+    "who": "Geiger",
+    "bib": 12,
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "pose": "P.skateV1(0.2, 0.8, 0.08)"
+   }
+  ],
+  "cam": {
+   "pos": [
+    -2.4,
+    1.2,
+    4.6
+   ],
+   "look": [
+    0.7,
+    1.2,
+    -0.4
+   ],
+   "fov": 36
+  }
+ },
+ "mass": {
+  "venue": "ramsau",
+  "part": "race",
+  "weather": "sun",
+  "hour": 11,
+  "at": 6,
+  "frame": "course",
+  "cast": [
+   {
+    "who": "Lamparter",
+    "bib": 1,
+    "pos": [
+     -2.175,
+     0,
+     0.0
+    ],
+    "pose": "P.mix(P.START, P.stand(0), 0.2)"
+   },
+   {
+    "who": "Oftebro",
+    "bib": 2,
+    "pos": [
+     -0.725,
+     0,
+     0.0
+    ],
+    "pose": "P.mix(P.START, P.stand(1), 0.0)"
+   },
+   {
+    "who": "Geiger",
+    "bib": 3,
+    "pos": [
+     0.725,
+     0,
+     0.0
+    ],
+    "pose": "P.mix(P.START, P.stand(2), 0.0)"
+   },
+   {
+    "who": "Schmid",
+    "bib": 4,
+    "pos": [
+     2.175,
+     0,
+     0.0
+    ],
+    "pose": "P.mix(P.START, P.stand(3), 0.2)"
+   },
+   {
+    "who": "Herola",
+    "bib": 5,
+    "pos": [
+     -1.8249999999999997,
+     0,
+     -2.6
+    ],
+    "pose": "P.mix(P.START, P.stand(4), 0.0)"
+   },
+   {
+    "who": "Skoglund",
+    "bib": 6,
+    "pos": [
+     -0.375,
+     0,
+     -2.6
+    ],
+    "pose": "P.mix(P.START, P.stand(5), 0.0)"
+   },
+   {
+    "who": "Hirvonen",
+    "bib": 7,
+    "pos": [
+     1.075,
+     0,
+     -2.6
+    ],
+    "pose": "P.mix(P.START, P.stand(6), 0.2)"
+   },
+   {
+    "who": "Ilves",
+    "bib": 8,
+    "pos": [
+     2.525,
+     0,
+     -2.6
+    ],
+    "pose": "P.mix(P.START, P.stand(7), 0.0)"
+   },
+   {
+    "who": "Rehrl",
+    "bib": 9,
+    "pos": [
+     -2.175,
+     0,
+     -5.2
+    ],
+    "pose": "P.mix(P.START, P.stand(8), 0.0)"
+   },
+   {
+    "who": "Heinis",
+    "bib": 10,
+    "pos": [
+     -0.725,
+     0,
+     -5.2
+    ],
+    "pose": "P.mix(P.START, P.stand(9), 0.2)"
+   },
+   {
+    "who": "Loomis",
+    "bib": 11,
+    "pos": [
+     0.725,
+     0,
+     -5.2
+    ],
+    "pose": "P.mix(P.START, P.stand(10), 0.0)"
+   },
+   {
+    "who": "Kostner",
+    "bib": 12,
+    "pos": [
+     2.175,
+     0,
+     -5.2
+    ],
+    "pose": "P.mix(P.START, P.stand(11), 0.0)"
+   }
+  ],
+  "cam": {
+   "pos": [
+    2.9,
+    0.95,
+    4.2
+   ],
+   "look": [
+    -0.5,
+    0.95,
+    -1.5
+   ],
+   "fov": 44
+  },
+  "shadow": 16
+ },
+ "gundersen": {
+  "venue": "ramsau",
+  "part": "race",
+  "weather": "sun",
+  "hour": 11,
+  "at": 420,
+  "frame": "course",
+  "cast": [
+   {
+    "who": "Oftebro",
+    "bib": 2,
+    "pos": [
+     0.4,
+     0,
+     0
+    ],
+    "pose": "P.skateV1(0.2, 0.9, 0.08)"
+   },
+   {
+    "who": "Lamparter",
+    "bib": 1,
+    "pos": [
+     2.0,
+     0,
+     -3.2
+    ],
+    "pose": "P.skateV1(0.7, 0.9, 0.08)"
+   }
+  ],
+  "cam": {
+   "pos": [
+    1.9,
+    0.9,
+    4.4
+   ],
+   "look": [
+    -0.5,
+    1.15,
+    -0.8
+   ],
+   "fov": 36
+  }
+ },
+ "sprint": {
+  "venue": "ramsau",
+  "part": "race",
+  "weather": "sun",
+  "hour": 11,
+  "at": 0,
+  "frame": "course",
+  "cast": [
+   {
+    "who": "Geiger",
+    "bib": 4,
+    "pos": [
+     0.7,
+     0,
+     1.2
+    ],
+    "pose": "P.doublePole(0.35, 1, 8)"
+   },
+   {
+    "who": "Schmid",
+    "bib": 9,
+    "pos": [
+     -0.9,
+     0,
+     0.5
+    ],
+    "pose": "P.doublePole(0.6, 1, 8)"
+   }
+  ],
+  "cam": {
+   "pos": [
+    2.0,
+    0.7,
+    6.4
+   ],
+   "look": [
+    -0.4,
+    1.2,
+    0.2
+   ],
+   "fov": 34
+  }
+ },
+ "jump": {
+  "venue": "oberstdorf",
+  "part": "jump",
+  "weather": "sun",
+  "hour": 13,
+  "at": 95,
+  "frame": "hill",
+  "cast": [
+   {
+    "who": "Schmid",
+    "gear": "jump",
+    "bib": 5,
+    "pos": [
+     0,
+     4.2,
+     0
+    ],
+    "pose": "P.flight(1, 0, 0, 2)"
+   }
+  ],
+  "cam": {
+   "pos": [
+    -6.4,
+    2.6,
+    5.6
+   ],
+   "look": [
+    -0.6,
+    3.7,
+    -0.2
+   ],
+   "fov": 28
+  }
+ },
+ "team": {
+  "venue": "oberstdorf",
+  "part": "jump",
+  "weather": "night",
+  "hour": 19,
+  "at": 205,
+  "frame": "hill",
+  "cast": [
+   {
+    "who": "Geiger",
+    "gear": "jump",
+    "bib": "4-1",
+    "team": true,
+    "pos": [
+     1.29,
+     0,
+     0.18
+    ],
+    "yaw": -0.15000000000000002,
+    "pose": "P.CHEER(0.3)"
+   },
+   {
+    "who": "Schmid",
+    "gear": "jump",
+    "bib": "4-2",
+    "team": true,
+    "pos": [
+     0.43,
+     0,
+     0.06
+    ],
+    "yaw": -0.05,
+    "pose": "P.stand(1)"
+   },
+   {
+    "who": "Thannheimer",
+    "gear": "jump",
+    "bib": "4-3",
+    "team": true,
+    "pos": [
+     -0.43,
+     0,
+     0.06
+    ],
+    "yaw": 0.05,
+    "pose": "P.FIST(0.2)"
+   },
+   {
+    "who": "Armbruster",
+    "gear": "jump",
+    "bib": "4-4",
+    "team": true,
+    "pos": [
+     -1.29,
+     0,
+     0.18
+    ],
+    "yaw": 0.15000000000000002,
+    "pose": "P.CHEER(0.8)"
+   }
+  ],
+  "cam": {
+   "pos": [
+    0.5,
+    1.0,
+    4.6
+   ],
+   "look": [
+    -0.3,
+    1.45,
+    0
+   ],
+   "fov": 38
+  },
+  "lamp": [
+   -0.5,
+   0.4,
+   0.8
+  ]
+ },
+ "worldcup": {
+  "venue": "granasen",
+  "part": "race",
+  "weather": "night",
+  "hour": 19,
+  "at": 14,
+  "frame": "course",
+  "cast": [
+   {
+    "who": "Oftebro",
+    "bib": 1,
+    "role": "leader",
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "pose": "P.CHEER(0.24)"
+   },
+   {
+    "who": "Lamparter",
+    "bib": 3,
+    "pos": [
+     -1.5,
+     0,
+     -3.6
+    ],
+    "pose": "P.glide(1)"
+   }
+  ],
+  "cam": {
+   "pos": [
+    0.7,
+    1.0,
+    3.5
+   ],
+   "look": [
+    -0.55,
+    1.42,
+    -0.4
+   ],
+   "fov": 38
+  },
+  "lamp": [
+   -0.5,
+   0.4,
+   0.8
+  ]
+ },
+ "teamsprint": {
+  "venue": "granasen",
+  "part": "race",
+  "weather": "night",
+  "hour": 19,
+  "at": 30,
+  "frame": "course",
+  "cast": [
+   {
+    "who": "Lamparter",
+    "bib": "1-1",
+    "team": true,
+    "pos": [
+     0.2,
+     0,
+     0
+    ],
+    "pose": "P.skateV2(0.5, 0.9, 7)"
+   },
+   {
+    "who": "Rettenegger",
+    "bib": "1-2",
+    "team": true,
+    "pos": [
+     -0.75,
+     0,
+     1.5
+    ],
+    "pose": "P.skateV2(0.95, 0.9, 7)"
+   },
+   {
+    "who": "Oftebro",
+    "bib": "2-1",
+    "team": true,
+    "pos": [
+     2.3,
+     0,
+     -2.6
+    ],
+    "pose": "P.skateV2(0.3, 0.9, 7)"
+   }
+  ],
+  "cam": {
+   "pos": [
+    2.5,
+    0.9,
+    5.2
+   ],
+   "look": [
+    -0.2,
+    1.15,
+    0.2
+   ],
+   "fov": 38
+  }
+ },
+ "prolog": {
+  "venue": "seefeld",
+  "part": "race",
+  "weather": "dusk",
+  "hour": 15,
+  "at": 2,
+  "frame": "course",
+  "cast": [
+   {
+    "who": "Ilves",
+    "bib": 15,
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "pose": "P.START"
+   }
+  ],
+  "cam": {
+   "pos": [
+    -1.7,
+    0.85,
+    3.4
+   ],
+   "look": [
+    0.5,
+    1.05,
+    -0.6
+   ],
+   "fov": 36
+  }
+ },
+ "final": {
+  "venue": "seefeld",
+  "part": "race",
+  "weather": "dusk",
+  "hour": 15,
+  "at": 330,
+  "frame": "course",
+  "cast": [
+   {
+    "who": "Vrhovnik",
+    "bib": 1,
+    "pos": [
+     0,
+     0,
+     0
+    ],
+    "pose": "P.skateV2(0.15, 0.8, 7)"
+   },
+   {
+    "who": "Loomis",
+    "bib": 2,
+    "pos": [
+     0.5,
+     0,
+     -2.3
+    ],
+    "pose": "P.skateV2(0.3, 0.8, 7)"
+   },
+   {
+    "who": "Ilves",
+    "bib": 3,
+    "pos": [
+     0.9,
+     0,
+     -4.6
+    ],
+    "pose": "P.skateV2(0.6, 0.8, 7)"
+   },
+   {
+    "who": "Heinis",
+    "bib": 4,
+    "pos": [
+     1.3,
+     0,
+     -6.9
+    ],
+    "pose": "P.skateV2(0.8, 0.8, 7)"
+   }
+  ],
+  "cam": {
+   "pos": [
+    2.9,
+    1.1,
+    3.6
+   ],
+   "look": [
+    0.1,
+    1.1,
+    -1.6
+   ],
+   "fov": 40
+  }
+ },
+ "own": {
+  "venue": "seefeld",
+  "part": "race",
+  "weather": "dusk",
+  "hour": 15,
+  "at": 0,
+  "frame": "course",
+  "cast": [],
+  "cam": {
+   "pos": [
+    60,
+    46,
+    -90
+   ],
+   "look": [
+    0,
+    4,
+    60
+   ],
+   "fov": 46
+  },
+  "shadow": 120
+ },
+ "champ": {
+  "venue": "lillehammer",
+  "part": "race",
+  "weather": "dusk",
+  "hour": 15,
+  "podium": [
+   "Hagen",
+   "Kasai",
+   "Hirner"
+  ],
+  "cast": []
+ },
+ "junior": {
+  "venue": "oberwaldau",
+  "part": "jump",
+  "weather": "sun",
+  "hour": 10,
+  "at": 84,
+  "frame": "hill",
+  "cast": [
+   {
+    "who": "Yachi",
+    "gear": "jump",
+    "bib": 21,
+    "pos": [
+     0,
+     0.02,
+     0
+    ],
+    "pose": "P.telemark(0.35, 0, 0)"
+   }
+  ],
+  "cam": {
+   "pos": [
+    -2.6,
+    0.8,
+    4.6
+   ],
+   "look": [
+    0.5,
+    1.0,
+    -0.4
+   ],
+   "fov": 38
+  }
+ },
+ "mixed": {
+  "venue": "granasen",
+  "part": "race",
+  "weather": "night",
+  "hour": 19,
+  "at": 30,
+  "frame": "course",
+  "cast": [
+   {
+    "who": "Hagen",
+    "bib": "1-2",
+    "team": true,
+    "pos": [
+     -0.75,
+     0,
+     1.5
+    ],
+    "pose": "P.skateV2(0.95, 0.9, 7)"
+   },
+   {
+    "who": "Oftebro",
+    "bib": "1-1",
+    "team": true,
+    "pos": [
+     0.35,
+     0,
+     0.1
+    ],
+    "pose": "P.skateV2(0.5, 0.9, 7)"
+   },
+   {
+    "who": "Kasai",
+    "bib": "3-1",
+    "team": true,
+    "pos": [
+     2.2,
+     0,
+     -2.8
+    ],
+    "pose": "P.skateV2(0.3, 0.9, 7)"
+   }
+  ],
+  "cam": {
+   "pos": [
+    -1.0,
+    0.9,
+    6.2
+   ],
+   "look": [
+    0.35,
+    1.15,
+    0.2
+   ],
+   "fov": 34
+  }
+ }
+}
