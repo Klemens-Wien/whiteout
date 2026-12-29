@@ -15,6 +15,10 @@ Alle Werte stehen in `src/data/rules.ts` und `src/sim/judge.ts` und lassen sich 
 | Team Sprint | zwei Athleten im Wechsel, 2 x 7,5 km | belegt [7][8] |
 | Mixed Team | zwei Frauen, zwei Männer; 5, 2,5, 2,5, 5 km | Streckenlängen nicht bestätigt |
 | Gundersen, zwei Sprünge | Variante des Spiels | eigene Regel |
+| Skispringen, am Kulm Skifliegen | nur die Schanze: zwei Durchgänge, 40 Starter, die besten 30 springen noch einmal in umgekehrter Reihung; es zählt die Punktsumme | eigene Regel, angelehnt an das Spezialspringen |
+| Langlauf | nur die Loipe: 40 Starter gemeinsam, 10 km Männer, 5 km Frauen | eigene Regel |
+
+Die letzten zwei gehören nicht zur Nordischen Kombination. Es gibt sie nur im Schnellen Wettbewerb, unter „Spielen“ und in eigenen Turnieren, nicht im Weltcup und nicht in der Karriere.
 
 Kurze und halbe Distanz: Die Startabstände schrumpfen im Verhältnis zur gelaufenen Strecke, damit Sprung und Rennen gleich viel zählen. Auf voller Distanz gelten die echten Abstände. Die Pausen zwischen den Eliminationsrunden sind verkürzt.
 

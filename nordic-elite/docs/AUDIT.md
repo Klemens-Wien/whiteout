@@ -26,7 +26,7 @@ Mit dem Grafik-Ausbau behoben: eckige Schollen, schmucklose Seitenwände, Haltun
 
 Weiter offen und nicht neu beurteilt:
 
-- In Ruka steht eine Tribüne des Langlaufstadions vor dem Auslauf der Schanze.
+- In Ruka steht eine Tribüne des Langlaufstadions vor dem Auslauf der Schanze. (Behoben ist seit dem 29. Dezember 2026 der umgekehrte Fall: Die Tribüne der Schanze stand quer über der Loipe, siehe [UI.md](UI.md).)
 - Das Geländemodell von Ramsau ist kleinräumig unruhig.
 - Andere Läufer können die Kamera füllen.
 - Entfernte Athleten zeigen nur die Grundfarben ihres Anzugs.

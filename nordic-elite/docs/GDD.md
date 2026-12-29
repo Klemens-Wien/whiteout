@@ -34,7 +34,9 @@ Grundlage ist ein Leistungsmodell: Dauerleistung, begrenzte Reserve, Ermüdung. 
 
 ## Wettbewerbe
 
-Gundersen, Gundersen mit zwei Sprüngen, Compact, Massenstart, Prolog, Elimination, Team, Team Sprint, Mixed Team. Renndistanzen in drei Längen: kurz, halb, voll. Dazu Weltcupsaison, Tour, Weltmeisterschaft und frei zusammengestellte Turniere.
+Gundersen, Gundersen mit zwei Sprüngen, Compact, Massenstart, Prolog, Elimination, Team, Team Sprint, Mixed Team. Dazu zwei Bewerbe außerhalb der Kombination: Skispringen (am Kulm Skifliegen) und Langlauf. Renndistanzen in drei Längen: kurz, halb, voll. Größere Rahmen sind Weltcupsaison, Seefeld-Triple, Weltmeisterschaft und frei zusammengestellte Turniere.
+
+Jeder Bewerb zeigt sich mit eigenem Bild, Eckdaten und Wertungsregel, bevor man ihn wählt ([UI.md](UI.md)).
 
 ## Training
 

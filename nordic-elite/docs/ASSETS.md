@@ -15,7 +15,8 @@ Keine gekauften oder fremden Modelle, Texturen und Klänge außer den genannten.
 | Berge | berechnet mit `tools/assets/build_nature.py` | eigenes Werk |
 | Himmel und Wolken | im Spiel berechnet (`src/render/world/sky`) | eigenes Werk |
 | Schanzen, Stadien, Loipen | im Spiel aus Daten erzeugt | eigenes Werk |
-| Bilder der Orte in der Auswahl | im Spiel aufgenommen mit `tools/places.mjs`, verkleinert mit `tools/assets/pack_places.py` | eigenes Werk; zeigt Gelände aus den Daten der nächsten Zeilen |
+| Bilder der Orte und Szenen in den Menüs | im Spiel aufgenommen mit `tools/scenes/take.mjs`, verkleinert mit `tools/assets/pack_scenes.py` | eigenes Werk; zeigt Gelände aus den Daten der nächsten Zeilen |
+| Logo, Menüsymbole, Aufdrucke auf Helm, Stirnband und Ski | gezeichnet in `src/ui/Logo.tsx`, `navIcons.tsx` und `src/render/athlete/prints.ts` | eigenes Werk, alle Marken erfunden |
 | Höhenraster der zehn Orte | Terrain Tiles auf AWS (Mapzen, Tilezen) | nach Ländern verschieden, Nennung vorgeschrieben |
 | Waldflächen | ESA WorldCover 2021 v200 | CC BY 4.0 |
 | Gebäude, Lage der Schanzen, Verlauf der Loipen | Overture Maps 2026-12-16.0, abgeleitet aus OpenStreetMap | ODbL 1.0 |

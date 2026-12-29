@@ -4,13 +4,13 @@
 
 | Bereich | Stand |
 |---|---|
-| Simulation, Regeln, neun Formate | fertig und getestet |
+| Simulation, Regeln, neun Formate der Kombination, dazu Skispringen und Langlauf | fertig und getestet |
 | Saison, Turniere, Karriere über mehrere Jahre | fertig und getestet |
 | Zehn echte Orte, 15 Schanzen, zehn Rennrunden | gebaut, Daten getestet, Anlagen nach Fotos ([VENUES.md](VENUES.md)) |
 | 56 echte Athleten mit Quellen | fertig, mit Wikipedia und Olympedia abgeglichen; FIS-Seiten nur als Suchauszug |
 | Anzüge für 15 Nationen, Leibchen | gebaut |
 | Steuerung für Touch, Tastatur, Gamepad; neun Lektionen | gebaut, Rechenmodell getestet, mit simulierten Fingern bedient, am Gerät offen |
-| Menüs mit Bildauswahl | gebaut, in Bildern ohne Grafikkarte geprüft ([UI.md](UI.md)) |
+| Neue Menüs mit lebender 3D-Szene, Galerien, Athletenansicht mit Ausrüstung, Bildschirme vor dem Bewerb, Wettkampfanzeige | gebaut, in Bildern ohne Grafikkarte in vier Bildschirmgrößen geprüft, am iPhone offen ([UI.md](UI.md)) |
 | Training für Sprung und Langlauf mit Auswertung | gebaut und getestet ([TRAINING.md](TRAINING.md)) |
 | Grafik in vier Qualitätsstufen | gebaut, in Bildern ohne Grafikkarte geprüft, Bildrate offen ([GRAPHICS.md](GRAPHICS.md)) |
 | Ton mit Stadionsprecher | gebaut, nicht gehört |

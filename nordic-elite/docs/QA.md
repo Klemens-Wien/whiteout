@@ -4,7 +4,7 @@ Stand: 29. Dezember 2026.
 
 ## Automatische Tests
 
-`npm test`: 173 Tests, alle bestanden.
+`npm test`: 181 Tests, alle bestanden.
 
 | Bereich | Umfang |
 |---|---|
@@ -12,13 +12,14 @@ Stand: 29. Dezember 2026.
 | Rennen | 9 Tests: Reihenfolge, Startabstände, Energie, Positionswechsel, kein Spielerbonus |
 | Steuerung | 20 Tests: eigener Rhythmus, kein Vorteil durch Hämmern, Stufen, Absprung und Landung, Tastenbelegung ohne Doppelte, Gamepad-Stick, Touch-Anordnung auf kleinen Bildschirmen, Aufzeichnung, neun Lektionen |
 | Stockeinsatz | 14 Tests: Takt, Hämmern, Reserve, Kurventechnik, Einrasten von „Beschleunigen“ und „Sprint“, Aufzeichnung, Übernahme alter Einstellungen, Lektionen |
-| Formate | 19 Tests: alle neun Formate bis zur Endwertung, Abstände, 30/20/10, kein fester Sieger |
+| Formate | 24 Tests: alle elf Formate bis zur Endwertung, Abstände, 30/20/10, kein fester Sieger, Skispringen ohne Rennen, Langlauf ohne Sprung |
+| Tribünen | 3 Tests: enden vor einer querenden Loipe und behalten das längere Stück |
 | Karriere, Saison, Speicher | 13 Tests |
 | Athleten | 9 Tests: Quelle und Erfolg bei jeder echten Person, belegte oder als Annahme markierte Geburtsjahre, eindeutige Namen, aktive im Feld, ehemalige nicht |
 | Orte | 8 Tests: alle zehn echten Orte, zwei Gelände, Quellen, K-Punkt und Hillsize im gebauten Profil, Rundenform, Querungen, Kalender, Wetter |
 | Kulm und Skifliegen | 6 Tests: Aufsprung nach dem Zertifikat, 120 Punkte und 1,2 je Meter, Weiten eines ganzen Felds im Bereich der Premiere, sechs Runden über 7,5 km, Loipe und Aufsprung getrennt, Quellen und Abweichungen genannt |
 | Training | 13 Tests: Trainer landet auf jeder Schanze mit Telemark, Auswertung ordnet eingebaute Fehler richtig zu, Übergabe je Schwerpunkt, gleicher und neuer Wind, Gate, jeder Abschnitt jeder Runde, müde Beine, Weltklasseläufer, Kulm im Kalender, alte Spielstände |
-| Seiten | 23 Tests: jede Menüseite öffnet sich, jeder Eintrag des Hauptmenüs führt hin und zurück, jeder Knopf wird einmal gedrückt, alle neun Formate laufen von der Einweisung über die Tabellen bis zur Siegerehrung, Kartenquellen stehen an jedem Ort |
+| Seiten | 23 Tests: jede Menüseite öffnet sich, jeder Eintrag des Hauptmenüs führt hin und zurück, jede Kachel der Spielauswahl lässt sich wählen und führt weiter, jeder Knopf wird einmal gedrückt, alle elf Formate laufen von der Einweisung über die Tabellen bis zur Siegerehrung, Kartenquellen stehen an jedem Ort |
 | Online-Dienst | 11 Tests: Anmeldung, gefälschte Werte, beschädigte Daten, Rangliste, Turnier, Live-Rennen, Anfragegrenze |
 | Bildausschnitt am Telefon | 3 Tests: Proportionen bleiben in Hoch- und Querformat erhalten |
 | Boden | 1 Test: Höhe für Figuren und Pflanzen stimmt mit dem gezeichneten Netz überein |
@@ -43,6 +44,7 @@ Für den Grafik-Ausbau hat der Auftraggeber am 28. Dezember 2026 Bilder ohne sic
 - nach Kulm, Auswahl und Training: neue Seiten hoch, quer und am Desktop; am Kulm Turm, Anlauf, Kante, Flug, Auslauf und Runde; Trainingseinheiten in Ramsau, Ruka und am Kulm, über die echten Knöpfe gespielt
 - am fertigen Build: Sprung, Rennen und Siegerehrung am Kulm bei Sonne, Nacht, Sturm und Nebel, dazu Ramsau, Ruka und Oberstdorf, auf Niedrig und Mittel, ohne Fehlermeldung
 - der Ton des laufenden Spiels, aufgezeichnet und gemessen: Pegel, Frequenzbereiche, kein Übersteuern
+- nach der Neugestaltung der Oberfläche: alle Menüseiten in 390 × 844, 844 × 390 und 1440 × 900, die wichtigsten auch in 667 × 375; ganze Bewerbe in Trondheim, Oberstdorf und Ramsau mit Ladebild, Einweisung, Sprung, Ergebniskarte, Tabelle, Rennen, Pause und Siegerehrung, ohne Fehlermeldung. Was dabei auffiel und behoben ist, steht in [UI.md](UI.md).
 
 Gefunden und behoben: gestauchtes Bild am Telefon, Podest hinter der Tabelle, Anzeige vor dem eigenen Läufer, überlappende Zeitfelder, Flutlichtmast im Aufsprunghang, unsichtbarer ferner Schneefall, Fernsehkamera am Absprung hinter der Wand des Schanzentischs (auf allen Schanzen).
 
