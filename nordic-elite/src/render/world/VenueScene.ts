@@ -55,6 +55,9 @@ export class VenueScene {
   people: People
   sun = new THREE.DirectionalLight()
   fill = new THREE.DirectionalLight()
+  /** Direction of a soft camera lamp for portraits, or none. */
+  portrait: THREE.Vector3 | null = null
+  private own = { color: new THREE.Color(), intensity: 0 }
   atm!: Atmosphere
   conditions!: Conditions
   spray: Particles
@@ -116,7 +119,7 @@ export class VenueScene {
     this.conditions = c; const { geo } = this, day = geo.venue.real?.day, sun = day === undefined || geo.bearing === null ? undefined : sunAt(geo.lat, day, c.hour), a = this.atm = makeAtmosphere(geo.venue.look, c, sun && { az: geo.bearing! - sun.az, el: sun.el }); a.fogBase = -10
     applyAtmosphere(a); this.sky?.dispose(); this.sky = bakeSky(this.r, a, this.q.sky, c.hour + Math.round(c.tempC * 7) + 50)
     this.scene.background = this.sky.background; this.scene.environment = this.sky.env; this.scene.environmentIntensity = a.env
-    const { key } = a; this.sun.color.copy(key?.color ?? a.sunColor); this.sun.intensity = key?.intensity ?? a.sunIntensity; if (key) this.fill.color.copy(a.sunColor); else this.fill.color.set('#9fc0ff'); this.fill.intensity = key ? a.sunIntensity : a.night ? 0.55 : 0
+    const { key } = a; this.sun.color.copy(key?.color ?? a.sunColor); this.sun.intensity = key?.intensity ?? a.sunIntensity; if (key) this.fill.color.copy(a.sunColor); else this.fill.color.set('#9fc0ff'); this.fill.intensity = key ? a.sunIntensity : a.night ? 0.55 : 0; this.own.color.copy(this.fill.color); this.own.intensity = this.fill.intensity
     buildGlow.value = a.lamps; this.halos.visible = a.flood; (this.halos.material as THREE.PointsMaterial).opacity = a.night ? 0.5 : 0.25; this.beams.show(a.flood ? clamp(a.fog * 130 + a.snowfall * 0.3 + a.night * 0.12 + (a.dim ?? 0) * 0.1, 0, 0.85) : 0, a.exposure)
     bounce.value.copy(a.ground).multiplyScalar(a.night ? 0.16 : 0.2)
     const white = new THREE.Color('#ffffff'), dust = a.ground.clone().lerp(white, 0.5).lerp(a.sunColor, 0.4 * a.sunlight).multiplyScalar((a.night ? 1.1 : 1.9) / a.exposure), flake = a.ground.clone().lerp(white, 0.8).multiplyScalar((a.night ? 2 : 3.4) / a.exposure), sunlight = a.sunColor.clone().multiplyScalar(a.sunlight)
@@ -124,6 +127,10 @@ export class VenueScene {
     this.snow.u.uAlpha.value = Math.min(1, a.snowfall * 1.6); this.snow.geometry.setDrawRange(0, Math.round(this.q.flakes * clamp(0.3 + a.snowfall * 0.44, 0, 1))); this.veil.u.uAlpha.value = Math.min(1, 0.25 + a.snowfall * 0.75); this.snow.visible = this.veil.visible = a.snowfall > 0; for (const f of [this.snow, this.veil]) f.u.uCol.value.copy(flake)
     const w = c.wind;
     setLooseness(c.snow); setWind(w.cross, -w.mean, w.gust); frost.value = clamp(a.snowfall * 0.85 + (c.tempC < -12 ? 0.12 : 0), 0, 1)
+  }
+  private lamp() {
+    const { fill, own, portrait } = this; if (!portrait) { fill.color.copy(own.color); fill.intensity = own.intensity; return }
+    fill.position.copy(portrait).multiplyScalar(100).add(fill.target.position); fill.color.set('#fff1e2'); fill.intensity = Math.max(own.intensity * 0.5, this.sun.intensity * 0.24 + 0.22 / this.atm.exposure)
   }
   private axes = { x: new THREE.Vector3(), y: new THREE.Vector3() }
   /** Moves the shadow picture only by whole pixels along its own axes, so that edges stay put while the camera travels. */
@@ -136,7 +143,7 @@ export class VenueScene {
     stepWind(dt, t); crowdState.time.value = t; this.forest.update(cam.position); this.people.update(cam.position)
     const s = this.sun, c = s.shadow.camera, step = (radius * 2) / Math.max(1, s.shadow.mapSize.x) * 8
     this.steady(focus, step, s.target.position); s.position.copy(this.atm.keyDir ?? this.atm.sunDir).multiplyScalar(180).add(s.target.position); if (c.right !== radius) { c.left = c.bottom = -radius; c.right = c.top = radius; c.updateProjectionMatrix() }
-    this.fill.target.position.copy(s.target.position); const back = this.atm.key ? 1 : -1; this.fill.position.set(this.atm.sunDir.x * 100 * back, back > 0 ? this.atm.sunDir.y * 100 : 60, this.atm.sunDir.z * 100 * back).add(s.target.position)
+    this.fill.target.position.copy(s.target.position); const back = this.atm.key ? 1 : -1; this.fill.position.set(this.atm.sunDir.x * 100 * back, back > 0 ? this.atm.sunDir.y * 100 : 60, this.atm.sunDir.z * 100 * back).add(s.target.position); this.lamp()
     const wind = windAt(cam.position.x, cam.position.z, this.blowing), low = this.low.copy(wind).multiplyScalar(0.5); this.right.setFromMatrixColumn(cam.matrixWorld, 0)
     if (this.snow.visible) { this.snow.update(dt, t, { at: cam.position, heightPx }, wind); this.veil.update(dt, t, cam.position, wind.dot(this.right)) }
     driftClouds(this.atm, { x: air.uFront.value.x, z: air.uFront.value.y }, dt); this.forest.shed(dt, this.powder); this.drift.update(dt, t, cam.position); this.spray.update(dt, t, heightPx, low); this.breath.update(dt, t, heightPx, low); this.powder.update(dt, t, heightPx, wind)

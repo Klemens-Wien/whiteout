@@ -103,7 +103,7 @@ export function walk(cycle: number, stride = 0.62): Pose {
   return p
 }
 export const WAVE = (t: number) => { const p = stand(t), w = S(t * 7.5); p.R.hx = 0.42 + 0.10 * w; p.R.hy = 1.72; p.R.hz = 0.16; p.R.ex = 0.9; p.R.ey = -0.7; p.R.ez = -0.1; p.sr -= 0.04; p.hw += 0.1; return p }
-export const APPLAUD = (t: number) => { const p = stand(t), c = Math.abs(S(t * 8.5)) * 0.10; for (const s of [p.L, p.R]) { s.hx = 0.045 + c; s.hy = 1.24; s.hz = 0.36; s.ex = 0.9; s.ey = -0.5; s.ez = -0.3 } return p }
+export const APPLAUD = (t: number) => { const p = stand(t), c = Math.abs(S(t * 8.5)) ** 0.8 * 0.11, beat = 0.012 * S(t * 17); for (const s of [p.L, p.R]) { s.hx = 0.034 + c; s.hy = 1.27 + beat; s.hz = 0.33; s.ex = 0.5; s.ey = -1; s.ez = -0.35; s.tx = s.hx + 0.05; s.ty = s.hy - 1; s.tz = s.hz + 0.55 } p.hp -= beat; p.sp += 0.03; return p }
 /** Fist and shout after a good jump or a win. */
 export const FIST = (t: number) => { const p = stand(t), k = S(t * 9) * 0.05; p.L.hx = 0.3; p.L.hy = 1.5 + k; p.L.hz = 0.3; p.L.ex = 0.8; p.L.ey = -0.8; p.L.ez = 0; p.py -= 0.03; p.sp = 0.06 - k; p.pp = 0.06; return p }
 

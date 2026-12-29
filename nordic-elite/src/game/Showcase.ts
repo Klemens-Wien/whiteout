@@ -8,8 +8,10 @@ import { PodiumFlags } from './podiumFlags.ts'
 import { podiumShot, tourShot, venueShot } from './showShots.ts'
 import { exhale } from './vapour.ts'
 import { feel } from '../render/world/crowdMood.ts'
+import { windAt } from '../render/world/windField.ts'
 import { clamp, damp, lerp, smooth } from '../sim/math.ts'
 
+const UP = new THREE.Vector3(0, 1, 0)
 const OVERVIEW = { wide: 0, tall: 0.26 }
 const PLACES = [{ x: 0, height: 0.62 }, { x: -1.55, height: 0.42 }, { x: 1.55, height: 0.28 }]
 /** Seconds after which bronze, silver and gold start walking to their step, and how long they need. */
@@ -23,6 +25,7 @@ export class Showcase {
   private framing = 0
   turn = 0
   private close = false; private zoom = 0; private flags: PodiumFlags | null = null
+  private wind = new THREE.Vector3(); private lamp = new THREE.Vector3()
   private stage: Stage; private group = new THREE.Group(); private people: { m: AthleteModel; pose: (t: number) => P.Pose; at: THREE.Vector3; yaw: number; enter?: number; mood?: Mood }[] = []; private t = 0; private cut = true; private spin = 0; private key = ''; private props: THREE.Object3D[] = []; private base = new THREE.Vector3(); private hd = 0; private holder: THREE.Scene | null = null
   constructor(stage: Stage) { this.stage = stage }
   private attach() {
@@ -68,7 +71,8 @@ export class Showcase {
     feel(this.mode === 'podium' ? { excite: 0.72, rhythm: 0.25, hot: 0.3, radius: 25, pace: 1 } : { excite: 0.25, pace: 1 }, this.stage.focus, dt)
     const pos = new THREE.Vector3(), look = new THREE.Vector3(); let fov = 34, rate = 2.4, blur = 0
     const rel = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), face).add(B)
-    if (this.mode === 'podium') this.flags?.update(t)
+    if (this.mode === 'podium') this.flags?.update(t, dt, windAt(B.x, B.z, this.wind).length())
+    v.portrait = this.mode === 'podium' || this.mode === 'figure' ? this.lamp.set(-0.62, 0.42, 0.78).applyAxisAngle(UP, face).normalize() : null
     if (this.mode === 'hill' || this.mode === 'tour') {
       const shot = this.mode === 'tour' ? tourShot(v, t) : venueShot(v, t); pos.copy(shot.pos); look.copy(shot.look); fov = shot.fov
       if (!port) { const d = pos.distanceTo(look), across = new THREE.Vector3().subVectors(look, pos).cross(new THREE.Vector3(0, 1, 0)).normalize(); look.addScaledVector(across, -this.side * 0.8 * Math.tan((fov * Math.PI) / 360) * d * Math.min(2, st.camera.aspect)) }
@@ -86,5 +90,5 @@ export class Showcase {
     st.shift = this.mode === 'hill' || this.mode === 'tour' ? OVERVIEW : NO_SHIFT; st.aim({ pos, look, fov, blur }, this.cut ? 0 : rate, dt); this.cut = false
   }
   recut() { this.cut = true }
-  hide() { this.clear(); this.key = ''; this.group.removeFromParent(); this.holder = null }
+  hide() { const v = this.stage.venue; if (v) v.portrait = null; this.clear(); this.key = ''; this.group.removeFromParent(); this.holder = null }
 }
