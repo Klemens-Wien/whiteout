@@ -57,7 +57,7 @@ export class Stage {
   private setupFeed(v: VenueScene, q: Quality) { this.feed?.dispose(); this.feed = q.feed && v.walls.length ? new WallFeed(...q.feed) : null; for (const w of v.walls) w.live = this.feed?.target.texture ?? null }
   private expose() { if (this.venue) this.gl.toneMappingExposure = this.venue.atm.exposure }
   private async setupPost(v: VenueScene, q: Quality) {
-    this.post?.dispose(); this.post = null; if (!q.post) return
+    this.post?.dispose(); this.post = null; this.gl.autoClear = true; if (!q.post) return
     const post = new Post(this.gl, v, this.camera); await post.occlusion(v, this.camera, q.id === 'ultra').catch(() => undefined); this.post = post
   }
   resize(w: number, h: number) { this.size = { w, h }; this.height = h * this.gl.getPixelRatio(); if (this.camera.view) this.camera.view.enabled = false; this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.post?.setSize(w, h) }

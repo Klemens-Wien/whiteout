@@ -76,3 +76,5 @@
 .guide .act,.guide .stick{position:relative;inset:auto;left:auto;top:auto;margin:0 auto}.guide .act{width:78px;height:78px}.guide .big-act{width:104px;height:104px}.guide .stick{width:104px;height:104px}.guide .stick>i{width:44px;height:44px;margin:-22px}.guide .sl,.guide .sr{top:41px}
 .dock li:has(.act[style*=hidden]) kbd{visibility:hidden}
 @media(min-width:1100px) and (min-height:620px){.hud{--gap:14px;--strip:300px}.hud .tl,.hud .tr,.hud .stam,.hud .strip,.hud .mid,.hud .card{zoom:1.28}.hud .tl{max-width:260px}}
+@media(orientation:landscape) and (max-width:1000px){.dock{gap:6px}.dl li{min-width:0;padding:6px 7px}.dl small{font-size:11px}.dock .act{width:58px;height:58px}.dock .big-act{width:80px;height:80px}.dock kbd{font-size:12px;padding:4px 7px}.hud[data-scene=jump]:has(.dock) .mid{max-width:calc(100vw - 504px)}}
+@media(orientation:landscape) and (max-width:830px){.hud:has(.dock) .strip.course{display:none}}

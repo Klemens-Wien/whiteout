@@ -11,9 +11,13 @@ import { Btn, Flag, Icon } from '../kit.tsx'
 export function ResultCard({ id, children }: { id: string; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
-    const { stage } = director, box = ref.current?.getBoundingClientRect(); if (!stage || !box) return
-    stage.under = innerWidth < innerHeight ? { left: 0, bottom: innerHeight - box.top } : { left: box.right, bottom: 0 }
-    return () => { stage.under = { left: 0, bottom: 0 } }
+    const { stage } = director, card = ref.current; if (!stage || !card) return
+    const measure = () => {
+      const box = card.getBoundingClientRect()
+      stage.under = innerWidth < innerHeight ? { left: 0, bottom: innerHeight - box.top } : { left: box.right, bottom: 0 }
+    }
+    measure(); addEventListener('resize', measure)
+    return () => { removeEventListener('resize', measure); stage.under = { left: 0, bottom: 0 } }
   }, [])
   return <section className="card" data-ui={id} ref={ref}>{children}</section>
 }
