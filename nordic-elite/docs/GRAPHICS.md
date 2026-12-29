@@ -80,6 +80,25 @@ Die Vorlagen sind gerechnete Einzelbilder mit fotografischer Schärfe. Das Spiel
 | Athletentafel | Anzug, Leibchen, Ausrüstung, Haut, Haare | Nahaufnahmen von Haut und Haaren bleiben als Computerfigur erkennbar |
 | Karriereseite | Ort mit 3D-Ansicht, Daten, Athlet | Anordnung bewusst nach eigener Oberfläche ([UI.md](UI.md)) |
 
+## Zweite Bestandsaufnahme, 29. Dezember 2026
+
+Bilder aus dem laufenden Spiel: Köpfe, Ganzkörper, alle Bewegungen, Publikum, Loipe, Wald und Schanze, dazu der Code jeder Ebene. Rangfolge nach Wirkung auf den Gesamteindruck.
+
+| Rang | Schwäche | Ursache im Code |
+|---|---|---|
+| 1 | Köpfe wirken künstlich: Haare wie Dachschindeln, schwarze Ringe um die Augen, fleckiger Schatten auf Wange und Hals | breite Strähnen mit dunkler Wurzel, Wimpern als volle schwarze Fläche, eigener Schatten der Figur auf der Haut |
+| 2 | Gesichter leben nicht: kein Lidschlag, kein Blick, immer derselbe Ausdruck | Kopfmodell ohne Lid- und Mundformen, Augen starr |
+| 3 | Wind ist kaum zu sehen und hat keinen Bezug zur Simulation | ein fester Wert je Bewerb, Bäume schwingen wenige Zentimeter, Böen der Flugphysik erreichen das Bild nicht |
+| 4 | Alle Athleten bewegen sich gleich, Ermüdung zeigt sich erst bei völliger Erschöpfung | Bewegung hängt nur von Technik und Phase ab |
+| 5 | Stoff ist starr: Sprunganzug, Leibchen und Zopf bewegen sich in 90 km/h Fahrtwind nicht | nur Knochen, keine Bewegung im Stoff |
+| 6 | Zuschauer aus der Nähe ohne Gesicht, mit nur zwei Haltungen; keine Spannung beim Absprung, kein Klatschen | zwei Formen je Figur, ein gemeinsamer Wert für Begeisterung |
+| 7 | Schnee merkt sich nichts: Ski, Stöcke und Landungen hinterlassen keine Spur | Spuren sind ein festes Muster in der Oberfläche |
+| 8 | Wetter ändert das Bild, aber kaum das Rennen; es fehlen windiges Wetter und starker Schneefall | Rennen kennt nur Reibung, Luftdichte und einen festen Wind |
+| 9 | Licht steht still: keine Wolkenschatten, keine Lichtkegel im Flutlicht | Sonne und Wolken werden einmal je Bewerb berechnet |
+| 10 | Ton ohne Ort: Publikum gleich laut von überall, kein Hall, Wind ohne Böen | Lautstärken ohne Position der Kamera |
+
+Umfang und Ergebnis je Punkt stehen in den Abschnitten darunter.
+
 ## Bekannte Schwächen
 
 - Häuser haben gleichmäßige Fenster und wenig Einzelheiten.
