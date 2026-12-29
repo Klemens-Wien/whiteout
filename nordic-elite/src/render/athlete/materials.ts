@@ -5,6 +5,7 @@ import { suitMask } from './suits.ts'
 import type { Gender } from '../../sim/athlete.ts'
 import { AIR_PARS, RIPPLE, type AirUniforms } from './airflow.ts'
 import { DUST, FROST, frost } from './frost.ts'
+import { HELMET_PRINT, helmetTexture, print } from './prints.ts'
 import { HAIR_LIGHT, HAIR_MOVE, HAIR_PARS, LASH } from './hairShader.ts'
 
 export type Four = [base: string, b: string, c: string, d: string]
@@ -50,13 +51,14 @@ export interface GearOptions { kit: Kit; gender: Gender; air: AirUniforms; bare?
 const BIB_WRAP = { m: [2.301, -2.577, -0.0225], w: [2.473, -2.457, 0.01] }
 export function gearMaterial(p: Slot[], { kit, gender, air, bare, xc, band, bib }: GearOptions): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, alphaToCoverage: true }), head = RIG[gender].joints.head!
-  const u = { uPal: paletteUniform(p), uMet: metalUniform(p), uBounce: bounce, uBare: { value: bare ? 1 : 0 }, uXc: { value: xc ? 1 : 0 }, uBand: { value: band ? 1 : 0 }, uHead: { value: new THREE.Vector3(head[0], head[1], head[2]) }, uShell: { value: kit.shell }, uH2: { value: new THREE.Color(kit.helmet2) }, uH3: { value: new THREE.Color(kit.helmet3) }, uK2: { value: new THREE.Color(kit.secondary) }, uK3: { value: new THREE.Color(kit.accent) }, uBib: { value: bib ?? null }, uBibOn: { value: bib ? 1 : 0 }, uWrap: { value: new THREE.Vector3(...BIB_WRAP[gender]) } }
+  const u = { uPal: paletteUniform(p), uMet: metalUniform(p), uBounce: bounce, uBare: { value: bare ? 1 : 0 }, uXc: { value: xc ? 1 : 0 }, uBand: { value: band ? 1 : 0 }, uHead: { value: new THREE.Vector3(head[0], head[1], head[2]) }, uShell: { value: kit.shell }, uH2: { value: new THREE.Color(kit.helmet2) }, uH3: { value: new THREE.Color(kit.helmet3) }, uK2: { value: new THREE.Color(kit.secondary) }, uK3: { value: new THREE.Color(kit.accent) }, uBib: { value: bib ?? null }, uBibOn: { value: bib ? 1 : 0 }, uWrap: { value: new THREE.Vector3(...BIB_WRAP[gender]) }, uPrint: { value: xc ? null : helmetTexture(kit) }, uPrintOn: { value: xc ? 0 : 1 } }
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, air, { uFrost: frost })
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${AIR_PARS} attribute float _matid; uniform vec4 uPal[${SLOTS}]; uniform float uMet[${SLOTS}]; uniform float uBare, uBand; uniform vec3 uHead; varying vec4 vPal; varying float vMet; varying vec3 vB; varying float vY; varying vec2 vHair; varying float vZ; flat varying float vId;`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nint id_ = int(_matid + .5); vPal = uPal[id_]; vMet = uMet[id_]; vId = float(id_); vB = position - uHead; vY = position.y; vZ = position.z; vHair = uv; if (uBand > .5 && id_ == 9) { float k = smoothstep(.052, .026, abs(vB.y - .092)); vec2 c = vec2(0., uHead.z + .012), q = (transformed.xz - c) / vec2(.0775, .0985); float l = length(q); transformed.xz = c + (transformed.xz - c) * mix(1., 1. / max(l, 1.), k); } if (uBare > .5 && (id_ == 6 || id_ == 7)) transformed = vec3(0., 1.6, 0.);\nif (id_ == 9) ' + HAIR_MOVE)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nif (abs(_matid - 9.) < .5) objectNormal = normalize(mix(objectNormal, normalize(position - uHead - vec3(0., .05, .01)), .82));').replace('#include <shadowmap_vertex>', CLEAR(0.016))
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vPal; varying float vMet; varying vec3 vB; varying float vY; varying vec2 vHair; varying float vZ; flat varying float vId; uniform float uXc; uniform vec3 uBounce, uH2, uH3, uK2, uK3; uniform float uShell, uBibOn; uniform sampler2D uBib; uniform vec3 uWrap; vec3 hair_; ${EDGE} ${HAIR_PARS} ${FROST}`)
+      .replace('#include <fog_pars_fragment>', `#include <fog_pars_fragment>\n${HELMET_PRINT}`)
       .replace('#include <color_fragment>', `diffuseColor.rgb = vPal.rgb; float bump_ = 0.;
         if (vId == 5.) { float x = abs(vB.x), y = vB.y, z = vB.z, a = 0., b = 0.;                  // helmet shells
           if (uShell < .5) { a = cut_(.02 - x); b = cut_(.026 - x) - a; }
@@ -64,14 +66,15 @@ export function gearMaterial(p: Slot[], { kit, gender, air, bare, xc, band, bib 
           else if (uShell < 2.5) { float w = .012 - z - (y - .1) * .75; a = cut_(w); b = cut_(w + .012) - a; }
           else if (uShell < 3.5) { float w = .088 + .35 * (z - .03) - y; a = cut_(w); b = cut_(w + .009) - cut_(w + .003); }
           else { float w = vB.x * .8 + (z - .02) * .35; a = cut_(w); b = cut_(w + .01) - a; }
-          diffuseColor.rgb = mix(mix(diffuseColor.rgb, uH2, a), uH3, clamp(b, 0., 1.)); }
+          diffuseColor.rgb = mix(mix(diffuseColor.rgb, uH2, a), uH3, clamp(b, 0., 1.)); vec4 p_ = helmetPrint_(vB) * uPrintOn; diffuseColor.rgb = mix(diffuseColor.rgb, p_.rgb / max(p_.a, .01), p_.a); }
+        else if (vId == 8. && vB.y > -.2) { vec4 p_ = strapPrint_(vB) * uPrintOn; diffuseColor.rgb = mix(diffuseColor.rgb, p_.rgb / max(p_.a, .01), p_.a); }
         else if (vId == 3.) { float c = uXc > .5 ? cut_(vY - .125 - vB.z * .25) : cut_(vY - .205); if (uXc > .5) diffuseColor.rgb = mix(vec3(.014, .016, .020), vec3(.72), cut_(.030 - vY) * cut_(vB.z + .02)); diffuseColor.rgb = mix(diffuseColor.rgb, uXc > .5 ? vec3(.010, .011, .014) : uK2 * .5, c); diffuseColor.rgb = mix(diffuseColor.rgb, uXc > .5 ? vec3(.62, .85, .02) : uK3, cut_(.006 - abs(vY - (uXc > .5 ? .118 + vB.z * .25 : .198)))); }
         else if (vId == 13.) { float y = vB.y; diffuseColor.rgb = mix(diffuseColor.rgb, uK2, cut_(.0125 - abs(y - .092))); diffuseColor.rgb = mix(diffuseColor.rgb, uK3, max(cut_(.0022 - abs(y - .109)), cut_(.0022 - abs(y - .075)))); float an = atan(vB.x, vB.z - .02); bump_ = sin(an * 130.) * smoothstep(.03, .008, fwidth(an)); diffuseColor.rgb *= .93 + .07 * bump_; }
         else if (vId == 9.) { hair_ = strands_(vHair); if (hair_.y < .06) discard; diffuseColor = vec4(diffuseColor.rgb * hair_.x, hair_.y); bump_ = hair_.z * 1.1; }
         else if (vId == 16. && uBibOn > .5) { float a = atan(vB.x, vZ - uWrap.z) / 6.2831853 + .5, b = fract(a + .5); vec2 da = vec2(dFdx(a), dFdy(a)), db = vec2(dFdx(b), dFdy(b)); if (dot(db, db) < dot(da, da)) da = db; float v = vY * uWrap.x + uWrap.y; diffuseColor.rgb = textureGrad(uBib, vec2(a, clamp(v, .01, .99)), vec2(da.x, dFdx(v)), vec2(da.y, dFdy(v))).rgb; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vId == 9. ? .82 : vPal.a;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMet;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if (vId == 9.) normal = normalize(vNormal); if (bump_ != 0.) normal = normalize(normal + vec3(bump_ * .22, 0., 0.));\n' + DUST('step(2.5, vId) * step(vId, 4.5) * smoothstep(.22, .03, vB.y) * .75'))
-      .replace('#include <opaque_fragment>', BOUNCE + HAIR_LIGHT + '\n#include <opaque_fragment>')
+      .replace('#include <opaque_fragment>', BOUNCE + HAIR_LIGHT + '\n if (vId == 7.) outgoingLight = outgoingLight * .35 + lens_(inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix), vPal.rgb);\n#include <opaque_fragment>')
   }
   m.customProgramCacheKey = () => 'ne-gear'
   return m
@@ -144,8 +147,6 @@ export interface BibStyle { color?: string; ink?: string; band?: string; code?: 
 /** Invented partners, the same names as on the boards around the venue. */
 const PARTNERS: [string, string, string][] = [['VARGEN', '#10233f', '#ffffff'], ['LYSMARK', '#c4142c', '#ffffff'], ['FIRNWERK', '#1a1d21', '#d9f222']]
 const bibCache = new Map<string, THREE.CanvasTexture>()
-/** Size of the printed sheets. Half size saves 4 MB of graphics memory per athlete. */
-export const print = { scale: 1 }
 /**
  * Start number, laid out after the size limits in the FIS advertising rules 2024/25: digits at least 10 cm high, lower band
  * up to 8 cm, small numbers of up to 6 cm on both sides. The sheet is 0.46 m high, so 512 px = 0.46 m.
@@ -171,24 +172,6 @@ export function bibTexture(num: number | string, o: BibStyle = {}): THREE.Canvas
   bibCache.set(key, t)
   return t
 }
-/** Skis of invented makers. */
-export const SKI_STYLES: [base: string, ink: string, brand: string][] = [['#d9f222', '#14181d', 'VARGEN'], ['#ff5c1c', '#ffffff', 'KORVA'], ['#f4f6f8', '#c4142c', 'FIRNWERK'], ['#16b4dc', '#ffffff', 'LYSMARK'], ['#1c2126', '#d9f222', 'BRANDTAL'], ['#ff3d86', '#ffffff', 'TARNQUELL'], ['#29d07c', '#10241a', 'HOLMGARD']]
-const skiTexCache = new Map<string, THREE.CanvasTexture>()
-export function skiTexture(a: string, b: string, brand: string, xc: boolean): THREE.CanvasTexture {
-  const key = `${a}${b}${brand}${xc}`
-  let t = skiTexCache.get(key)
-  if (t) return t
-  const c = document.createElement('canvas'); c.width = 64; c.height = 1024
-  const g = c.getContext('2d')!
-  g.fillStyle = a; g.fillRect(0, 0, 64, 1024)
-  g.fillStyle = b; g.beginPath(); g.moveTo(0, 0); g.lineTo(64, 0); g.lineTo(64, 150); g.lineTo(0, 240); g.fill()
-  g.beginPath(); g.moveTo(0, 1024); g.lineTo(64, 1024); g.lineTo(64, 830); g.lineTo(0, 900); g.fill()
-  g.save(); g.translate(32, 380); g.rotate(-Math.PI / 2); g.fillStyle = b; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${xc ? 44 : 50}px "Archivo Variable", Arial`; g.fillText(brand, 0, 0); g.restore()
-  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, 0, 4, 1024); g.fillRect(60, 0, 4, 1024)
-  t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4
-  skiTexCache.set(key, t)
-  return t
-}
 let skiGeo: Record<string, THREE.BufferGeometry> = {}
 /** Lofted ski: side cut, camber line, turned up shovel. Origin at the binding on the snow. */
 export function skiGeometry(kind: 'jump' | 'xc'): THREE.BufferGeometry {
@@ -202,7 +185,7 @@ export function skiGeometry(kind: 'jump' | 'xc'): THREE.BufferGeometry {
     const w = w0 * Math.sqrt(1 - (1 - tip) ** 2) * (0.75 + 0.25 * tail) + 0.002
     const up = kind === 'jump' ? 0.16 * Math.max(0, 1 - q / 0.16) ** 2 : 0.11 * Math.max(0, 1 - q / 0.13) ** 2, t = th * (0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, Math.max(0, q * 1.02 - 0.01))) ** 0.5)
     pos.push(-w, up, z, w, up, z, -w * 0.94, up + t, z, w * 0.94, up + t, z, -w, up, z, w, up, z, -w * 0.94, up + t, z, w * 0.94, up + t, z)
-    uv.push(0, 1, 0, 1, 0, 1 - q, 1, 1 - q, 0.02, 0.5, 0.02, 0.5, 0.02, 0.5, 0.02, 0.5)
+    uv.push(0.502, 1 - q, 0.998, 1 - q, 0.002, 1 - q, 0.498, 1 - q, 0.02, 0.5, 0.02, 0.5, 0.02, 0.5, 0.02, 0.5)
     if (i < N) { const a = i * 8, b = a + 8; const quad = (p: number, r: number) => idx.push(a + p, b + p, a + r, a + r, b + p, b + r); quad(2, 3); quad(1, 0); quad(6, 4); quad(5, 7) }
   }
   const g = new THREE.BufferGeometry()
