@@ -41,7 +41,7 @@ Gezählt mit `tools/count-load.mjs` am fertigen Build, Startphase eines Rennens 
 
 Stand 29. Dezember 2026. Vor der zweiten Runde: 0,89, 1,75, 2,68 und 4,16 Mio. Dreiecke bei 141, 221, 319 und 422 Aufrufen. Der alte Bildspeicher ist nicht vergleichbar, weil das Werkzeug damals freigegebenen Speicher mitzählte. Der Moment liegt 13 statt 14 Sekunden nach dem Start der Szene.
 
-Beim Rennen in Granåsen sind es auf Mittel rund 1,9 Mio. Dreiecke und 230 Aufrufe. Der teuerste Augenblick hängt also vom Ort ab.
+Beim Verfolgungsstart in Granåsen sind es auf Mittel rund 1,9 Mio. Dreiecke und 230 Aufrufe. Der teuerste Augenblick hängt also vom Ort ab.
 
 Diese Zählung lief ohne sichtbares Fenster; Dreiecke und Aufrufe hängen nicht vom Treiber ab. Der Bildspeicher wächst mit der Auflösung. **Bildraten sind auf keinem Gerät gemessen.**
 
@@ -122,11 +122,11 @@ Dazu kamen Fernsehkameras an der Loipe (`game/trackCameras.ts`), Warteplätze be
 - **Sprungweite nach Wetter**, 48 Sprünge je Zelle, Können 80, Mittelwert und Streuung in Metern: Granåsen Sonne 130,2 ± 1,7, Wind 129,7 ± 2,6, Sturm 130,1 ± 2,5. Lillehammer 131,6 ± 2,0, 130,5 ± 2,6, 130,8 ± 2,0. Oberstdorf 128,5 ± 2,3, 128,0 ± 2,7, 127,6 ± 2,1. Wind vergrößert die Streuung meist, der Mittelwert bleibt nah beisammen, weil die Jury den Anlauf anpasst.
 - **Langlauf im Schneesturm:** ein einzelner Läufer braucht über 2,5 km mindestens 3 % länger als bei strahlendem Wetter (`tests/weather.test.ts`).
 - **Schatten bei Kamerafahrt:** wandert der Blickpunkt 0,35 m, ändern sich 0,02 % der Bildpunkte, bei 2,1 m 0,3 % (Mittel). Der Rest liegt am Rand der Schattenkarte.
-- **Lautstärke** (Granåsen, Niedrig, je eine Aufnahme): vor dem Start ist es im Sturm rund 4 dB lauter als bei Wind, während des Rennens rund 2 dB. Kein Übersteuern. Beim Sprung steigt der Pegel von der Ruhe vor dem Anlauf bis zur Landung um mehr als 15 dB.
+- **Lautstärke** (Granåsen, Niedrig, je eine Aufnahme): in den ersten drei Sekunden ist es im Sturm rund 4 dB lauter als bei Wind, danach rund 2 dB. Kein Übersteuern. Beim Sprung steigt der Pegel von der Ruhe vor dem Anlauf bis zur Landung um mehr als 15 dB.
 
 ### Erkenntnisse für später
 
-- Ein Bild mit vierfacher Kantenglättung (`samples: 4`) behält seinen Zwischenspeicher, solange das Ziel lebt. Die Bilder der Zuschauer hielten so 162 MB auf Niedrig und Mittel und über 500 MB auf Hoch fest. Jetzt wird das fertige Bild in eine einfache Textur übertragen und das Ziel freigegeben.
+- Ein Bild mit vierfacher Kantenglättung (`samples: 4`) behält seinen Zwischenspeicher, solange das Ziel lebt. Die Bilder der Zuschauer hielten so 162 MB auf Niedrig und Mittel und 364 MB auf Hoch fest. Jetzt wird das fertige Bild in eine einfache Textur übertragen und das Ziel freigegeben.
 - Der Detailgrad von Athleten richtet sich nach der Größe im Bild, nicht nach dem Abstand. Mit langer Brennweite standen sonst grobe Figuren ohne Nummer groß im Bild.
 - Ein Schattenraster entlang der Weltachsen reicht nicht. Es muss entlang der Achsen der Lampe einrasten, sonst flimmern Kanten bei jeder Fahrt.
 - Wer Wartende abwechselnd nach ihrer Stelle in der Schlange auf zwei Seiten verteilt, schickt bei jedem Start alle auf die andere Seite. Die Seite gehört zur Person.
