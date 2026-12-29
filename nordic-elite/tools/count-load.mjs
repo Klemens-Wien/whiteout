@@ -18,6 +18,7 @@ function watchMemory(level) {
   wrap('texStorage3D', (g, [t, levels, format, w, h, d]) => textures.set(g.getParameter(BINDING[t]), size(format, w, h, levels) * d))
   wrap('texImage2D', (g, a) => { if (a[1] === 0 && a.length >= 9) textures.set(g.getParameter(BINDING[a[0]] ?? 0x8514), size(a[2], a[3], a[4], 1)) })
   wrap('deleteTexture', (_, [t]) => textures.delete(t))
+  wrap('deleteRenderbuffer', (_, [b]) => targets.delete(b))
   wrap('renderbufferStorageMultisample', (g, [, samples, format, w, h]) => targets.set(g.getParameter(0x8ca7), size(format, w, h, 1) * Math.max(1, samples)))
   wrap('renderbufferStorage', (g, [, format, w, h]) => targets.set(g.getParameter(0x8ca7), size(format, w, h, 1)))
   window.__memory = { textures, targets }

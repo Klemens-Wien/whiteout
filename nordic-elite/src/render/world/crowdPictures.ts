@@ -25,6 +25,11 @@ function sheet(model: THREE.BufferGeometry, who: number, half: THREE.Vector2): T
   return g
 }
 
+/** Carries the finished picture over to a plain texture. The multisampled film behind it holds nine times the memory and can go. */
+function printer(film: THREE.Texture) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D tFilm; void main() { gl_FragColor = texelFetch(tFilm, ivec2(gl_FragCoord.xy), 0); }', uniforms: { tFilm: { value: film } }, blending: THREE.NoBlending, depthTest: false, depthWrite: false }))
+  m.frustumCulled = false; return m
+}
 const done = new Map<number, Pictures>()
 /** Photographs every character in every moment from three sides. Colours stay open: a picture stores jacket, trousers, hat and skin as shares. */
 export function takePictures(r: THREE.WebGLRenderer, k: { models: THREE.BufferGeometry[]; moves: THREE.Texture }, cell: number): Pictures {
@@ -32,11 +37,12 @@ export function takePictures(r: THREE.WebGLRenderer, k: { models: THREE.BufferGe
   const cols = k.models.length * VIEWS.length, rows = STATES.length, half = new THREE.Vector2(1 / cols, 1 / rows), scene = new THREE.Scene(), cam = new THREE.OrthographicCamera()
   const mat = new THREE.ShaderMaterial({ vertexShader: DEVELOP.vertex, fragmentShader: DEVELOP.fragment, uniforms: { tMoves: { value: k.moves }, uHalf: { value: half }, uPass: { value: 0 } }, blending: THREE.NoBlending })
   const sheets = k.models.map((m, i) => sheet(m, i, half)); for (const g of sheets) { const m = new THREE.Mesh(g, mat); m.frustumCulled = false; scene.add(m) }
-  const before = { target: r.getRenderTarget(), alpha: r.getClearAlpha(), color: r.getClearColor(new THREE.Color()), auto: r.autoClear }, [area, shape] = [0, 1].map((pass) => {
-    const t = new THREE.WebGLRenderTarget(cols * cell, rows * cell * 2, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }); t.texture.colorSpace = THREE.NoColorSpace
-    mat.uniforms.uPass!.value = pass; r.setRenderTarget(t); r.setClearColor(0x000000, 0); r.autoClear = true; r.render(scene, cam); return t.texture
+  const before = { target: r.getRenderTarget(), alpha: r.getClearAlpha(), color: r.getClearColor(new THREE.Color()), auto: r.autoClear }, w = cols * cell, h = rows * cell * 2, film = new THREE.WebGLRenderTarget(w, h, { samples: 4, resolveDepthBuffer: false }), print = printer(film.texture); film.texture.colorSpace = THREE.NoColorSpace
+  const [area, shape] = [0, 1].map((pass) => {
+    mat.uniforms.uPass!.value = pass; r.setRenderTarget(film); r.setClearColor(0x000000, 0); r.autoClear = true; r.render(scene, cam)
+    const t = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }); t.texture.colorSpace = THREE.NoColorSpace; r.setRenderTarget(t); r.render(print, cam); return t.texture
   }) as [THREE.Texture, THREE.Texture]
-  r.setRenderTarget(before.target); r.setClearColor(before.color, before.alpha); r.autoClear = before.auto; mat.dispose(); for (const g of sheets) g.dispose()
+  film.dispose(); print.geometry.dispose(); print.material.dispose(); r.setRenderTarget(before.target); r.setClearColor(before.color, before.alpha); r.autoClear = before.auto; mat.dispose(); for (const g of sheets) g.dispose()
   const out = { area, shape, people: k.models.length }; done.set(cell, out); return out
 }
 
