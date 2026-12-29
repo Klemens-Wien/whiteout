@@ -1,9 +1,12 @@
 import { Howl, Howler } from 'howler'
 import { onEvent, type GameEvent } from '../game/events.ts'
 import { director } from '../game/director.ts'
-import { crowdState } from '../render/world/crowd.ts'
+import { BEAT, feeling } from '../render/world/crowdMood.ts'
 import { clamp, lerp } from '../sim/math.ts'
 import { game } from '../state/store.ts'
+import { makeRoom, type BusName, type Room } from './room.ts'
+import { listen, passing, type Ear } from './scene.ts'
+import { WeatherSound } from './weatherSound.ts'
 import sprites from './sprites.json'
 
 /** Situational sound. Every file is synthesised by tools/audio.py. Loops are mixed from the state of the running scene. */
@@ -13,21 +16,23 @@ type Shot = keyof typeof sprites
 const LOOPS: Record<string, [Bus, number]> = { wind: ['sfx', 11000], air: ['sfx', 9000], inrun: ['sfx', 5000], glide: ['sfx', 7000], crowd: ['crowd', 13000], cheer: ['crowd', 11000], heia: ['crowd', 7360], menu: ['music', 73043.48] }
 const url = (f: string) => `${import.meta.env.BASE_URL}audio/${f}`
 class Loop {
-  private h: Howl; private id = 0; private vol = 0; private rate = 1; private quiet = 0; bus: Bus
-  constructor(name: string) { const [bus, ms] = LOOPS[name]!; this.bus = bus; this.h = new Howl({ src: [url(`${name}.mp3`)], sprite: { l: [200, ms, true] }, volume: 0 }) }
+  private path: BusName; private h: Howl; private id = 0; private vol = 0; private rate = 1; private quiet = 0; bus: Bus
+  constructor(name: string) { const [bus, ms] = LOOPS[name]!; this.bus = bus; this.path = bus === 'crowd' ? 'crowd' : name === 'glide' ? 'snow' : 'dry'; this.h = new Howl({ src: [url(`${name}.mp3`)], sprite: { l: [200, ms, true] }, volume: 0 }) }
   /** Moves towards the wanted volume; silent loops stop, which keeps the phone cool. */
   set(vol: number, rate: number, dt: number, speed = 6) {
     this.vol += (vol - this.vol) * (1 - Math.exp(-speed * dt)); this.rate += (rate - this.rate) * (1 - Math.exp(-8 * dt)); if (this.h.state() !== 'loaded') return
     if (this.vol < 0.004) { this.quiet += dt; if (this.id && this.quiet > 0.4) { this.h.stop(this.id); this.id = 0 } return } this.quiet = 0
-    if (!this.id) { this.id = this.h.play('l'); if (this.bus !== 'music') this.h.seek(0.2 + Math.random() * 2, this.id) }
+    if (!this.id) { this.id = this.h.play('l'); if (this.bus !== 'music') { this.h.seek(0.2 + Math.random() * 2, this.id); if (room) room.route(this.h, this.id, room.bus[this.path]) } }
     this.h.volume(clamp(this.vol, 0, 1), this.id); if (this.bus !== 'music') this.h.rate(clamp(this.rate, 0.5, 2), this.id)
   }
 }
+let room: Room | null = null, weather: WeatherSound | null = null, clapped = 0
+const pushes = new Map<string, number>()
 let loops: Record<string, Loop> | null = null, sfx: Howl, voices: Record<'roar' | 'hurra' | 'ooh', Howl>, fanfare: Howl, fanfareOn = 0, breath = 0, alt = 0, inhale = false
 const S = () => game().save.settings
 const gain = (b: Bus) => { const s = S(); return s.master * (b === 'music' ? s.music : b === 'crowd' ? s.crowd : s.sfx) }
-function shot(k: Shot, vol = 1, rate = 1) { if (!loops || sfx.state() !== 'loaded') return; const v = vol * gain('sfx'); if (v < 0.01) return; const id = sfx.play(k); sfx.volume(clamp(v, 0, 1), id); sfx.rate(rate, id) }
-function voice(k: 'roar' | 'hurra' | 'ooh', vol: number) { if (!loops) return; const v = vol * gain('crowd'); if (v < 0.01) return; const h = voices[k], id = h.play(); h.volume(clamp(v, 0, 1), id); h.rate(0.96 + Math.random() * 0.08, id) }
+function shot(k: Shot, vol = 1, rate = 1, path: AudioNode | undefined = room?.bus[k.startsWith('breath') || k === 'click' || k === 'tick' || k === 'beep' ? 'dry' : 'sfx']) { if (!loops || sfx.state() !== 'loaded') return; const v = vol * gain('sfx'); if (v < 0.01) return; const id = sfx.play(k); if (path) room!.route(sfx, id, path); sfx.volume(clamp(v, 0, 1), id); sfx.rate(rate, id) }
+function voice(k: 'roar' | 'hurra' | 'ooh', vol: number) { if (!loops) return; const v = vol * gain('crowd'); if (v < 0.01) return; const h = voices[k], id = h.play(); if (room) room.route(h, id, room.bus.crowd); h.volume(clamp(v, 0, 1), id); h.rate(0.96 + Math.random() * 0.08, id) }
 const three = (k: 'pole' | 'stroke') => `${k}${(alt = (alt + 1) % 3)}` as Shot, vary = () => 0.94 + Math.random() * 0.12
 
 function on(e: GameEvent, v = 0) {
@@ -56,7 +61,7 @@ function on(e: GameEvent, v = 0) {
 /** Wanted loop levels for the current situation: [volume, playback rate]. */
 export function mixFor(): Record<string, [number, number]> {
   const m: Record<string, [number, number]> = { wind: [0.1, 1], air: [0, 1], inrun: [0, 1], glide: [0, 1], crowd: [0.12, 1], cheer: [0, 1], heia: [0, 1], menu: [0, 1] }
-  const g = game(), j = director.jump, r = director.race, ex = crowdState.excite.value
+  const g = game(), j = director.jump, r = director.race, ex = feeling.excite.value
   if (g.loading) return { ...m, wind: [0, 1], crowd: [0, 1], menu: [0.5, 1] }
   if (!director.play) { const podium = g.session?.phase === 'podium', event = g.screen === 'event'; m.menu = [podium || fanfareOn ? 0 : event ? 0.28 : 0.6, 1]; m.crowd = [podium ? 0.5 : event ? 0.3 : 0.12, 1]; m.cheer = [podium ? 0.4 : 0, 1]; return m }
   if (j) {
@@ -75,8 +80,21 @@ export function mixFor(): Record<string, [number, number]> {
   if (director.play.paused) for (const k in m) m[k]![0] *= k === 'wind' ? 0.3 : 0
   return m
 }
+/** Fits the levels to the place of the camera and drives wind, trees, flags and echo. */
+function surround(m: Record<string, [number, number]>): Ear | null {
+  const live = !!director.play && !game().loading, ear = room && weather && listen(live && !director.play!.paused ? gain('sfx') : live ? gain('sfx') * 0.3 : gain('sfx') * 0.25); if (!ear || !room || !weather) return null
+  room.enter(ear.room, ear.echo); room.hear(ear); weather.update(ear.air); m.wind![0] *= 0.45
+  if (live) { const close = 0.35 + 0.65 * ear.near; m.crowd![0] *= close; m.cheer![0] *= close }
+  return ear
+}
+/** The clapping that carries an athlete down the track, on the beat of the mittens in the picture. */
+function together(ear: Ear) {
+  const n = Math.floor(feeling.time.value * BEAT); if (n === clapped) return; clapped = n
+  const { rhythm, excite, tense } = feeling, much = clamp(rhythm.value * 1.3 - 0.15, 0, 1) * clamp(excite.value * 2.4 - 0.25, 0, 1) * (1 - tense.value * 0.5); if (!director.play?.paused) weather!.clap(much * (0.3 + 0.7 * ear.near) * gain('crowd') * 0.9)
+}
 function frame(dt: number) {
-  if (!loops) return; const m = mixFor(); for (const k in loops) { const l = loops[k]!; l.set(m[k]![0] * gain(l.bus), m[k]![1], dt, k === 'menu' ? 1.6 : 6) }
+  if (!loops) return; const m = mixFor(), ear = surround(m); for (const k in loops) { const l = loops[k]!; l.set(m[k]![0] * gain(l.bus), m[k]![1], dt, k === 'menu' ? 1.6 : 6) }
+  if (ear && (director.jump || director.race)) { together(ear); for (const p of passing(pushes)) shot(three('stroke'), p.vol, vary(), room!.side(p.pan)) }
   if (fanfareOn) { if (game().session?.phase !== 'podium') { fanfareOn = 0; fanfare.fade(fanfare.volume() as number, 0, 600); setTimeout(() => fanfare.stop(), 650) } else if (!fanfare.playing() && fanfare.state() === 'loaded') fanfareOn = 0 }
   // breathing follows the effort; it is loudest when the reserve runs low
   const r = director.race, me = r?.hud.me; if (r && me && !r.paused && r.hud.stage === 'run' && me.started && !me.finished) { const e = clamp(1.05 - r.hud.reserve, 0, 1); breath += dt * lerp(0.9, 1.75, e); if (breath >= 1) { breath -= 1; inhale = !inhale; shot(inhale ? 'breath0' : 'breath1', 0.08 + 0.3 * e, 0.95 + 0.1 * e) } }
@@ -88,6 +106,7 @@ export function startAudio() {
   const boot = () => {
     if (loops) return; for (const e of EV) removeEventListener(e, boot, true); Howler.autoSuspend = true
     loops = Object.fromEntries(Object.keys(LOOPS).map((k) => [k, new Loop(k)])); sfx = new Howl({ src: [url('sfx.wav')], sprite: Object.fromEntries(Object.entries(sprites).map(([k, v]) => [k, v as [number, number]])), pool: 12 })
+    room = makeRoom(); weather = room && new WeatherSound(room)
     const one = (f: string) => new Howl({ src: [url(`${f}.mp3`)] }); voices = { roar: one('roar'), hurra: one('hurra'), ooh: one('ooh') }; fanfare = one('ceremony'); fanfareOn = 0
   }
   const EV = ['pointerup', 'keydown', 'touchend'] as const; for (const e of EV) addEventListener(e, boot, true)

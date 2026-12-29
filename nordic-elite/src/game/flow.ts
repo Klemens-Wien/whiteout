@@ -85,7 +85,7 @@ export function endWatch() { board((S().note as 'board' | 'raceboard') ?? 'board
 function startRace(playerDrives = true) {
   const c = S().comp!, mine = c.raceField().find((f) => f.entry.isPlayer); if (!mine && playerDrives) { simulateStage(); return }
   const race = c.buildRace(playerDrives), st = game().save.settings, rd = c.current!.race!, field = c.raceField(), bibs = Object.fromEntries(field.map((f, i) => [f.entry.id, rd.start === 'pursuit' || rd.start === 'order' ? i + 1 : f.entry.bib]))
-  const play = new RacePlay(director.stage!, { race, playerId: playerDrives ? mine!.entry.id : null, camera: st.camRace, bibs, bibRoles: Object.fromEntries(field.flatMap((f) => (f.entry.role ? [[f.entry.id, f.entry.role]] : []))), team: c.def.team > 1, pursuit: rd.start !== 'interval', laps: rd.legs ? rd.legs[c.spec.length].length : rd.laps[c.spec.length], intent: raceOptions(st) })
+  const play = new RacePlay(director.stage!, { race, playerId: playerDrives ? mine!.entry.id : null, camera: playerDrives ? st.camRace : 'tv', bibs, bibRoles: Object.fromEntries(field.flatMap((f) => (f.entry.role ? [[f.entry.id, f.entry.role]] : []))), team: c.def.team > 1, pursuit: rd.start !== 'interval', laps: rd.legs ? rd.legs[c.spec.length].length : rd.laps[c.spec.length], intent: raceOptions(st) })
   director.start(play); game().set({ screen: 'play', paused: false }); upd({ phase: 'race' }); play.onStage = (s) => { if (s === 'over') endRace() }
 }
 export const watchRace = () => at(S().comp!, 'race', () => startRace(false))

@@ -1,6 +1,6 @@
 import type { Vector3 } from 'three'
 
-export type RaceCam = 'chase' | 'close' | 'side' | 'front' | 'heli'
+export type RaceCam = 'chase' | 'close' | 'side' | 'front' | 'heli' | 'tv'
 export interface Shot { pos: Vector3; look: Vector3; fov: number; rate: number }
 /** Position of the athlete, direction of travel (sx, sz), gradient and speed. */
 export interface RaceView { at: Vector3; sx: number; sz: number; grade: number; speed: number }

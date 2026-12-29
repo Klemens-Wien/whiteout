@@ -2,7 +2,7 @@ import { game } from '../state/store.ts'
 import { director } from './director.ts'
 
 export const JUMP_CAMS = [['chase', 'Verfolger'], ['side', 'Seite'], ['tv', 'Fernsehen'], ['ego', 'Helm']] as const
-export const RACE_CAMS = [['chase', 'Verfolger'], ['close', 'Nah'], ['side', 'Seite'], ['front', 'Von vorn'], ['heli', 'Übersicht']] as const
+export const RACE_CAMS = [['chase', 'Verfolger'], ['close', 'Nah'], ['side', 'Seite'], ['front', 'Von vorn'], ['heli', 'Übersicht'], ['tv', 'Fernsehen']] as const
 
 /** Next camera for the running scene. The choice is kept in the settings. */
 export function cycleCamera() {

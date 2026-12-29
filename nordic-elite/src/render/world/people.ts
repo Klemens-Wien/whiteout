@@ -63,12 +63,13 @@ export class People extends THREE.Group {
   private last = new THREE.Vector3(1e9, 0, 0)
   private own: { dispose(): void }[] = []
   private max: number
+  private groups: { x: number; y: number; z: number; n: number }[] = []
   constructor(k: PeopleKit, spots: Spot[], o: { home: Home; near: number; pictures: Pictures }) {
     super()
     this.spots = spots; this.max = o.near; const n = spots.length
     this.who = new Float32Array(n * 4); this.tint = { cJ: new Uint8Array(n * 3), cT: new Uint8Array(n * 3), cH: new Uint8Array(n * 3), cS: new Uint8Array(n * 3) }
     if (!n) return
-    this.dress(o.home); this.waving(k, o.home); this.pictures(o.pictures); if (o.near) this.solids(k)
+    this.gather(); this.dress(o.home); this.waving(k, o.home); this.pictures(o.pictures); if (o.near) this.solids(k)
   }
   private dress(home: Home) {
     const r = makeRng(this.spots.length + 11), c = new THREE.Color(), put = (a: Uint8Array, i: number, hex: string) => { c.set(hex).offsetHSL(r.range(-0.01, 0.01), 0, r.range(-0.03, 0.03)); a.set([c.r * 255, c.g * 255, c.b * 255], i * 3) }
@@ -123,6 +124,17 @@ export class People extends THREE.Group {
     m.setMatrixAt(k, POSE.m.compose(POSE.p.set(...s.p), POSE.q.setFromAxisAngle(UP, s.yaw), POSE.s.setScalar(s.s)))
     ;(m.geometry.getAttribute('who').array as Float32Array).set(this.who.subarray(id * 4, id * 4 + 4), k * 4)
     for (const [name, a] of Object.entries(this.tint)) (m.geometry.getAttribute(name).array as Uint8Array).set(a.subarray(id * 3, id * 3 + 3), k * 3)
+  }
+  /** Where the voices come from for somebody at `at` whose right hand points along `right`: side (-1..1) and closeness (0..1). */
+  heard(at: THREE.Vector3, right: THREE.Vector3): { pan: number; near: number } {
+    let loud = 0, turn = 0
+    for (const g of this.groups) { const dx = g.x - at.x, dz = g.z - at.z, d2 = dx * dx + dz * dz + (g.y - at.y) ** 2, w = g.n / (d2 + 120); loud += w; turn += (w * (dx * right.x + dz * right.z)) / Math.sqrt(d2 + 9) }
+    return { pan: loud ? turn / loud : 0, near: 1 - Math.exp(-loud * 1.4) }
+  }
+  private gather() {
+    const cells = new Map<number, { x: number; y: number; z: number; n: number }>()
+    for (const { p: [x, y, z], lively } of this.spots) { const key = Math.floor(x / 16) * 10007 + Math.floor(z / 16), g = cells.get(key); if (g) { g.x += x; g.y += y; g.z += z; g.n++ } else cells.set(key, { x, y, z, n: lively > 0.5 ? 1 : 0.3 }) }
+    this.groups = [...cells.values()].map((g) => { const k = 1 / Math.max(1, g.n); return { x: g.x * k, y: g.y * k, z: g.z * k, n: g.n } })
   }
   dispose() { for (const d of this.own) d.dispose() }
 }

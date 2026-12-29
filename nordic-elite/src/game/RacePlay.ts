@@ -23,6 +23,7 @@ import { raceBoard } from './boards.ts'
 import { emit } from './events.ts'
 import { orbit } from './orbit.ts'
 import { raceShot, type RaceCam } from './raceShots.ts'
+import { TrackCameras } from './trackCameras.ts'
 
 export type { RaceCam }
 export interface RaceSetup { race: Race; playerId: string | null; camera: RaceCam; bibs: Record<string, number | string>; bibRoles?: Record<string, BibRole>; team?: boolean; pursuit: boolean; laps: number; ghost?: { race: Race; tape: string; look: AthleteOptions }; live?: LiveField; intent?: RaceIntentOptions; beatRing?: boolean }
@@ -48,9 +49,9 @@ export class RacePlay {
   count = { perfect: 0, overtakes: 0, top: 0 }
   private ghost: { race: Race; read: () => RaceInput; m: AthleteModel } | null = null; private shadows: Shadow[] = []; private sent = 0
   readonly setup: RaceSetup; readonly race: Race; readonly course: Course
-  private stage: Stage; private actors: Actor[] = []; private acc = 0; private t = 0; private cut = true; private focusId: string; private lastRank = 0; private splits = 0; private camHd = 0; input: RaceInput = idleInput(); private tmp = new THREE.Vector3(); private gust = new THREE.Vector3(); private lastBeat = 0; private intent: RaceIntent; private look = 0; private boardAt = -1; private ring: BeatRing | null = null
+  private stage: Stage; readonly actors: Actor[] = []; private acc = 0; private t = 0; private cut = true; private focusId: string; private lastRank = 0; private splits = 0; private camHd = 0; input: RaceInput = idleInput(); private tmp = new THREE.Vector3(); private gust = new THREE.Vector3(); private lastBeat = 0; private intent: RaceIntent; private look = 0; private boardAt = -1; private ring: BeatRing | null = null
   constructor(stage: Stage, setup: RaceSetup) {
-    this.stage = stage; this.setup = setup; this.race = setup.race; this.course = setup.race.spec.course; this.focusId = setup.playerId ?? setup.race.racers[0]!.id; effort.reset(); setGameKeys(true)
+    this.stage = stage; this.setup = setup; this.race = setup.race; this.course = setup.race.spec.course; this.tv = new TrackCameras(this.course, (x, z) => stage.venue!.geo.height(x, z)); this.focusId = setup.playerId ?? setup.race.racers[0]!.id; effort.reset(); setGameKeys(true)
     this.intent = new RaceIntent(setup.intent ?? raceOptions(LEVELS.standard)); this.hud.scheme = this.target.spec.scheme ?? 'beat'
     const scene = stage.venue!.scene
     for (const r of this.race.racers) { const m = this.model(r); scene.add(m); this.actors.push({ r, m, manner: mannerOf(r.athlete.id), trail: new Trail(), x: 0, y: 0, z: 0, px: 0, py: 0, pz: 0, hd: 0, lean: 0, seen: 0, rank: 0, ath: r.athlete.id, acc: 0 }) }
@@ -64,6 +65,7 @@ export class RacePlay {
     const a = r.athlete, n = nationByCode(a.nation), id = r.id
     const m = new AthleteModel({ gender: a.gender, outfit: 'xc', kit: n.kit, look: a.look, bib: this.setup.bibs[id] ?? r.index + 1, bibStyle: bibStyle(a.nation, this.setup.bibRoles?.[id], this.setup.team) }); m.rotation.order = 'YXZ'; return m
   }
+  private tv: TrackCameras
   private go(s: RaceStageName) { if (this.hud.stage !== s) { this.hud.stage = s; this.t = 0; this.cut = true; this.onStage?.(s) } }
   get me(): Racer | null { return this.setup.playerId ? this.race.racers.find((r) => r.id === this.setup.playerId) ?? null : null }
   get target(): Racer { return this.race.racers.find((r) => r.id === this.focusId) ?? this.race.order[0]! }
@@ -204,7 +206,7 @@ export class RacePlay {
     if (h.stage === 'intro') { const q = smooth(this.t / 4.2), an = this.camHd + lerp(2.5, 3.6, q), R = lerp(17, 6.5, q); pos.set(F.x + Math.sin(an) * R, F.y + lerp(5.5, 1.1, q), F.z + Math.cos(an) * R); look.set(F.x, F.y + 0.3, F.z); fov = 40; rate = this.cut ? 0 : 20 }
     else if (h.stage === 'finish' || h.stage === 'over') { const fz = 40, L = this.course.pos(0, 0); pos.set(L.x + 15, L.h + 2.3, fz - 3.4); look.set(F.x, F.y + 0.45, F.z); fov = clamp(185 / Math.max(5, Math.hypot(F.x - pos.x, F.z - pos.z)), 12, 44); rate = this.cut ? 0 : 6 }
     else {
-      const shot = { pos, look, fov, rate }; raceShot(mode, { at: F, sx, sz, grade: g, speed: r.v }, shot, smoothstep(8, 16, r.v))
+      const shot = { pos, look, fov, rate }, view = { at: F, sx, sz, grade: g, speed: r.v }; if (mode === 'tv' && h.stage === 'run') this.tv.film(r.dist, view, shot, st.t); else raceShot(mode, view, shot, smoothstep(8, 16, r.v))
       fov = shot.fov; rate = this.cut ? 0 : shot.rate
     }
     if (h.stage === 'run') orbit(pos, look, F, this.look)
