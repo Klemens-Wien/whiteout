@@ -13,9 +13,19 @@ const steel = { metal: 0.45, rough: 0.5 }, TREAD = 0.86, BLOCK = 14.6, AISLE = 1
 interface Stand { s: 1 | -1; zA: number; zB: number; w0: number; y0: number; rows: number; rise: number }
 const rowAt = (g: Stand, i: number): [number, number] => [g.w0 + i * TREAD, g.y0 + i * g.rise]
 
-/** The stand gets steeper where the hillside behind it rises. */
-function plan(site: HillSite, s: 1 | -1): Stand {
-  const { hill, p, main } = site, zA = hill.xU - 8, zB = hill.xEnd - 6, rows = main ? 18 : 6, w0 = landHalf(p, zA + 40) + 5, y0 = hill.yEnd + 0.9, back = w0 + rows * TREAD
+/** Nothing is built closer than this to the middle of a race loop. */
+const OPEN = 9
+const offLoop = (site: HillSite, x: number, z: number, half = 0) => site.loop(x, z) > OPEN + half
+/** Longest part of a..b on which `free` holds, empty when there is none. */
+export function longestFree(a: number, b: number, free: (z: number) => boolean): [number, number] {
+  let best: [number, number] = [a, a], from = a
+  for (let z = a; z <= b + 1e-6; z += 1) { if (!free(z)) from = z + 1; else if (z - from > best[1] - best[0]) best = [from, z] }
+  return best
+}
+/** The stand gets steeper where the hillside behind it rises, and ends where a race loop passes. */
+export function plan(site: HillSite, s: 1 | -1): Stand {
+  const { hill, p, main } = site, rows = main ? 18 : 6, w0 = landHalf(p, hill.xU + 32) + 5, y0 = hill.yEnd + 0.9, back = w0 + rows * TREAD
+  const across = [w0 - 1, (w0 + back) / 2, back, back + 5], [zA, zB] = longestFree(hill.xU - 8, hill.xEnd - 6, (z) => across.every((w) => offLoop(site, s * w, z)))
   const slope = Math.max(...[0.1, 0.35, 0.6, 0.85].map((f) => site.ground(s * back, lerp(zA, zB, f)))); return { s, zA, zB, w0, y0, rows, rise: Math.max(0.42, Math.min(0.66, (slope + 0.6 - y0) / rows)) }
 }
 /** Steps, rows of seats in two colours, aisles, front wall and spectators. */
@@ -73,10 +83,10 @@ function flagsOver(site: HillSite, g: Stand) {
 /** Two storeys for athletes and press behind the out-run, with a terrace and team tents. */
 function village(site: HillSite): BufferGeometry[] {
   const { B, hill, design: { judgesClad: c }, accent, p } = site, z = hill.xEnd + 13, y = Math.max(hill.yEnd - 0.4, ...[-12, 0, 12].map((x) => site.ground(x, z))) + 0.7, low = Math.min(...[-14, 0, 14].flatMap((x) => [-5, 5].map((d) => site.ground(x, z + d)))) - 1
-  if (y - low > 9) return []
+  if (y - low > 9 || [-15, -7, 0, 7, 15].some((x) => !offLoop(site, x, z, 5))) return []
   B.box([0, (y + low) / 2 - 0.2, z], [31, y - low, 9.4], '#b0b4b7', { rough: 0.9, kind: 2 })
   B.within([0, y, z], Math.PI, () => { room(B, { x: 0, y: 0, z: 0, w: 29, d: 7.6, h: 3, glazed: 'wrap' }, c); room(B, { x: -4.5, y: 3.45, z: -0.4, w: 20, d: 6.8, h: 3, glazed: 'round' }, c); for (const x of [-10, -3.5, 3, 9.5]) glazing(B, [x + 1.6, 0.5, -3.95], [x - 1.6, 0.5, -3.95], 2); flatRoof(B, { x: -4.5, y: 6.65, z: 0, w: 21.4, d: 8.6 }, c.roof, accent); terrace(B, { x: 10, y: 3.4, z: 0, w: 8.6, d: 7.6 }) })
-  const x0 = -site.side * (landHalf(p, hill.xEnd - 14) + 7); for (let i = 0; i < 4; i++) tent(site, x0, hill.xEnd - 2 + i * 5.4, i)
+  const x0 = -site.side * (landHalf(p, hill.xEnd - 14) + 7); for (let i = 0; i < 4; i++) if (offLoop(site, x0, hill.xEnd - 2 + i * 5.4, 2)) tent(site, x0, hill.xEnd - 2 + i * 5.4, i)
   return [bannerBand([[-14, y + 2.95, z - 4.6], [14, y + 2.95, z - 4.6]].reverse() as V3[], 0.6, 5.1, 4)]
 }
 /** White team tent with a pointed roof. */
@@ -95,6 +105,6 @@ function leader(site: HillSite): BufferGeometry[] {
 /** Stands, athletes' buildings and everything round the out-run. Returns the printed boards. */
 export function buildArena(site: HillSite): BufferGeometry[] {
   if (site.p.tail !== undefined) return []
-  for (const s of SIDES) { const g = plan(site, s); if (site.blocked(s * (g.w0 + 4), (g.zA + g.zB) / 2, 3)) continue; tiers(site, g); REAR[site.main ? site.design.stands : 'steel'](site, g); if (site.main) flagsOver(site, g) }
+  for (const s of SIDES) { const g = plan(site, s); if (g.zB - g.zA < 2 * BLOCK || site.blocked(s * (g.w0 + 4), (g.zA + g.zB) / 2, 3)) continue; tiers(site, g); REAR[site.main ? site.design.stands : 'steel'](site, g); if (site.main) flagsOver(site, g) }
   return site.main ? [...village(site), ...leader(site)] : leader(site)
 }

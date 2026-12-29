@@ -23,6 +23,8 @@ export interface HillSite {
   ground(x: number, z: number): number
   /** Is this place on a neighbouring hill or on a race loop that crosses the foot of the slope? */
   blocked(x: number, z: number, margin?: number): boolean
+  /** Distance from the middle of the nearest race loop. Infinite while they jump. */
+  loop(x: number, z: number): number
   seats: Seat[]; coaches: Seat[]; flags: { p: V3; h: number }[]; lamps: V3[]; signs: Sign[]
 }
 export interface Station { q: number; y: number; z: number; a: number }

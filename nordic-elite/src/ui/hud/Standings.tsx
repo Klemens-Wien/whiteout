@@ -13,7 +13,7 @@ function tableOf(play: RacePlay): Table {
   const h = play.hud, me = h.me!, gap = (seconds: number, sign: string) => (Number.isFinite(seconds) ? `${sign}${fmtGap(seconds).replace(/^\+/, '')}` : '')
   const lines: Line[] = []
   if (h.nameA) lines.push({ rank: h.rank - 1, nation: h.natA, name: h.nameA, gap: gap(h.gapA, '−'), own: false })
-  lines.push({ rank: h.rank, nation: me.athlete.nation, name: me.athlete.last, gap: '', own: true })
+  lines.push({ rank: h.rank, nation: me.athlete.nation, name: me.athlete.last, gap: `Nr. ${play.setup.bibs[me.id] ?? me.index + 1}`, own: true })
   if (h.nameB) lines.push({ rank: h.rank + 1, nation: h.natB, name: h.nameB, gap: gap(h.gapB, '+'), own: false })
   return { rank: h.rank, field: h.field, lap: h.laps > 1 ? `Runde ${h.lap}/${h.laps}` : '', lines }
 }

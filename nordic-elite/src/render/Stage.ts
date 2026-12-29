@@ -24,6 +24,9 @@ export class Stage {
   shake = 0
   /** Moves the picture up by this share of the height on phones, where thumbs cover the lower part: held wide and held upright. */
   shift = NO_SHIFT
+  /** Part of the picture under a result card in CSS px. The subject moves to the middle of the rest. */
+  under = { left: 0, bottom: 0 }
+  private off = { x: 0, y: 0 }
   private size = { w: 1280, h: 720 }
   height = 720
   /** Smoothed frame time and the resolution factor derived from it. */
@@ -62,7 +65,13 @@ export class Stage {
   aim(s: Shot, rate: number, dt: number) {
     const c = this.cur, k = rate <= 0 ? 1 : damp(0, 1, rate, dt)
     this.post?.focus(s.blur ?? 0, s.pos.distanceTo(this.focus)); c.pos.lerp(s.pos, k); c.look.lerp(s.look, k); c.fov += (s.fov - c.fov) * k
+    const { h } = this.size, up = this.camera.aspect < 0.9 ? this.shift.tall : h < 430 ? this.shift.wide : 0, j = rate <= 0 ? 1 : damp(0, 1, 4.5, dt)
+    this.off.x += (-this.under.left / 2 - this.off.x) * j; this.off.y += (Math.max(up * h, this.under.bottom / 2) - this.off.y) * j
     this.applyShot(c)
+  }
+  private offset() {
+    const { size: { w, h }, off: { x, y }, camera } = this
+    if (Math.abs(x) + Math.abs(y) > 0.5) camera.setViewOffset(w, h, x, y, w, h); else if (camera.view?.enabled) camera.clearViewOffset()
   }
   private applyShot(c: Shot) {
     const cam = this.camera, a = cam.aspect; cam.position.copy(c.pos); this.look.copy(c.look)
@@ -70,7 +79,7 @@ export class Stage {
     if (this.shake > 0.001) { const s = this.shake * 0.05; cam.position.x += Math.sin(this.t * 41) * s; cam.position.y += Math.sin(this.t * 53 + 1) * s }
     const fov = a < 1 ? clamp(2 * Math.atan(Math.tan((c.fov * Math.PI) / 360) * lerpPortrait(a)) * (180 / Math.PI), 20, 92) : c.fov
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix() }
-    const { w, h } = this.size, sh = a < 0.9 ? this.shift.tall : h < 430 ? this.shift.wide : 0; if (sh > 0) cam.setViewOffset(w, h, 0, sh * h, w, h); else if (cam.view?.enabled) cam.clearViewOffset()
+    this.offset()
     cam.lookAt(this.look); cam.updateMatrixWorld()
   }
   /** For devices that stay slow at the lowest resolution: fewer athletes in full detail, shadows every other frame. */

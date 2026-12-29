@@ -10,7 +10,7 @@ import { KeyDock } from '../pad/KeyDock.tsx'
 import { Pad, coarse } from '../Touch.tsx'
 import { LessonPanel } from '../Tutorial.tsx'
 import { AthleteRing } from './AthleteRing.tsx'
-import { JumpCard, JumpSheet, TrialCard } from './Cards.tsx'
+import { Insert, JumpCard, JumpSheet, ResultCard, TrialCard } from './Cards.tsx'
 import { JumpDrillCard } from './DrillCards.tsx'
 import { HillStrip } from './HillStrip.tsx'
 import { PlayButtons, Readout, pushKey, useCall, write } from './shared.tsx'
@@ -29,14 +29,15 @@ const down = (h: JumpHud) => h.phase === 'outrun' || h.phase === 'done'
 
 /** Speed in the in-run, distance from the edge on; wind with its direction below. */
 function Figures() {
-  const value = useRef<HTMLElement>(null), unit = useRef<HTMLElement>(null), wind = useRef<HTMLSpanElement>(null), arrow = useRef<SVGGElement>(null)
+  const value = useRef<HTMLElement>(null), unit = useRef<HTMLElement>(null), wind = useRef<HTMLSpanElement>(null), arrow = useRef<SVGGElement>(null), sock = useRef<SVGSVGElement>(null)
   useTick(() => {
     const h = director.jump?.hud; if (!h) return
     const flown = h.phase === 'flight' || down(h)
     write(value, flown ? fmtNum(h.dist, 1) : fmtNum(h.speed, 1)); write(unit, flown ? 'm' : 'km/h'); write(wind, `${fmtNum(Math.abs(h.wind), 1)} m/s`)
+    const tone = h.wind > 0.15 ? 'good' : h.wind < -0.15 ? 'bad' : 'even'; if (sock.current && sock.current.dataset.tone !== tone) sock.current.dataset.tone = tone
     if (arrow.current) arrow.current.style.transform = `rotate(${Math.atan2(h.cross, -h.wind) * 57.3}deg)`
   })
-  return <Readout value={value} unit={unit}><svg className="windarrow" viewBox="0 0 24 24" aria-label="Wind"><g ref={arrow}><path d="M12 21V4M6 10l6-6 6 6" /></g></svg><span ref={wind} /></Readout>
+  return <Readout value={value} unit={unit}><svg ref={sock} className="windarrow" viewBox="0 0 24 24" aria-label="Wind"><g ref={arrow}><path d="M12 21V4M6 10l6-6 6 6" /></g></svg><span ref={wind} /></Readout>
 }
 
 function callOf(play: JumpPlay, isTouch: boolean): [big: string, small: string] {
@@ -79,7 +80,7 @@ export function JumpHudView() {
       {hill && !card && <HillStrip hill={hill} beat={beat} />}
       <div className="mid"><div className="call" ref={call.ref} />{tip && <p className="tip">{tip}</p>}</div>
       {ses.phase === 'card' && stage !== 'replay' && (ses.drill ? <JumpDrillCard drill={ses.drill} /> : <JumpCard />)}{ses.phase === 'trialcard' && stage !== 'replay' && <TrialCard />}
-      {ses.phase === 'watch' && stage === 'landed' && <div className="card"><JumpSheet score={ses.row!.score} /><div className="row"><Btn pri on={endWatch}>Zurück zum Ergebnis</Btn></div></div>}
+      {ses.phase === 'watch' && stage === 'landed' && <ResultCard id="watchcard"><Insert place={ses.row!.entry.bib} name={`${ses.row!.athlete.first} ${ses.row!.athlete.last}`} nation={ses.row!.athlete.nation} note={hill?.spec.name ?? ''} /><JumpSheet score={ses.row!.score} /><div className="row"><Btn pri on={endWatch}>Zurück zum Ergebnis</Btn></div></ResultCard>}
       {active && !isTouch && <KeyDock scene="jump" scheme={scheme} />}
     </div>
     {ses.ctx.kind === 'lesson' && stage !== 'replay' && <LessonPanel id={ses.ctx.id} />}
