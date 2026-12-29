@@ -5,7 +5,9 @@ import { CALM, type Mood } from '../render/athlete/face.ts'
 import { NO_SHIFT, type Stage } from '../render/Stage.ts'
 import { venueBoard } from './boards.ts'
 import { PodiumFlags } from './podiumFlags.ts'
-import { podiumShot, tourShot, venueShot } from './showShots.ts'
+import type { VenueScene } from '../render/world/VenueScene.ts'
+import { arenaPlace, arenaShot, podiumShot, tourShot, venueShot, type ArenaView } from './showShots.ts'
+import { carrying } from '../render/athlete/carry.ts'
 import { exhale } from './vapour.ts'
 import { feel } from '../render/world/crowdMood.ts'
 import { windAt } from '../render/world/windField.ts'
@@ -16,7 +18,7 @@ const OVERVIEW = { wide: 0, tall: 0.26 }
 const PLACES = [{ x: 0, height: 0.62 }, { x: -1.55, height: 0.42 }, { x: 1.55, height: 0.28 }]
 /** Seconds after which bronze, silver and gold start walking to their step, and how long they need. */
 const ENTER = [2.3, 1.2, 0.2], WALK = { seconds: 2.4, from: -2.6, pace: 1.02 }
-export type ShowMode = 'hero' | 'figure' | 'podium' | 'hill' | 'tour'
+export type ShowMode = 'hero' | 'figure' | 'podium' | 'hill' | 'tour' | 'arena'
 /** Scenes behind menus: hero shot, athlete viewer, medal ceremony, view of the venue and flight along the loop. */
 export class Showcase {
   mode: ShowMode = 'hero'
@@ -24,13 +26,15 @@ export class Showcase {
   side = 0.45
   private framing = 0
   turn = 0
+  /** Where the camera stands around the athlete in front of the hill. */
+  view: ArenaView = 'back'
   private close = false; private zoom = 0; private flags: PodiumFlags | null = null
   private wind = new THREE.Vector3(); private lamp = new THREE.Vector3()
   private stage: Stage; private group = new THREE.Group(); private people: { m: AthleteModel; pose: (t: number) => P.Pose; at: THREE.Vector3; yaw: number; enter?: number; mood?: Mood }[] = []; private t = 0; private cut = true; private spin = 0; private key = ''; private props: THREE.Object3D[] = []; private base = new THREE.Vector3(); private hd = 0; private holder: THREE.Scene | null = null
   constructor(stage: Stage) { this.stage = stage }
   private attach() {
     const v = this.stage.venue; if (!v || this.holder === v.scene) return; this.holder = v.scene; v.scene.add(this.group); v.announce(venueBoard(v.geo.venue)); this.cut = true
-    if (v.geo.courses[0]) { const p = v.geo.courses[0].pos(-16, 0); this.base.set(p.x, p.h + 0.02, p.z); this.hd = p.heading } else { this.base.set(6, v.geo.height(6, 2) + 0.4, 2); this.hd = 0 }
+    if (v.hills[0]) { const here = arenaPlace(v); this.base.copy(here.at); this.hd = here.heading } else if (v.geo.courses[0]) { const p = v.geo.courses[0].pos(-16, 0); this.base.set(p.x, p.h + 0.02, p.z); this.hd = p.heading } else { this.base.set(6, v.geo.height(6, 2) + 0.4, 2); this.hd = 0 }
   }
   private clear() { for (const p of this.people) { p.m.removeFromParent(); p.m.dispose() } this.people = []; for (const o of this.props) { o.removeFromParent(); o.traverse((q) => { const m = q as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); for (const t of ([] as THREE.Material[]).concat(m.material)) { (t as THREE.MeshStandardMaterial).map?.dispose(); t.dispose() } } }) } this.props = [] }
   private add(o: AthleteOptions, pose: (t: number) => P.Pose, x: number, z: number, yaw: number, y = 0) { const m = new AthleteModel(o); m.rotation.order = 'YXZ'; this.group.add(m); this.people.push({ m, pose, at: new THREE.Vector3(x, y, z), yaw }) }
@@ -40,6 +44,12 @@ export class Showcase {
   }
   /** Athlete viewer. `close` shows the bare head for choosing the looks. */
   figure(o: AthleteOptions, key: string, close = false) { this.close = close; if (this.mode === 'figure' && this.key === key) return; const same = this.mode === 'figure'; this.clear(); this.mode = 'figure'; this.key = key; this.cut = !same; this.add(o, (t) => P.stand(t), 0, 0, 0.12); if (close) this.hideSkis() }
+  /** One athlete on foot in the out-run, the skis at hand, with the whole hill in the picture. */
+  arena(o: AthleteOptions, key: string, view: ArenaView) {
+    const id = `${view}${key}`; if (this.mode === 'arena' && this.key === id) return
+    const how = view === 'back' ? 'shoulder' : 'upright'; this.clear(); this.mode = 'arena'; this.key = id; this.view = view; this.cut = true; this.t = 0
+    this.add({ ...o, carry: how }, (t) => carrying(how, t), 0, 0, view === 'back' ? Math.PI : 0.12)
+  }
   podium(list: AthleteOptions[], nations: string[]) {
     this.clear(); this.mode = 'podium'; this.key = 'podium'; this.cut = true; this.t = 0; const H = PLACES.map((p) => p.height), X = PLACES.map((p) => p.x)
     const g = new THREE.Group(); const cv = document.createElement('canvas'); cv.width = 768; cv.height = 128; const c = cv.getContext('2d')!; c.fillStyle = '#1b1f24'; c.fillRect(0, 0, 768, 128); c.fillStyle = '#f3f5f7'; c.font = '800 92px "Archivo Variable", Archivo, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; ['1', '2', '3'].forEach((n, i) => c.fillText(n, 128 + i * 256, 70)); const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace
@@ -71,6 +81,7 @@ export class Showcase {
     feel(this.mode === 'podium' ? { excite: 0.72, rhythm: 0.25, hot: 0.3, radius: 25, pace: 1 } : { excite: 0.25, pace: 1 }, this.stage.focus, dt)
     const pos = new THREE.Vector3(), look = new THREE.Vector3(); let fov = 34, rate = 2.4, blur = 0
     const rel = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), face).add(B)
+    if (this.mode === 'arena') { this.arenaFrame(v, port, dt); return }
     if (this.mode === 'podium') this.flags?.update(t, dt, windAt(B.x, B.z, this.wind).length())
     v.portrait = this.mode === 'podium' || this.mode === 'figure' ? this.lamp.set(-0.62, 0.42, 0.78).applyAxisAngle(UP, face).normalize() : null
     if (this.mode === 'hill' || this.mode === 'tour') {
@@ -88,6 +99,12 @@ export class Showcase {
     }
     st.focus.copy(B); if (this.mode === 'hill' && v.hills[0]) st.focus.set(0, -20, 60); if (this.mode === 'tour') st.focus.copy(look); st.shadowRadius = this.mode === 'hill' ? 130 : this.mode === 'tour' ? 45 : 11
     st.shift = this.mode === 'hill' || this.mode === 'tour' ? OVERVIEW : NO_SHIFT; st.aim({ pos, look, fov, blur }, this.cut ? 0 : rate, dt); this.cut = false
+  }
+  private arenaFrame(v: VenueScene, port: boolean, dt: number) {
+    const st = this.stage, here = arenaPlace(v), man = this.people[0], shot = arenaShot(v, { time: this.t, view: this.view, port, side: this.side })
+    this.group.position.copy(here.at); this.group.rotation.y = here.heading; if (man) man.m.rotation.x = here.slope * (this.view === 'back' ? -1 : 1)
+    v.portrait = this.lamp.set(this.view === 'back' ? 0.7 : -0.62, 0.42, this.view === 'back' ? 0.6 : 0.78).applyAxisAngle(UP, here.heading).normalize()
+    st.focus.copy(here.at); st.shadowRadius = 14; st.shift = NO_SHIFT; st.aim(shot, this.cut ? 0 : 1.6, dt); this.cut = false
   }
   recut() { this.cut = true }
   hide() { const v = this.stage.venue; if (v) v.portrait = null; this.clear(); this.key = ''; this.group.removeFromParent(); this.holder = null }

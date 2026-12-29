@@ -22,7 +22,11 @@ class Director {
   onQuality: ((q: Quality) => void) | null = null
   /** Test mode: time only moves through `advance`. */
   manual = false
+  /** A menu picture hides the whole scene: time and drawing stop until it is visible again. */
+  covered = false
   advance(sec: number, step = 1 / 60) { for (let t = 0; t < sec - 1e-6; t += step) { if (this.play) this.play.update(step); else this.show?.update(step); if (this.stage) this.stage.t += step } this.stage?.render(1e-4); for (const f of this.listeners) f(step) }
+  /** Draws the menu scene once while a picture still covers it, so that the first visible frame does not stall. */
+  prime() { if (!this.stage?.venue || this.play) return; this.show?.update(1 / 60); this.stage.render(1e-4) }
   attach(s: Stage) { this.stage = s; this.show = new Showcase(s) }
   onFrame(f: (dt: number) => void) { this.listeners.add(f); return () => { this.listeners.delete(f) } }
   /** Loads a venue behind a progress screen. Returns false when a newer request has replaced this one. */
@@ -45,6 +49,7 @@ class Director {
     const st = this.stage; if (!st || this.manual) return
     if (game().save.settings.saver) { this.carry += dt; if ((this.skip ^= 1)) return; dt = this.carry; this.carry = 0 }        // half the frame rate saves battery
     dt = Math.min(dt, 0.1)
+    if (this.covered && !this.play) { for (const f of this.listeners) f(dt); return }
     if (st.venue) { if (this.play) this.play.update(dt); else this.show?.update(dt) }
     st.render(this.play?.paused ? 0 : dt); for (const f of this.listeners) f(dt)
   }

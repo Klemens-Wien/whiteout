@@ -1,43 +1,20 @@
 import { FORMATS } from '../data/rules.ts'
-import { VENUES, rollConditions, venueById, type Venue } from '../data/venues.ts'
-import { director } from '../game/director.ts'
-import { look } from '../game/flow.ts'
+import { nationByCode } from '../data/nations.ts'
+import { VENUES, venueById } from '../data/venues.ts'
+import { emit } from '../game/events.ts'
 import { LESSONS, lessonMark } from '../game/lessons.ts'
-import { myAthlete } from '../game/quick.ts'
-import { suitsReady } from '../render/athlete/suits.ts'
-import type { Athlete } from '../sim/athlete.ts'
 import { TIER_NAME, nextEvent, type Career } from '../sim/career.ts'
 import { tableOf } from '../sim/season.ts'
-import type { Conditions } from '../sim/wind.ts'
-import { nationByCode } from '../data/nations.ts'
-import { game, roster, useGame, type Screen } from '../state/store.ts'
+import { game, useGame, type Screen } from '../state/store.ts'
+import { Tile } from './gallery/Gallery.tsx'
+import { heroAthlete, showOwnAthlete, useMenuStage } from './home/scene.ts'
+import { upcoming } from './home/nextEvent.ts'
 import { Flag, Icon, IconBtn } from './kit.tsx'
+import { Logo } from './Logo.tsx'
+import { NavIcon, type NavIconId } from './navIcons.tsx'
 
-/** Calm winter weather for every scene behind a menu: clear day, or the evening light of the start page. */
-export function menuDay(venue: Venue, weather: 'sun' | 'dusk' = 'sun'): Conditions {
-  const day = rollConditions(venue, 7)
-  return { ...day, weather, hour: 14, tempC: Math.min(-3, day.tempC), wind: { mean: 0.6, gust: 0.5, cross: 0.4 } }
-}
-/** Venue behind the menus: where the career continues, otherwise the first World Cup stop. */
-export async function openMenuVenue() {
-  const career = game().save.career, event = career && nextEvent(career), venue = event ? venueById(event.venue) : VENUES[0]!
-  await director.venue(venue, menuDay(venue, 'dusk'), 'race', 'NORDIC ELITE')
-  await showHero()
-}
-/** The own athlete in skiing gear and the best of the other class in jumping gear. */
-function heroPair(): [Athlete, Athlete] {
-  const own = game().save.career?.athlete ?? myAthlete()
-  return [own, roster().find((a) => a.gender !== own.gender)!]
-}
-export async function showHero() {
-  const career = game().save.career, [own, other] = heroPair()
-  await suitsReady([own.nation, other.nation])
-  if (game().screen !== 'home' || !director.show || !director.stage?.venue) return
-  director.show.side = 0.46
-  director.show.hero(look(own, 'xc', career?.bib ?? 1), look(other, 'jump', 2), `${own.id}${career?.helmet}`)
-}
+interface NavItem { icon: NavIconId; screen: Screen; tab?: string; name: string; note: string; id?: string }
 
-interface MenuItem { screen: Screen; tab?: string; name: string; note: string }
 function careerNote(career: Career | null): string {
   if (!career) return 'Vom Juniorencup in den Weltcup'
   const event = nextEvent(career)
@@ -49,34 +26,54 @@ function worldCupNote(): string {
   const next = series.events[series.index]
   return next ? `Als Nächstes ${venueById(next.venue).place}, ${FORMATS[next.format].short}` : 'Saison abgeschlossen'
 }
-const lessonsLeft = (seen: string[]) => LESSONS.filter((lesson) => !seen.includes(lessonMark(lesson.id))).length
+const isNew = (seen: string[]) => LESSONS.every((lesson) => !seen.includes(lessonMark(lesson.id)))
 
-function HeroCaption() {
+const NavButton = ({ item, big }: { item: NavItem; big?: boolean }) => <button type="button" id={item.id} className={big ? 'big' : undefined} onClick={() => { emit('click'); game().go(item.screen, item.tab ?? '') }}>
+  <NavIcon id={item.icon} /><span><b>{item.name}</b><small>{item.note}</small></span><Icon i="next" />
+</button>
+
+function MainNav() {
+  const career = useGame((s) => s.save.career), seen = useGame((s) => s.save.seen)
+  useGame((s) => s.save.series)
+  const first: NavItem = { id: 'play', icon: 'play', screen: 'modes', name: 'Spielen', note: isNew(seen) ? 'Alle Spielarten, mit Übungen' : 'Alle Spielarten' }
+  const items: NavItem[] = [
+    { id: 'career', icon: 'career', screen: 'career', name: 'Karriere', note: careerNote(career) },
+    { icon: 'cup', screen: 'series', tab: 'series', name: 'Weltcup', note: worldCupNote() },
+    { icon: 'quick', screen: 'quick', name: 'Schneller Wettbewerb', note: 'Ort wählen und starten' },
+    { icon: 'team', screen: 'comps', tab: 'team', name: 'Teamwettbewerb', note: 'Staffel, Teamsprint, Mixed' },
+  ]
+  return <nav className="mainnav" aria-label="Hauptmenü"><NavButton item={first} big />{items.map((item) => <NavButton key={item.name} item={item} />)}</nav>
+}
+const MORE: NavItem[] = [
+  { icon: 'athletes', screen: 'athletes', name: 'Athleten', note: 'Echte und erfundene Starter' },
+  { icon: 'venues', screen: 'venues', name: 'Austragungsorte', note: `${VENUES.filter((v) => v.real).length} Weltcuporte in 3D` },
+  { icon: 'stats', screen: 'stats', name: 'Statistiken', note: 'Bilanz und Bestmarken' },
+  { icon: 'settings', screen: 'settings', name: 'Einstellungen', note: 'Steuerung, Grafik, Ton' },
+]
+function OwnAthlete() {
   useGame((s) => s.save.quick); useGame((s) => s.save.career)
-  const [own] = heroPair(), series = game().save.series, standing = series && tableOf(series.points).find((t) => t.id === own.id)
-  return <button type="button" className="herocap" onClick={() => game().go('athletes', own.id === 'me' ? '' : 'pick')}>
-    <Flag n={own.nation} /><span><b>{own.first} {own.last}</b><small>{nationByCode(own.nation).name}{standing ? `, Weltcup Platz ${standing.rank}` : ''}</small></span>
+  const own = heroAthlete(), series = game().save.series, standing = series && tableOf(series.points).find((t) => t.id === own.id)
+  return <button type="button" className="own" onClick={() => { emit('click'); game().go('athletes', own.id === 'me' ? '' : 'pick') }}>
+    <Flag n={own.nation} /><span><b>{own.first} {own.last}</b><small>{standing ? `Weltcup, Platz ${standing.rank}` : nationByCode(own.nation).name}</small></span>
   </button>
 }
+function NextEvent() {
+  const next = upcoming(useGame((s) => s.save))
+  return <button type="button" className="nextevent" onClick={() => { emit('click'); next.open() }}>
+    <small>Als Nächstes</small><b>{next.venue.place}</b><span className="evline"><Flag n={next.venue.nation} />{next.event}</span><small>{next.when}</small><small>{next.weather}</small>
+  </button>
+}
+const POSTERS: { id: string; art: string; name: string; tab: string; gold?: boolean }[] = [
+  { id: 'jumping', art: 'jump', name: 'Skispringen', tab: 'jumping' }, { id: 'flying', art: 'fly', name: 'Skifliegen', tab: 'flying', gold: true }, { id: 'skiing', art: 'xc', name: 'Langlauf', tab: 'skiing' }, { id: 'training', art: 'training', name: 'Training', tab: 'training' },
+]
 
 export function Home() {
-  const career = useGame((s) => s.save.career), seen = useGame((s) => s.save.seen), go = useGame((s) => s.go), left = lessonsLeft(seen)
-  const items: MenuItem[] = [
-    { screen: 'series', tab: 'series', name: 'Weltcup', note: worldCupNote() },
-    { screen: 'quick', name: 'Schneller Bewerb', note: 'Ort, Format und Wetter wählen' },
-    { screen: 'athletes', name: 'Athleten', note: 'Echte und erfundene Starter' },
-    { screen: 'venues', name: 'Orte', note: `${VENUES.filter((v) => v.real).length} Weltcuporte in 3D` },
-    { screen: 'stats', name: 'Statistiken', note: 'Bilanz und Bestmarken' },
-    { screen: 'settings', name: 'Einstellungen', note: 'Steuerung, Grafik, Ton' },
-  ]
-  return <main className="home"><div className="shade" /><div className="menuwrap stack">
-    <h1 className="brand">NORDIC<span>ELITE</span></h1>
-    <div className="stack" style={{ gap: 8 }}>
-      <button type="button" id="play" className="slab" onClick={() => go('modes')}><span><b>Spielen</b><small>{left === LESSONS.length ? `Neu hier? ${LESSONS.length} kurze Übungen zeigen die Steuerung` : 'Alle Spielarten, Training und Übungen'}</small></span><Icon i="next" /></button>
-      <button type="button" id="career" className="slab second" onClick={() => go('career')}><span><b>Karriere</b><small>{careerNote(career)}</small></span><Icon i="next" /></button>
-      <nav className="menu" aria-label="Hauptmenü">{items.map((item) => <button type="button" key={item.screen} onClick={() => go(item.screen, item.tab ?? '')}><b>{item.name}</b><small>{item.note}</small></button>)}</nav>
-    </div></div>
-    <HeroCaption />
-    <div className="homehelp"><IconBtn i="help" label="So wird gespielt" on={() => go('help')} /></div>
+  useMenuStage(showOwnAthlete, [useGame((s) => s.save.quick)])
+  return <main className="home"><i className="homeveil" />
+    <h1 className="brand"><Logo /></h1><MainNav />
+    <nav className="morenav" aria-label="Weitere Seiten">{MORE.map((item) => <NavButton key={item.name} item={item} />)}</nav>
+    <div className="corner"><OwnAthlete /><IconBtn i="help" label="So wird gespielt" on={() => game().go('help')} /></div>
+    <NextEvent />
+    <div className="posters tiles" role="group" aria-label="Direkt zu">{POSTERS.map((p) => <Tile key={p.id} item={p} on={false} press={() => game().go('modes', p.tab)} />)}</div>
   </main>
 }

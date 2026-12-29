@@ -1,58 +1,57 @@
 import { MapCredits } from './MapCredits.tsx'
 import { useEffect, useState } from 'react'
 import { nationByCode } from '../data/nations.ts'
-import { VENUES, venueById, type Venue } from '../data/venues.ts'
+import { venueById, type Venue } from '../data/venues.ts'
 import { director } from '../game/director.ts'
 import { myAthlete } from '../game/quick.ts'
 import type { Part } from '../render/world/realgeo.ts'
 import { fmtNum } from '../sim/trial.ts'
 import { game, useGame } from '../state/store.ts'
-import { menuDay } from './Home.tsx'
+import { useBackdrop } from './backdrop/Backdrop.tsx'
+import { goUp } from './backTo.ts'
+import { PlaceGallery, isFlyingHill } from './gallery/PlaceGallery.tsx'
+import { menuDay } from './home/scene.ts'
 import { Btn, Facts, Flag, Page, Profile } from './kit.tsx'
 import { startPractice } from '../game/training.ts'
 import { preset, usualFormat } from './Quick.tsx'
-import { PlaceCard, SizeFilters, matches, type SizeFilter } from './select/PlacePicker.tsx'
+import { Feature } from './select/Feature.tsx'
 import { HillProfile } from './select/HillProfile.tsx'
 import { LoopSketch, loopOf } from './VenueSketch.tsx'
 
 type VenueTab = 'jump' | 'race' | 'facts'
 
-/** Tab format: "" for the list, "ruka" or "ruka:race" for one place. */
+/** Tab format: "" or "pick:ruka" for the gallery, "ruka" or "ruka:race" for one place. */
 export function Venues() {
   const [id, tab] = useGame((s) => s.tab).split(':')
+  if (id === 'pick') return <VenueList chosen={tab} />
   return id ? <VenueDetail venue={venueById(id)} tab={(tab as VenueTab | undefined) ?? 'jump'} /> : <VenueList />
 }
 
-const loopNote = (venue: Venue) => `Runde ${fmtNum(loopOf(venue).length / 1000, 2).replace(/0$/, '')} km, ${Math.round(loopOf(venue).climb)} Höhenmeter`
-function VenueGroup({ title, text, venues }: { title: string; text: string; venues: Venue[] }) {
-  if (!venues.length) return null
-  return <section className="stack" style={{ gap: 10 }}><h2>{title}</h2><p className="mute small">{text}</p>
-    <div className="placegrid">{venues.map((venue) => <PlaceCard key={venue.id} venue={venue} note={loopNote(venue)} on={() => game().go('venues', venue.id)} />)}</div></section>
-}
-function VenueList() {
-  const [filter, setFilter] = useState<SizeFilter>('all'), shown = VENUES.filter((v) => matches(v, filter))
-  return <Page title="Orte"><div className="stack"><SizeFilters value={filter} set={setFilter} />
-    <VenueGroup title="Weltcuporte" text="Schanzen und Loipen auf dem echten Gelände. Bilder und 3D-Ansicht stammen aus dem Spiel." venues={shown.filter((v) => v.real)} />
-    <VenueGroup title="Erfundene Orte" text="Bühne für Juniorencup, Kontinentalcup und Meisterschaften." venues={shown.filter((v) => !v.real)} />
-  </div></Page>
+const compete = (venue: Venue) => { preset({ venue: venue.id, hill: 0, ...usualFormat(venue.id) }); game().go('quick', 'event') }
+const tryHill = (venue: Venue) => void startPractice(myAthlete(game().save.quick.gender), venue.id, 0)
+function VenueList({ chosen = 'kulm' }: { chosen?: string }) {
+  const go = useGame((s) => s.go)
+  return <PlaceGallery title="Austragungsorte" value={chosen} pick={(venue) => go('venues', `pick:${venue.id}`)} back={goUp}
+    actions={(venue) => [{ label: 'In 3D ansehen', on: () => go('venues', venue.id) }, { label: 'Wettbewerb hier', on: () => compete(venue) }, { label: 'Probe springen', on: () => tryHill(venue) }]} />
 }
 
 /** Loads the scene beside the panel and sets the camera to the hill or to a flight along the loop. */
 function useVenuePreview(venue: Venue, part: Part) {
+  const [live, setLive] = useState(false)
+  useBackdrop(live ? null : `place:${venue.id}`, 'open')
   useEffect(() => {
     let current = true
-    const show = () => { if (!current || !director.show) return; director.show.side = 0.42; if (part === 'jump') director.show.hillShot(); else director.show.tour() }
+    const show = () => { if (!current || !director.show) return; director.show.side = 0.42; if (part === 'jump') director.show.hillShot(); else director.show.tour(); director.prime(); setLive(true) }
     void director.preview(venue, menuDay(venue), part).then((ok) => { if (ok) show() })
     return () => { current = false }
   }, [venue, part])
 }
 function VenueDetail({ venue, tab }: { venue: Venue; tab: VenueTab }) {
-  const go = useGame((s) => s.go), quick = useGame((s) => s.save.quick), part: Part = tab === 'race' ? 'race' : 'jump'
+  const go = useGame((s) => s.go), part: Part = tab === 'race' ? 'race' : 'jump'
   useVenuePreview(venue, part)
-  const compete = () => { preset({ venue: venue.id, hill: 0, ...usualFormat(venue.id) }); go('quick', 'event') }
-  return <Page half="l" title={venue.place} back={() => go('venues')} right={<Flag n={venue.nation} />}
+  return <Page half="l" title={venue.place} back={() => go('venues', `pick:${venue.id}`)} right={<Flag n={venue.nation} />}
     tabs={{ v: tab, items: [['jump', 'Schanze'], ['race', 'Langlauf'], ['facts', 'Daten und Quellen']], set: (next) => go('venues', `${venue.id}:${next}`) }}
-    foot={<><span className="sp" /><Btn on={() => startPractice(myAthlete(quick.gender), venue.id, 0)}>Probe springen</Btn><Btn pri id="start" on={compete}>Bewerb hier</Btn></>}>
+    foot={<><span className="sp" /><Btn on={() => tryHill(venue)}>Probe springen</Btn><Btn pri id="start" on={() => compete(venue)}>Wettbewerb hier</Btn></>}>
     {tab === 'jump' && <HillPanel venue={venue} />}
     {tab === 'race' && <LoopPanel venue={venue} />}
     {tab === 'facts' && <FactPanel venue={venue} />}
@@ -61,6 +60,7 @@ function VenueDetail({ venue, tab }: { venue: Venue; tab: VenueTab }) {
 
 const HillPanel = ({ venue }: { venue: Venue }) => <div className="stack">
   <p>{venue.blurb}</p>
+  {isFlyingHill(venue) && <Feature />}
   {venue.hills.map((hill) => <section key={hill.name} className="stack" style={{ gap: 8 }}>
     <h2>{hill.name}</h2>
     <Facts list={[['K-Punkt', `${hill.k} m`], ['Hillsize', `${hill.hs} m`], ['Bauart', hill.tag]]} />

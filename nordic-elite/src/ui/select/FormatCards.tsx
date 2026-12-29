@@ -3,6 +3,8 @@ import type { Venue } from '../../data/venues.ts'
 import { emit } from '../../game/events.ts'
 import type { Gender } from '../../sim/athlete.ts'
 import { fmtNum } from '../../sim/trial.ts'
+import { artUrl } from '../backdrop/Backdrop.tsx'
+import { FORMAT_STORY } from '../gallery/formats.ts'
 import { FormatSketch } from './icons.tsx'
 
 const HOW: Record<FormatId, string> = {
@@ -23,6 +25,6 @@ export function distanceText(format: FormatDef, { gender, length, venue }: Raced
 export function FormatCards({ value, set, raced }: { value: FormatId | null; set: (format: FormatId) => void; raced: Raced }) {
   return <div className="stack">{GROUPS.map(([name, ids]) => <div className="field" key={name}><span className="lab">{name}</span>
     <div className="formats" role="group" aria-label={`Format, ${name}`}>{ids.map((id) => <button type="button" key={id} className={`fcard${id === value ? ' on' : ''}`} aria-pressed={id === value} onClick={() => { emit('click'); set(id) }}>
-      <FormatSketch format={FORMATS[id]} /><b>{id === 'gundersen2' ? 'Zwei Sprünge' : FORMATS[id].name}</b><small>{distanceText(FORMATS[id], raced)}. {HOW[id]}</small>
+      <span className="fart"><img src={artUrl(FORMAT_STORY[id].art, 'small')} alt="" loading="lazy" decoding="async" /><FormatSketch format={FORMATS[id]} /></span><b>{FORMAT_STORY[id].name ?? FORMATS[id].name}</b><small>{distanceText(FORMATS[id], raced)}. {HOW[id]}</small>
     </button>)}</div></div>)}</div>
 }

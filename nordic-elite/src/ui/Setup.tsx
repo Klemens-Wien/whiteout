@@ -1,31 +1,19 @@
 import { useState } from 'react'
-import { VENUES } from '../data/venues.ts'
 import { myAthlete } from '../game/quick.ts'
 import { hashSeed } from '../sim/rng.ts'
 import { makeSeries } from '../sim/season.ts'
 import { game, useGame } from '../state/store.ts'
+import { COMP_TABS, CompGallery, type CompTab } from './gallery/CompGallery.tsx'
 import { Btn, Page, Seg } from './kit.tsx'
 import { OwnCup } from './OwnCup.tsx'
-import { preset } from './Quick.tsx'
 import { AthletePick, ClassPick, LENGTHS, LEVELS } from './select/common.tsx'
-import { Feature } from './select/Feature.tsx'
-import { FormatCards } from './select/FormatCards.tsx'
 
-const EXTRA: [string, string, Parameters<typeof preset>[0]][] = [
-  ['Juniorenrennen', 'Der Nachwuchs auf der Normalschanze.', { format: 'gundersen', cup: 'junior', venue: 'oberwaldau', hill: 0 }],
-  ['Nationale Meisterschaft', 'Nur Starter aus dem eigenen Land.', { format: 'gundersen', cup: 'nation' }],
-]
-/** One competition: choose the format here, place and weather on the next page. */
-function Singles() {
-  const go = useGame((s) => s.go), length = useGame((s) => s.save.settings.length), gender = useGame((s) => s.save.quick.gender)
-  const open = (p: Parameters<typeof preset>[0]) => { preset(p); go('quick') }
-  return <div className="stack"><Feature /><FormatCards value={null} set={(format) => open({ format, cup: 'world' })} raced={{ gender, length, venue: VENUES[0]! }} />
-    <div className="field"><span className="lab">Eigene Starterfelder</span><div className="pick">{EXTRA.map(([name, text, choice]) => <button type="button" key={name} onClick={() => open(choice)}><span><b>{name}</b><span className="mute small">{text}</span></span></button>)}</div></div></div>
-}
+/** Championships and own tournaments; single competitions have a gallery of their own. */
 export function Comps() {
-  const tab = useGame((s) => s.tab) || 'series', go = useGame((s) => s.go), cup = useGame((s) => s.save.cup), open = cup && cup.index < cup.events.length
-  return <Page title="Wettbewerbe" tabs={{ v: tab, items: [['series', 'Turniere'], ['single', 'Einzelbewerbe'], ['own', 'Eigenes Turnier']], set: (t) => go('comps', t) }}>
-    {tab === 'own' ? <OwnCup /> : tab === 'single' ? <Singles />
+  const [tab, value] = (useGame((s) => s.tab) || 'series').split(':') as [string, string | undefined], go = useGame((s) => s.go), cup = useGame((s) => s.save.cup), open = cup && cup.index < cup.events.length
+  if (COMP_TABS.some(([id]) => id === tab)) return <CompGallery tab={tab as CompTab} value={value ?? ''} />
+  return <Page title={tab === 'own' ? 'Eigenes Turnier' : 'Titelkämpfe'} art={tab === 'own' ? 'own' : 'champ'} tabs={{ v: tab, items: [['series', 'Titelkämpfe'], ['own', 'Eigenes Turnier']], set: (t) => go('comps', t) }}>
+    {tab === 'own' ? <OwnCup />
       : <div className="stack">{open && <button type="button" className="slab" onClick={() => go('series', 'cup')}><span><b>{cup.name} fortsetzen</b><small>Bewerb {cup.index + 1} von {cup.events.length}: {cup.events[cup.index]!.name}</small></span></button>}
         <NewSeries kinds={[['champ', 'Weltmeisterschaft', 'Fünf Bewerbe an einem Ort: zwei Einzel, Massenstart, Mixed und Team. Es zählen Medaillen.'], ['tour', 'Seefeld-Triple', 'Drei Tage in Seefeld, ein Gesamtsieg.']]} replace={!!open} /></div>}
   </Page>

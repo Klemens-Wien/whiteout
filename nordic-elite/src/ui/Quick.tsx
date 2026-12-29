@@ -1,18 +1,18 @@
 import { useState } from 'react'
 import { FORMATS, type FormatId } from '../data/rules.ts'
-import { venueById, type Venue } from '../data/venues.ts'
+import { venueById } from '../data/venues.ts'
+import { emit } from '../game/events.ts'
 import { startQuick } from '../game/quick.ts'
 import type { CupId } from '../sim/season.ts'
-import { fmtNum } from '../sim/trial.ts'
 import { useGame } from '../state/store.ts'
-import { Btn, Facts, Page, Seg, WEATHER } from './kit.tsx'
+import { goUp } from './backTo.ts'
+import { FORMAT_STORY } from './gallery/formats.ts'
+import { PlaceGallery } from './gallery/PlaceGallery.tsx'
+import { Btn, Page, Seg, WEATHER } from './kit.tsx'
 import { AthletePick, ClassPick, LENGTHS, LEVELS } from './select/common.tsx'
 import { FormatCards, distanceText } from './select/FormatCards.tsx'
-import { HillCards } from './select/HillCards.tsx'
 import type { WeatherPickId } from './select/icons.tsx'
-import { PlacePicker } from './select/PlacePicker.tsx'
 import { WeatherCards } from './select/WeatherCards.tsx'
-import { loopOf } from './VenueSketch.tsx'
 
 interface Choice { venue: string; hill: number; format: FormatId; weather: WeatherPickId; cup: CupId }
 let memory: Choice = { venue: 'ruka', hill: 0, format: 'gundersen', weather: 'auto', cup: 'world' }
@@ -30,22 +30,21 @@ export function Quick() {
   const [choice, setChoice] = useState(memory), up = (p: Partial<Choice>) => { memory = { ...choice, ...p }; setChoice(memory) }
   const venue = venueById(choice.venue), hill = venue.hills[choice.hill]!, format = FORMATS[choice.format], next = STEPS[STEPS.findIndex(([id]) => id === step) + 1]
   const weather = choice.weather === 'auto' ? 'Zufallswetter' : WEATHER[choice.weather]
-  return <Page title="Schneller Bewerb" tabs={{ v: step, items: STEPS, set: (t) => go('quick', t) }} foot={<>
+  if (step === 'place') return <PlaceStep choice={choice} up={up} />
+  return <Page title="Schneller Wettbewerb" art={`place:${venue.id}`} tabs={{ v: step, items: STEPS, set: (t) => go('quick', t) }} foot={<>
     <p className="summary grow"><b>{venue.place}, HS {hill.hs}</b><small>{format.name}, {distanceText(format, { gender, length, venue })}, {weather}</small></p>
     {next && <Btn on={() => go('quick', next[0])}>Weiter</Btn>}<Btn pri id="start" on={() => void startQuick(choice)}>Zum Wettbewerb</Btn></>}>
-    {step === 'place' && <PlaceStep venue={venue} hill={choice.hill} up={up} />}
     {step === 'event' && <div className="stack"><FormatCards value={choice.format} set={(id) => up({ format: id })} raced={{ gender, length, venue }} /><WeatherCards value={choice.weather} set={(id) => up({ weather: id })} /></div>}
     {step === 'field' && <FieldStep cup={choice.cup} up={up} />}
   </Page>
 }
 
-function PlaceStep({ venue, hill, up }: { venue: Venue; hill: number; up: (p: Partial<Choice>) => void }) {
-  const loop = loopOf(venue)
-  return <div className="stack">
-    <PlacePicker value={venue.id} pick={(v) => up({ venue: v.id, hill: 0, ...usualFormat(v.id) })} />
-    <div className="cols"><HillCards venue={venue} value={hill} set={(index) => up({ hill: index })} />
-      <section className="stack"><p>{venue.blurb}</p><Facts list={[['Seehöhe', `${venue.altitude} m`], ['Runde', `${fmtNum(loop.length / 1000, 2).replace(/0$/, '')} km`], ['Anstieg', `${Math.round(loop.climb)} m`]]} /></section></div>
-  </div>
+/** The place as a full picture; places with two hills offer both beside the buttons. */
+function PlaceStep({ choice, up }: { choice: Choice; up: (p: Partial<Choice>) => void }) {
+  const go = useGame((s) => s.go), { hills } = venueById(choice.venue)
+  const hillPick = hills.length > 1 && <div className="chips" role="group" aria-label="Schanze">{hills.map((hill, i) => <button type="button" key={hill.name} className={i === choice.hill ? 'on' : ''} aria-pressed={i === choice.hill} onClick={() => { emit('click'); up({ hill: i }) }}>HS {hill.hs}</button>)}</div>
+  return <PlaceGallery title={`${FORMAT_STORY[choice.format].name ?? FORMATS[choice.format].name}: Ort wählen`} value={choice.venue} pick={(venue) => up({ venue: venue.id, hill: 0 })} back={goUp} extra={hillPick}
+    actions={() => [{ label: 'Weiter', on: () => go('quick', 'event') }, { label: 'Zum Wettbewerb', id: 'start', on: () => void startQuick(choice) }]} />
 }
 function FieldStep({ cup, up }: { cup: CupId; up: (p: Partial<Choice>) => void }) {
   const settings = useGame((s) => s.save.settings), setting = useGame((s) => s.setting), gender = useGame((s) => s.save.quick.gender)

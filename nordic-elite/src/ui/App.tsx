@@ -13,7 +13,8 @@ import { CareerScreen, Create } from './Career.tsx'
 import { EventScreen } from './Event.tsx'
 import { JumpHudView } from './hud/JumpHud.tsx'
 import { RaceHudView } from './hud/RaceHud.tsx'
-import { Home, openMenuVenue, showHero } from './Home.tsx'
+import { Backdrop } from './backdrop/Backdrop.tsx'
+import { Home } from './Home.tsx'
 import { Btn } from './kit.tsx'
 import { Modes } from './Modes.tsx'
 import { Venues } from './Venues.tsx'
@@ -34,7 +35,7 @@ function Loop() {
   const gl = useThree((s) => s.gl), camera = useThree((s) => s.camera) as THREE.PerspectiveCamera, size = useThree((s) => s.size), setDpr = useThree((s) => s.setDpr), stage = useMemo(() => new Stage(gl, camera), [gl, camera])
   useEffect(() => {
     director.attach(stage); let q = pickQuality(); const dpr = (k: number) => setDpr(Math.min(devicePixelRatio, q.dpr) * k); stage.onScale = dpr; director.onQuality = (n) => { q = n; dpr(stage.scale) }; dpr(1)
-    game().set({ ready: true }); void openMenuVenue(); return () => stage.dispose()
+    game().set({ ready: true }); return () => stage.dispose()
   }, [stage, setDpr])
   useEffect(() => { stage.resize(size.width, size.height) }, [stage, size])
   useFrame((_, dt) => director.frame(dt), 1)
@@ -59,12 +60,13 @@ export const Screens = () => {
   }
 }
 export function App() {
-  const load = useGame((s) => s.loading), toast = useGame((s) => s.toast), paused = useGame((s) => s.paused), screen = useGame((s) => s.screen), err = useGame((s) => s.error), ready = useGame((s) => s.ready), idle = load === null
+  const load = useGame((s) => s.loading), toast = useGame((s) => s.toast), paused = useGame((s) => s.paused), screen = useGame((s) => s.screen), err = useGame((s) => s.error)
   useEffect(() => { startAudio(); startSpeaker(); const p = () => { const g = game(); if (g.screen === 'play' && director.play && !g.loading && g.session?.phase !== 'card' && g.session?.phase !== 'trialcard') { const v = !g.paused; g.set({ paused: v }); director.play.paused = v } }; const uninstall = installControls(p); const hid = () => { if (document.hidden && !game().paused) p() }; document.addEventListener('visibilitychange', hid); return () => { document.removeEventListener('visibilitychange', hid); uninstall() } }, [])
-  useEffect(() => { rememberSetup(screen); hushSpeaker(); if (screen === 'home' && ready && director.show && director.stage?.venue) { director.stop(); void showHero() } }, [screen, ready, idle])
+  useEffect(() => { rememberSetup(screen); hushSpeaker(); if (screen === 'home') director.stop() }, [screen])
   useEffect(() => { if (screen === 'play') suggestLandscape() }, [screen])
   return <>
     <Canvas className="gl" style={{ position: 'fixed', inset: 0 }} dpr={1} gl={{ antialias: true, powerPreference: 'high-performance', alpha: false, stencil: false }} onCreated={({ gl }) => { gl.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); game().set({ error: 'Die Grafik wurde vom Gerät angehalten. Lade die Seite neu, dein Spielstand ist gesichert.' }) }) }} fallback={<p style={{ padding: 20 }}>Dieser Browser kann kein WebGL 2. NORDIC ELITE braucht es für die 3D-Darstellung.</p>}><Loop /></Canvas>
+    <Backdrop playing={screen === 'play'} />
     {(!load || load.beside) && <Screens />}
     {load?.beside && <div className="loadbeside" role="status"><span>{load.text} wird geladen</span><i style={{ '--w': `${Math.round(load.f * 100)}%` } as never} /></div>}
     {load && !load.beside && <div className="load" role="status"><h1>{load.text}</h1><i style={{ '--w': `${Math.round(load.f * 100)}%` } as never} /></div>}

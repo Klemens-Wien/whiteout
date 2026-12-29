@@ -4,7 +4,10 @@ import { director } from '../game/director.ts'
 import { emit } from '../game/events.ts'
 import { SKILL_KEYS, SKILL_LABEL, type Skills } from '../sim/athlete.ts'
 import type { Course } from '../sim/course.ts'
-import { game, type Screen } from '../state/store.ts'
+import { useGame } from '../state/store.ts'
+import { useBackdrop, type Art } from './backdrop/Backdrop.tsx'
+import { PAGE_ART } from './backdrop/pages.ts'
+import { goUp } from './backTo.ts'
 
 const flags = new Map<string, string>()
 const flagUrl = (code: string) => { let u = flags.get(code); if (!u) { const c = document.createElement('canvas'); c.width = 60; c.height = 40; drawFlag(c.getContext('2d')!, nationByCode(code).flag, 0, 0, 60, 40); flags.set(code, (u = c.toDataURL())) } return u }
@@ -22,13 +25,13 @@ const Tabs = ({ v, items, set }: { v: string; items: [string, string][]; set: (v
   useEffect(() => { const n = nav.current, b = n?.querySelector<HTMLElement>('.on'); if (n && b) n.scrollLeft = b.offsetLeft - n.clientWidth / 2 + b.offsetWidth / 2 }, [v])
   return <nav className="tabs" ref={nav}>{items.map(([k, t]) => <button type="button" key={k} className={v === k ? 'on' : ''} aria-current={v === k} onClick={tap(() => set(k))}>{t}</button>)}</nav>
 }
-/** Screens that were opened from "Spielen" lead back there. */
-const PARENT: Partial<Record<Screen, Screen>> = { comps: 'modes', training: 'modes', tutorial: 'modes', ranks: 'modes' }
-const goUp = () => game().go(PARENT[game().screen] ?? 'home')
-export function Page({ title, back, right, tabs, foot, children, half, behind }: { title: string; back?: () => void; right?: ReactNode; tabs?: { v: string; items: [string, string][]; set: (v: string) => void }; foot?: ReactNode; children: ReactNode; half?: 'l' | 'r'; behind?: ReactNode }) {
+/** Pages with a live scene choose their own backdrop. */
+const usePageArt = (art: Art | undefined) => useBackdrop(art, 'read')
+export function Page({ title, back, right, tabs, foot, children, half, behind, art }: { art?: Art | null; title: string; back?: () => void; right?: ReactNode; tabs?: { v: string; items: [string, string][]; set: (v: string) => void }; foot?: ReactNode; children: ReactNode; half?: 'l' | 'r'; behind?: ReactNode }) {
+  const screen = useGame((s) => s.screen); usePageArt(half ? undefined : art ?? PAGE_ART[screen] ?? 'own')
   const head = <header className="head"><IconBtn i="back" label="Zurück" on={back ?? goUp} /><h1>{title}</h1>{right}</header>
   const nav = tabs && <Tabs {...tabs} />
-  if (half) return <main className={`page half ${half}`}>{behind}<div style={{ background: 'linear-gradient(#0a1424d0,#0a142400)' }} className="head">{head.props.children}</div><section className="panel">{nav}{children}</section>{foot ? <footer className="foot">{foot}</footer> : <span />}</main>
+  if (half) return <main className={`page half ${half}`}>{behind}<div className="head">{head.props.children}</div><section className="panel">{nav}{children}</section>{foot ? <footer className="foot">{foot}</footer> : <span />}</main>
   return <main className="page"><div>{head}{nav}</div><div className="body"><div className="wrap">{children}</div></div>{foot ? <footer className="foot">{foot}</footer> : <span />}</main>
 }
 export interface RowData { key: string; pl: ReactNode; nation?: string; name: string; sub?: string; v: ReactNode; v2?: ReactNode; me?: boolean; top?: boolean; medal?: number; cut?: boolean; on?: () => void }

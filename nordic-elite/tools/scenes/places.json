@@ -1,0 +1,466 @@
+{
+ "ruka": {
+  "venue": "ruka",
+  "part": "jump",
+  "weather": "dusk",
+  "hour": 15,
+  "frame": "hill",
+  "at": 0,
+  "cast": [],
+  "cam": {
+   "pos": [
+    -66,
+    16,
+    258
+   ],
+   "look": [
+    18,
+    6,
+    64
+   ],
+   "fov": 46,
+   "blur": 0
+  },
+  "focus": [
+   0,
+   0,
+   127
+  ],
+  "shadow": 127
+ },
+ "granasen": {
+  "venue": "granasen",
+  "part": "jump",
+  "weather": "night",
+  "hour": 19,
+  "frame": "hill",
+  "at": 0,
+  "cast": [],
+  "cam": {
+   "pos": [
+    76,
+    20,
+    234
+   ],
+   "look": [
+    -11,
+    14,
+    36
+   ],
+   "fov": 50,
+   "blur": 0
+  },
+  "focus": [
+   0,
+   0,
+   126
+  ],
+  "shadow": 126
+ },
+ "lillehammer": {
+  "venue": "lillehammer",
+  "part": "jump",
+  "weather": "bright",
+  "hour": 12,
+  "frame": "hill",
+  "at": 0,
+  "cast": [],
+  "cam": {
+   "pos": [
+    29,
+    22,
+    264
+   ],
+   "look": [
+    -7,
+    10,
+    55
+   ],
+   "fov": 50,
+   "blur": 0
+  },
+  "focus": [
+   0,
+   0,
+   127
+  ],
+  "shadow": 127
+ },
+ "ramsau": {
+  "venue": "ramsau",
+  "part": "jump",
+  "weather": "sun",
+  "hour": 11,
+  "frame": "hill",
+  "at": 0,
+  "cast": [],
+  "cam": {
+   "pos": [
+    -84,
+    20,
+    150
+   ],
+   "look": [
+    14,
+    8,
+    34
+   ],
+   "fov": 50,
+   "blur": 0
+  },
+  "focus": [
+   0,
+   0,
+   95
+  ],
+  "shadow": 95
+ },
+ "seefeld": {
+  "venue": "seefeld",
+  "part": "jump",
+  "weather": "bright",
+  "hour": 14,
+  "frame": "hill",
+  "at": 0,
+  "cast": [],
+  "cam": {
+   "pos": [
+    -29,
+    16,
+    215
+   ],
+   "look": [
+    6,
+    10,
+    44
+   ],
+   "fov": 48,
+   "blur": 0
+  },
+  "focus": [
+   0,
+   0,
+   102
+  ],
+  "shadow": 102
+ },
+ "fiemme": {
+  "venue": "fiemme",
+  "part": "jump",
+  "weather": "dusk",
+  "hour": 16,
+  "frame": "hill",
+  "at": 0,
+  "cast": [],
+  "cam": {
+   "pos": [
+    37,
+    24,
+    254
+   ],
+   "look": [
+    -9,
+    12,
+    46
+   ],
+   "fov": 50,
+   "blur": 0
+  },
+  "focus": [
+   0,
+   0,
+   129
+  ],
+  "shadow": 129
+ },
+ "oberstdorf": {
+  "venue": "oberstdorf",
+  "part": "jump",
+  "weather": "night",
+  "hour": 19,
+  "frame": "hill",
+  "at": 0,
+  "cast": [],
+  "cam": {
+   "pos": [
+    18,
+    24,
+    239
+   ],
+   "look": [
+    0,
+    22,
+    36
+   ],
+   "fov": 54,
+   "blur": 0
+  },
+  "focus": [
+   0,
+   0,
+   127
+  ],
+  "shadow": 127
+ },
+ "schonach": {
+  "venue": "schonach",
+  "part": "jump",
+  "weather": "cloud",
+  "hour": 11,
+  "frame": "hill",
+  "at": 0,
+  "cast": [],
+  "cam": {
+   "pos": [
+    -22,
+    14,
+    195
+   ],
+   "look": [
+    5,
+    8,
+    41
+   ],
+   "fov": 46,
+   "blur": 0
+  },
+  "focus": [
+   0,
+   0,
+   96
+  ],
+  "shadow": 96
+ },
+ "lakeplacid": {
+  "venue": "lakeplacid",
+  "part": "jump",
+  "weather": "sun",
+  "hour": 9,
+  "frame": "hill",
+  "at": 0,
+  "cast": [],
+  "cam": {
+   "pos": [
+    34,
+    22,
+    244
+   ],
+   "look": [
+    -7,
+    12,
+    43
+   ],
+   "fov": 50,
+   "blur": 0
+  },
+  "focus": [
+   0,
+   0,
+   120
+  ],
+  "shadow": 120
+ },
+ "kulm": {
+  "venue": "kulm",
+  "part": "jump",
+  "weather": "dusk",
+  "hour": 15,
+  "frame": "hill",
+  "at": 0,
+  "cast": [],
+  "cam": {
+   "pos": [
+    -33,
+    16,
+    292
+   ],
+   "look": [
+    5,
+    46,
+    13
+   ],
+   "fov": 56,
+   "blur": 0
+  },
+  "focus": [
+   0,
+   0,
+   176
+  ],
+  "shadow": 176
+ },
+ "adlerjoch": {
+  "venue": "adlerjoch",
+  "part": "jump",
+  "weather": "sun",
+  "hour": 14,
+  "frame": "hill",
+  "at": 0,
+  "cast": [],
+  "cam": {
+   "pos": [
+    65,
+    18,
+    252
+   ],
+   "look": [
+    -9,
+    10,
+    45
+   ],
+   "fov": 48,
+   "blur": 0
+  },
+  "focus": [
+   0,
+   0,
+   126
+  ],
+  "shadow": 126
+ },
+ "skarvdal": {
+  "venue": "skarvdal",
+  "part": "jump",
+  "weather": "fog",
+  "hour": 10,
+  "frame": "hill",
+  "at": 0,
+  "cast": [],
+  "cam": {
+   "pos": [
+    -62,
+    14,
+    256
+   ],
+   "look": [
+    9,
+    10,
+    46
+   ],
+   "fov": 48,
+   "blur": 0
+  },
+  "focus": [
+   0,
+   0,
+   128
+  ],
+  "shadow": 128
+ },
+ "oberwaldau": {
+  "venue": "oberwaldau",
+  "part": "jump",
+  "weather": "cloud",
+  "hour": 12,
+  "frame": "hill",
+  "at": 0,
+  "cast": [],
+  "cam": {
+   "pos": [
+    64,
+    16,
+    197
+   ],
+   "look": [
+    -7,
+    8,
+    36
+   ],
+   "fov": 48,
+   "blur": 0
+  },
+  "focus": [
+   0,
+   0,
+   102
+  ],
+  "shadow": 102
+ },
+ "lumivaara": {
+  "venue": "lumivaara",
+  "part": "jump",
+  "weather": "night",
+  "hour": 19,
+  "frame": "hill",
+  "at": 0,
+  "cast": [],
+  "cam": {
+   "pos": [
+    -74,
+    18,
+    239
+   ],
+   "look": [
+    9,
+    10,
+    44
+   ],
+   "fov": 50,
+   "blur": 0
+  },
+  "focus": [
+   0,
+   0,
+   124
+  ],
+  "shadow": 124
+ },
+ "planjava": {
+  "venue": "planjava",
+  "part": "jump",
+  "weather": "dusk",
+  "hour": 15,
+  "frame": "hill",
+  "at": 0,
+  "cast": [],
+  "cam": {
+   "pos": [
+    -104,
+    24,
+    261
+   ],
+   "look": [
+    17,
+    14,
+    31
+   ],
+   "fov": 52,
+   "blur": 0
+  },
+  "focus": [
+   0,
+   0,
+   146
+  ],
+  "shadow": 146
+ },
+ "yukigamine": {
+  "venue": "yukigamine",
+  "part": "jump",
+  "weather": "bright",
+  "hour": 15,
+  "frame": "hill",
+  "at": 0,
+  "cast": [],
+  "cam": {
+   "pos": [
+    18,
+    24,
+    236
+   ],
+   "look": [
+    -7,
+    12,
+    46
+   ],
+   "fov": 50,
+   "blur": 0
+  },
+  "focus": [
+   0,
+   0,
+   129
+  ],
+  "shadow": 129
+ }
+}
