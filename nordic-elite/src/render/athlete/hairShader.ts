@@ -10,10 +10,10 @@ vec3 strands_(vec2 uv) {
   float n = floor(uv.x), x = clamp(fract(uv.x) / .94, 0., 1.), t = uv.y, w = fwidth(uv.x), near = smoothstep(.20, .05, w), own = hs_(n + 3.), edge = min(x, 1. - x) * 2.;
   float id = floor(x * 11.) + n * 11., one = hs_(id), aa = max(fwidth(t), .02);
   float tone = ns_(uv.x * 15. + t * 1.2 + own * 9.) * .55 + ns_(uv.x * 41. - t * .7) * .45;
-  float end = .60 + .52 * one - .34 * (1. - smoothstep(0., .5, edge)), root = .10 * hs_(id + 5.) * smoothstep(.6, 0., edge);
-  float cover = smoothstep(end + aa, end - aa, t) * smoothstep(root - aa, root + aa, t + .001);
+  float end = .58 + .38 * one - .34 * (1. - smoothstep(0., .5, edge)), fine = mix(.42, ns_(uv.x * 34. + own * 7.), smoothstep(.09, .03, w)), root = .12 * fine * fine + .03 * hs_(id + 5.) + .05 * smoothstep(.5, 0., edge);
+  float cover = smoothstep(end + aa, end - aa, t) * smoothstep(root - .02, root + .04 + aa, t);
   float gap = smoothstep(.45, 1., abs(fract(x * 11.) - .5) * 2.) * smoothstep(.15, .95, t) * (.35 + .65 * step(edge, .5));
-  return vec3((.74 + .52 * mix(.5, tone, near)) * (.92 + .16 * own) * mix(.88, 1.03, smoothstep(0., .4, t)), mix(smoothstep(1.02, .86, t), cover * (1. - gap * .85), near), tone - .5);
+  return vec3((.74 + .52 * mix(.5, tone, near)) * (.965 + .07 * own) * mix(.88, 1.03, smoothstep(0., .4, t)), mix(smoothstep(1.02, .86, t), cover * (1. - gap * .85), near), tone - .5);
 }`
 
 /** Moves strands: short hair trembles, a tail or a braid swings with the head. uSwing in metres, model space. */
@@ -32,7 +32,7 @@ export const HAIR_LIGHT = /* glsl */ `
     if (dot(along_, along_) > 1e-14 && fwidth(floor(vHair.x)) < .5) {
       along_ = normalize(along_); float seen_ = dot(reflectedLight.directDiffuse, vec3(.333)) / max(dot(diffuseColor.rgb, vec3(.333)), .01);
       float a_ = dot(normalize(along_ + normal * (hair_.z * .5 + .06)), half_), b_ = dot(normalize(along_ + normal * (hair_.z * .7 - .16)), half_);
-      outgoingLight += seen_ * (vec3(.055) * pow(max(0., 1. - a_ * a_), 46.) + diffuseColor.rgb * .75 * pow(max(0., 1. - b_ * b_), 11.));
+      outgoingLight += seen_ * (vec3(.055) * pow(max(0., 1. - a_ * a_), 46.) + diffuseColor.rgb * .52 * pow(max(0., 1. - b_ * b_), 5.));
     }
   }
 #endif`

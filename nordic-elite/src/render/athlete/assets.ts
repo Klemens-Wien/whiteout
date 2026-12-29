@@ -11,6 +11,8 @@ export interface AthleteAssets {
   meshes: Record<Gender, Record<string, THREE.BufferGeometry>>
   suitShade: THREE.Texture; folds: Record<'jump' | 'xc', THREE.Texture>; headAlbedo: THREE.Texture; headMask: THREE.Texture; headNormal: THREE.Texture; bibFolds: THREE.Texture
 }
+/** The collar is built in six rings from below to the rim, the last one is its inner side. */
+const COLLAR_OUTSIDE = 5 / 6
 /** Headwear sits outside the hair. */
 function fit(M: Record<string, THREE.BufferGeometry>, g: Gender) {
   const z0 = RIG[g].joints.head![2] + 0.008
@@ -22,7 +24,7 @@ function fit(M: Record<string, THREE.BufferGeometry>, g: Gender) {
     for (let i = 0; i < p.count; i++) if (Math.round(id.getX(i)) === 14 && p.getY(i) > y0 - 0.02 && Math.abs(p.getX(i)) < 0.09) at.push(i)
     if (!at.length) continue
     const lo = Math.min(...at.map((i) => p.getY(i))), hi = Math.max(...at.map((i) => p.getY(i))), zs = at.map((i) => p.getZ(i)), mz = (Math.min(...zs) + Math.max(...zs)) / 2
-    for (const i of at) { const a = Math.atan2(p.getX(i), p.getZ(i) - mz), v = (p.getY(i) - lo) / (hi - lo), r = 1 + 0.07 * (1 - v) ** 2; p.setXYZ(i, Math.sin(a) * rx * r, y0 + (y1 - 0.007 * Math.cos(a) - y0) * v, z + Math.cos(a) * rz * r) }
+    at.forEach((i, k) => { const a = Math.atan2(p.getX(i), p.getZ(i) - mz), v = (p.getY(i) - lo) / (hi - lo), r = k < at.length * COLLAR_OUTSIDE ? 1 + 0.07 * (1 - v) ** 2 : 0.93; p.setXYZ(i, Math.sin(a) * rx * r, y0 + (y1 - 0.007 * Math.cos(a) - y0) * v, z + Math.cos(a) * rz * r) })
     p.needsUpdate = true
   }
 }

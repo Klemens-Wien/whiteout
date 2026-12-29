@@ -3,18 +3,19 @@ Usage: build_national_suits.py <public/assets>   Output: suits/<CODE>.webp (grey
 import sys, os, json
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from scipy.ndimage import distance_transform_edt
+from multiprocessing import Pool
+from scipy.ndimage import distance_transform_edt, gaussian_filter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pygltf_read as R
-OUT = sys.argv[1]; N = 1024; J = {k: np.array(v) for k, v in json.load(open(OUT + '/models/athlete_rig.json'))['m']['joints'].items()}
+OUT = sys.argv[1]; N = 2048; J = {k: np.array(v) for k, v in json.load(open(OUT + '/models/athlete_rig.json'))['m']['joints'].items()}
 M = R.load(OUT + '/models/athlete_m.glb')['suit']
 def raster(mesh, n):
     p, uv, idx = mesh['POSITION'], mesh['TEXCOORD_0'], mesh['indices']; pos = np.zeros((n, n, 3)); hit = np.zeros((n, n), bool); q = np.c_[uv[:, 0] * n, (1 - uv[:, 1]) * n] - .5
-    for t in idx:
+    for tight, t in [(-.04, t) for t in idx] + [(0, t) for t in idx]:   # neighbours overlap by a rim, the own triangle has the last word
         a, b, c = q[t]; x0, y0 = np.floor(np.minimum(np.minimum(a, b), c)).astype(int) - 1; x1, y1 = np.ceil(np.maximum(np.maximum(a, b), c)).astype(int) + 2; x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, n), min(y1, n)
         det = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
         if abs(det) < 1e-9 or x1 <= x0 or y1 <= y0: continue
-        X, Y = np.meshgrid(np.arange(x0, x1), np.arange(y0, y1)); l0 = ((b[1] - c[1]) * (X - c[0]) + (c[0] - b[0]) * (Y - c[1])) / det; l1 = ((c[1] - a[1]) * (X - c[0]) + (a[0] - c[0]) * (Y - c[1])) / det; l2 = 1 - l0 - l1; k = (l0 > -.04) & (l1 > -.04) & (l2 > -.04)
+        X, Y = np.meshgrid(np.arange(x0, x1), np.arange(y0, y1)); l0 = ((b[1] - c[1]) * (X - c[0]) + (c[0] - b[0]) * (Y - c[1])) / det; l1 = ((c[1] - a[1]) * (X - c[0]) + (a[0] - c[0]) * (Y - c[1])) / det; l2 = 1 - l0 - l1; k = (l0 >= tight) & (l1 >= tight) & (l2 >= tight)
         yy, xx = Y[k], X[k]; pos[yy, xx] = np.stack([l0[k], l1[k], l2[k]], 1) @ p[t]; hit[yy, xx] = True
     i = distance_transform_edt(~hit, return_distances=False, return_indices=True); return pos[i[0], i[1]], hit
 P, hit = raster(M, N); x, y, z = P[..., 0], P[..., 1], P[..., 2]; ax = np.abs(x)
@@ -72,14 +73,16 @@ def on_leg(code):                                                     # nation c
     ok = Leg & L_ & (lu < 1) & (X >= 0) & (X < 900) & (Y >= 0) & (Y < 320); return ok & t[np.clip(Y, 0, 319), np.clip(X, 0, 899)]
 os.makedirs(OUT + '/suits', exist_ok=True); PX = 1.7 / N; RAD = .022
 def sdf(m):
-    d = np.where(m, distance_transform_edt(m), -distance_transform_edt(~m)) * PX if m.any() else np.full((N, N), -1.); v = np.clip(.5 + d / (2 * RAD), 0, 1); return np.asarray(Image.fromarray((v * 255).astype('uint8')).resize((512, 512), Image.BOX))
-size = 0
-for code, fs in D.items():
+    if not m.any(): return np.zeros((512, 512), 'uint8')
+    d = gaussian_filter(np.where(m, distance_transform_edt(m) - .5, .5 - distance_transform_edt(~m)), 2.2) * PX; v = np.clip(.5 + d / (2 * RAD), 0, 1); return np.round(v.reshape(512, N // 512, 512, N // 512).mean((1, 3)) * 255).astype('uint8')
+def paint(code):
+    fs = D[code]
     out = np.zeros((1536, 1024), 'uint8')
     for c, f in enumerate(fs):
         b, cc, dd, ch = f(); lay = [b, cc, dd]; word = on_leg(code); pad = Leg & L_ & (lu < 1) & (ot < 26) & bar((lu - .28) * np.linalg.norm(J['shinL'] - J['thighL']), -.015, .185)
         lay[ch] = (lay[ch] & ~pad) | word                               # letters replace the pattern of their own colour and stay above the others
         for i in range(ch + 1, 3): lay[i] = lay[i] & ~word
         for i, m in enumerate(lay): out[i * 512:(i + 1) * 512, c * 512:(c + 1) * 512] = sdf(m)
-    p = f'{OUT}/suits/{code}.webp'; Image.fromarray(out).save(p, quality=90, method=6); size += os.path.getsize(p)
+    p = f'{OUT}/suits/{code}.webp'; Image.fromarray(out).save(p, quality=100, method=6); return os.path.getsize(p)
+with Pool(4) as pool: size = sum(pool.imap_unordered(paint, D))
 print(len(D), 'nations', size // 1024, 'KB'); Image.open(OUT + '/textures/suit_0.webp').split()[2].resize((512, 512), Image.LANCZOS).save(OUT + '/textures/suit_shade.webp', quality=80)
