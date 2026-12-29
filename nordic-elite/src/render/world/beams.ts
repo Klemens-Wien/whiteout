@@ -27,6 +27,6 @@ export class LightBeams extends THREE.Mesh<THREE.InstancedBufferGeometry, THREE.
     this.frustumCulled = false; this.renderOrder = 17; this.visible = false
   }
   /** mist = how much the air holds, 0..1. */
-  show(mist: number, exposure: number) { this.visible = mist > 0.01; this.material.uniforms.uMist!.value = mist; this.material.uniforms.uCol!.value.set('#dfe8ff').multiplyScalar(0.34 / exposure) }
+  show(mist: number, exposure: number) { this.visible = mist > 0.01; this.material.uniforms.uMist!.value = mist; this.material.uniforms.uCol!.value.set('#dfe8ff').multiplyScalar(0.62 / exposure) }
   dispose() { this.geometry.dispose(); this.material.dispose() }
 }

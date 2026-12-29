@@ -125,11 +125,17 @@ export class VenueScene {
     const w = c.wind;
     setLooseness(c.snow); setWind(w.cross, -w.mean, w.gust); frost.value = clamp(a.snowfall * 0.85 + (c.tempC < -12 ? 0.12 : 0), 0, 1)
   }
+  private axes = { x: new THREE.Vector3(), y: new THREE.Vector3() }
+  /** Moves the shadow picture only by whole pixels along its own axes, so that edges stay put while the camera travels. */
+  private steady(focus: THREE.Vector3, step: number, out: THREE.Vector3) {
+    const z = this.atm.keyDir ?? this.atm.sunDir, { x, y } = this.axes; x.set(z.z, 0, -z.x).normalize(); y.crossVectors(z, x).normalize(); const snap = (v: number) => Math.round(v / step) * step
+    const a = snap(focus.dot(x)), b = snap(focus.dot(y)), c = snap(focus.dot(z)); out.copy(x).multiplyScalar(a).addScaledVector(y, b).addScaledVector(z, c)
+  }
   /** Keeps the shadow frustum on the action and the snowfall on the camera. radius in metres. */
   update(t: number, dt: number, cam: THREE.PerspectiveCamera, focus: THREE.Vector3, radius: number, heightPx: number) {
     stepWind(dt, t); crowdState.time.value = t; this.forest.update(cam.position); this.people.update(cam.position)
-    const s = this.sun, c = s.shadow.camera, step = (radius * 2) / Math.max(1, s.shadow.mapSize.x) * 8, fx = Math.round(focus.x / step) * step, fy = Math.round(focus.y / step) * step, fz = Math.round(focus.z / step) * step
-    s.target.position.set(fx, fy, fz); s.position.copy(this.atm.keyDir ?? this.atm.sunDir).multiplyScalar(180).add(s.target.position); if (c.right !== radius) { c.left = c.bottom = -radius; c.right = c.top = radius; c.updateProjectionMatrix() }
+    const s = this.sun, c = s.shadow.camera, step = (radius * 2) / Math.max(1, s.shadow.mapSize.x) * 8
+    this.steady(focus, step, s.target.position); s.position.copy(this.atm.keyDir ?? this.atm.sunDir).multiplyScalar(180).add(s.target.position); if (c.right !== radius) { c.left = c.bottom = -radius; c.right = c.top = radius; c.updateProjectionMatrix() }
     this.fill.target.position.copy(s.target.position); const back = this.atm.key ? 1 : -1; this.fill.position.set(this.atm.sunDir.x * 100 * back, back > 0 ? this.atm.sunDir.y * 100 : 60, this.atm.sunDir.z * 100 * back).add(s.target.position)
     const wind = windAt(cam.position.x, cam.position.z, this.blowing), low = this.low.copy(wind).multiplyScalar(0.5); this.right.setFromMatrixColumn(cam.matrixWorld, 0)
     if (this.snow.visible) { this.snow.update(dt, t, { at: cam.position, heightPx }, wind); this.veil.update(dt, t, cam.position, wind.dot(this.right)) }

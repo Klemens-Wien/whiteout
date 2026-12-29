@@ -45,7 +45,7 @@ export class DriftSnow extends THREE.Mesh<THREE.InstancedBufferGeometry, THREE.S
     this.visible = this.strength > 0.02 || high > 0.02; if (!this.visible) return
     this.material.uniforms.uTime!.value = time
     for (let i = 0; i < this.near; i++) this.creepOn(i, dt, cam)
-    this.ridges.forEach((p, k) => { this.size[(this.near + k) * 4 + 2] = high * 0.62 * clamp(gustAt(p.x * 0.05, p.z * 0.05) * 1.5 - 0.15, 0.1, 1) })
+    this.ridges.forEach((p, k) => { this.size[(this.near + k) * 4 + 2] = high * 0.95 * clamp(gustAt(p.x * 0.05, p.z * 0.05) * 1.5 - 0.15, 0.1, 1) })
     for (const name of ['aP', 'aS', 'aY']) this.geometry.getAttribute(name)!.needsUpdate = true
   }
   private creepOn(i: number, dt: number, cam: THREE.Vector3) {
